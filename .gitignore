@@ -1,0 +1,8 @@
+services/web/node_modules/
+services/web/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Large World Cup dataset
+/World Cup 2022 Data/
