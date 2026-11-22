@@ -74,7 +74,7 @@ python -m app.export_camera --match 3812 --period 1
 python -m app.export_check --match 3812 --samples 250
 ```
 
-When an export exists, the replay shows an **Export check** panel beside the pitch that compares the file's values with the app's for a chosen player, frame by frame. Without an export, the panel shows the command to create one, and the rest of the app is unchanged (the app itself still needs only the Python standard library). See [docs/export_camera.md](docs/export_camera.md) for formats, columns, the coordinate convention and known data limits.
+When an export exists, the replay shows an **Export check** panel beside the pitch that compares the file's values with the app's for a chosen player, frame by frame. Without an export, the panel shows the command to create one, and the rest of the app is unchanged (the app itself still needs only the Python standard library). The export files are not committed; [EXPORTS.md](EXPORTS.md) describes each file and how to regenerate them step by step, starting from putting the match data in the data folder. See [docs/export_camera.md](docs/export_camera.md) for formats, columns, the coordinate convention and known data limits.
 
 ## Validation
 
