@@ -64,6 +64,18 @@ The path is configurable and no user-specific absolute path is embedded in the a
 - Player IDs are assigned in first-frame order, home team then away team (normally IDs 1–22). IDs remain visible when players leave the camera view. A player's first camera entry gets a three-second entry glow without changing their initial ID; each later re-entry gets the same glow and a new increasing ID. Players first appearing later in the tracking stream receive the next available ID. The service derives these transitions from the source frames, so seeking reconstructs IDs from the start of the selected match.
 - The interface supports dark and light themes. The theme toggle follows the operating-system preference initially and remembers the user's selection on this device. Player shirt numbers use a high-contrast outline, and tracking IDs appear in larger badges for readability on dark or light kits.
 
+## Synthetic-camera export
+
+`app.export_camera` writes, for every tracking frame and every player of one match, the player's position and whether they are inside the app's synthetic camera triangle (Parquet, NPZ, JSON and an `initial_players.csv` with each player's initial app ID and position, under `exports/<match_id>/`, git-ignored). It reuses the app's own frame stream and geometry, so it agrees with what the app computes. It needs the optional packages in `requirements-export.txt`:
+
+```powershell
+python -m pip install -r requirements-export.txt
+python -m app.export_camera --match 3812 --period 1
+python -m app.export_check --match 3812 --samples 250
+```
+
+When an export exists, the replay shows an **Export check** panel beside the pitch that compares the file's values with the app's for a chosen player, frame by frame. Without an export, the panel shows the command to create one, and the rest of the app is unchanged (the app itself still needs only the Python standard library). The export files are not committed; [EXPORTS.md](EXPORTS.md) describes each file and how to regenerate them step by step, starting from putting the match data in the data folder. See [docs/export_camera.md](docs/export_camera.md) for formats, columns, the coordinate convention and known data limits.
+
 ## Validation
 
 ```powershell
@@ -73,7 +85,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-The Python tests cover match lookup, JSONL frame parsing, archive-only reads, camera-entry ID transitions, seek reconstruction, and missing tracking behavior. Frontend tests cover camera geometry/classification, interpolation, and playback/seek state.
+The Python tests cover match lookup, JSONL frame parsing, archive-only reads, camera-entry ID transitions, seek reconstruction, and missing tracking behavior. Frontend tests cover camera geometry/classification, interpolation, and playback/seek state. The export tests (skipped if numpy/pandas/pyarrow are missing) cover slot assignment with a substitute, the three `in_synthetic_cam` states, missing positions, the held camera, repeated timestamps, and the export API routes; frontend tests also cover the Export check comparison helpers.
 
 ## Local API
 
@@ -83,5 +95,7 @@ The Python tests cover match lookup, JSONL frame parsing, archive-only reads, ca
 - `GET /api/matches/{matchId}/events`
 - `GET /api/matches/{matchId}/frames?atMs={videoTimeMs}&limit={1..1200}` (seek)
 - `GET /api/matches/{matchId}/frames?atMs={videoTimeMs}&atIndex={nextFrameIndex}&limit={1..1200}` (continue without dropping duplicate timestamps)
+- `GET /api/matches/{matchId}/export` (camera export summary and slot table; `404 export_missing` if not created)
+- `GET /api/matches/{matchId}/export/frames?slot={slot}&fromIndex={frameIndex}&count={1..3000}` (exported rows for one player, read from `arrays.npz`)
 
 The server binds to loopback (`127.0.0.1`) by default. This project is local-only; Azure deployment and cloud services are out of scope.

@@ -1,6 +1,24 @@
 /// <reference types="vite/client" />
 
-import { fetchEvents, fetchFrames, fetchMatch, fetchMatches } from "./api";
+import {
+  fetchEvents,
+  fetchExportRows,
+  fetchExportSummary,
+  fetchFrames,
+  fetchMatch,
+  fetchMatches,
+} from "./api";
+import {
+  appSide,
+  camLabel,
+  CheckTally,
+  compare,
+  nearestSourceIndex,
+  recordInitials,
+  type ExportRow,
+  type InitialEntry,
+  type ExportSlot,
+} from "./exportCheck";
 import {
   cameraDirectionToBall,
   cameraTriangleForBall,
@@ -77,6 +95,7 @@ app.innerHTML = `
           <div class="match-state"><span class="state-light"></span><span id="load-state">AWAITING SELECTION</span></div>
         </div>
 
+        <div class="pitch-row">
         <div class="pitch-card">
           <div class="pitch-meta">
             <div class="team-label home-label"><span id="home-swatch" class="team-swatch home-swatch"></span><span id="home-name">HOME</span><small>HOME</small></div>
@@ -97,6 +116,42 @@ app.innerHTML = `
             <span><b class="legend-glow"></b> INSIDE TRIANGLE</span>
             <span class="triangle-note">CAMERA VIEW &nbsp;·&nbsp; 60° FIELD</span>
           </div>
+        </div>
+        <aside id="export-panel" class="export-panel" aria-label="Export check">
+          <div class="export-head">
+            <span class="clock-label">EXPORT CHECK</span>
+            <span id="export-range" class="export-range">—</span>
+          </div>
+          <p id="export-status" class="export-status">Select a match to look for its camera export.</p>
+          <div id="export-body" hidden>
+            <label class="export-label" for="export-player">PLAYER (EXPORT SLOT)</label>
+            <div class="select-wrap export-select-wrap">
+              <select id="export-player" aria-label="Choose an exported player"></select>
+              <span class="select-chevron" aria-hidden="true">⌄</span>
+            </div>
+            <p class="export-frame-line">SOURCE FRAME <strong id="export-frame">—</strong> <span id="export-frame-note"></span></p>
+            <table class="export-table">
+              <thead><tr><th></th><th>FROM FILE</th><th>FROM APP</th><th></th></tr></thead>
+              <tbody>
+                <tr><th>x</th><td id="ef-x">—</td><td id="ea-x">—</td><td id="ok-pos" rowspan="2" class="export-ok">·</td></tr>
+                <tr><th>y</th><td id="ef-y">—</td><td id="ea-y">—</td></tr>
+                <tr><th>synthetic cam</th><td id="ef-cam">—</td><td id="ea-cam">—</td><td id="ok-cam" class="export-ok">·</td></tr>
+                <tr><th>pos_source</th><td id="ef-src">—</td><td>—</td><td></td></tr>
+                <tr><th>app ID</th><td id="ef-pid">—</td><td id="ea-pid">—</td><td></td></tr>
+                <tr><th>time (ms)</th><td id="ef-time">—</td><td id="ea-time">—</td><td></td></tr>
+                <tr class="export-initial"><th>initial ID</th><td id="ef-init-id">—</td><td id="ea-init-id">—</td><td id="ok-init-id" class="export-ok">·</td></tr>
+                <tr class="export-initial"><th>initial x, y</th><td id="ef-init-pos">—</td><td id="ea-init-pos">—</td><td id="ok-init-pos" class="export-ok">·</td></tr>
+              </tbody>
+            </table>
+            <p class="export-tally"><span id="export-tally">0 frames checked · 0 mismatches</span></p>
+            <div class="export-actions">
+              <button id="export-next-mismatch" class="retry-button" type="button">NEXT MISMATCH</button>
+              <button id="export-reset" class="retry-button" type="button">RESET</button>
+            </div>
+            <p id="export-jump-note" class="export-note"></p>
+            <p class="export-note">Values on the left are read from <code>exports/&lt;match&gt;/arrays.npz</code>. The app side uses the app's own geometry on the nearest un-interpolated source frame. ✓ position = within 1 cm.</p>
+          </div>
+        </aside>
         </div>
 
         <div class="playback-card">
@@ -337,8 +392,9 @@ function pitchSvg(frame: TrackingFrame, current: MatchDetail): string {
   const goalBoxTop = (height - goalBoxWidth) / 2;
   const spots = 11 * 10;
 
-  const drawPlayer = (player: TrackingPlayer, color: string): string => {
+  const drawPlayer = (player: TrackingPlayer, color: string, side: "home" | "away"): string => {
     if (!player.position) return "";
+    const selected = exportSelection !== null && exportSelection.team === side && exportSelection.jersey === player.jersey;
     const mapped = svgPoint(player.position, pitch);
     const inside = triangle
       ? pointInTriangle(player.position, triangle)
@@ -361,6 +417,7 @@ function pitchSvg(frame: TrackingFrame, current: MatchDetail): string {
         <title>${escapeHtml(player.name)} · #${escapeHtml(player.jersey)} · ID ${player.playerId} · ${inside ? "inside" : "outside"} camera range</title>
         ${entryGlowOpacity > 0 ? `<circle class="player-entry-ring" r="25" opacity="${entryGlowOpacity.toFixed(2)}"></circle>` : ""}
         ${inside ? '<circle class="player-aura" r="21"></circle>' : ""}
+        ${selected ? '<circle class="player-export-ring" r="31"></circle>' : ""}
         <circle class="player-disc" r="16"></circle>
         <text class="player-number" y="0.8">${escapeHtml(player.jersey)}</text>
         <rect class="player-id-badge" x="${-(26 + String(player.playerId).length * 4)}" y="-45" width="${52 + String(player.playerId).length * 8}" height="22" rx="6"></rect>
@@ -368,10 +425,10 @@ function pitchSvg(frame: TrackingFrame, current: MatchDetail): string {
       </g>`;
   };
   const homePlayers = frame.homePlayers
-    .map((player) => drawPlayer(player, homeColor))
+    .map((player) => drawPlayer(player, homeColor, "home"))
     .join("");
   const awayPlayers = frame.awayPlayers
-    .map((player) => drawPlayer(player, awayColor))
+    .map((player) => drawPlayer(player, awayColor, "away"))
     .join("");
   const ball = frame.ball ? svgPoint(frame.ball, pitch) : null;
   const lastBall =
@@ -489,6 +546,7 @@ function renderFrame(frame: TrackingFrame): void {
   if (document.activeElement !== timeline)
     timeline.value = String(frame.timeMs);
   updateTimelineProgress(frame.timeMs);
+  updateExportPanel(frame.timeMs);
 }
 
 function updateTimelineProgress(timeMs: number): void {
@@ -618,6 +676,7 @@ async function loadSelectedMatch(matchId: string): Promise<void> {
   $("event-track").innerHTML = "";
   $("event-count").textContent = "EVENTS —";
   $("buffer-label").textContent = "LOADING SOURCE";
+  resetExportPanel("Looking for a camera export…");
   setNotice("");
 
   const summary = matches.find((match) => match.id === matchId);
@@ -641,6 +700,7 @@ async function loadSelectedMatch(matchId: string): Promise<void> {
       );
     }
     detail = match;
+    void loadExportSummary(matchId, thisRequest);
     let selectedDetail = match;
     updateMatchHeader(match);
     setLoadingState("STREAMING MATCH DATA");
@@ -663,6 +723,8 @@ async function loadSelectedMatch(matchId: string): Promise<void> {
     ]);
     if (thisRequest !== frameRequestId) return;
     frames = batch.frames;
+    appInitials = new Map();
+    appInitialsTo = recordInitials(appInitials, frames, null);
     chunkEof = batch.eof;
     if (frames.length && selectedDetail.timelineStartMs !== frames[0].timeMs) {
       // Metadata seconds are rounded; use the actual first frame as the
@@ -756,6 +818,7 @@ async function seekTo(timeMs: number): Promise<void> {
     frameIndex = 0;
     chunkEof = batch.eof;
     prefetchingFrames = false;
+    if (appInitialsTo !== null) appInitialsTo = recordInitials(appInitials, frames, appInitialsTo);
     $("load-state").textContent = "TRACKING READY";
     renderFrame(frames[frameIndex]);
     setNotice("");
@@ -787,6 +850,7 @@ async function fetchFollowingFrames(): Promise<boolean> {
     return false;
   }
   frames = [...frames, ...batch.frames];
+  if (appInitialsTo !== null) appInitialsTo = recordInitials(appInitials, batch.frames, appInitialsTo);
   chunkEof = batch.eof;
   return true;
 }
@@ -872,6 +936,243 @@ function scheduleNextFrame(): void {
     if (playback.playing) scheduleNextFrame();
   });
 }
+
+// ---------------------------------------------------------------------------
+// Export check panel: compares exports/<match>/ values with the app's own data.
+// ---------------------------------------------------------------------------
+const exportPlayerSelect = $("export-player") as HTMLSelectElement;
+const EXPORT_BATCH = 2400;
+let exportSlots: ExportSlot[] = [];
+let exportSelection: ExportSlot | null = null;
+let exportMatchId: string | null = null;
+let exportBounds: [number, number] | null = null;
+let exportRows = new Map<number, ExportRow>();
+let exportFetch: Promise<void> | null = null;
+let exportGeneration = 0;
+const exportTally = new CheckTally();
+let appInitials = new Map<string, InitialEntry>();
+let appInitialsTo: number | null = null;
+
+function updateInitialRows(): void {
+  if (!exportSelection) return;
+  const fileId = exportSelection.initialAppPlayerId;
+  const fileX = exportSelection.initialX;
+  const fileY = exportSelection.initialY;
+  $("ef-init-id").textContent = fileId === null ? "—" : String(fileId);
+  $("ef-init-pos").textContent = fileX === null || fileY === null ? "—" : `${fileX.toFixed(2)}, ${fileY.toFixed(2)}`;
+  const app = appInitials.get(`${exportSelection.team}:${exportSelection.jersey}`);
+  if (!app) {
+    $("ea-init-id").textContent = "n/a (not seen from start)";
+    $("ea-init-pos").textContent = "n/a";
+    setOk("ok-init-id", null);
+    setOk("ok-init-pos", null);
+    return;
+  }
+  $("ea-init-id").textContent = String(app.appPlayerId);
+  $("ea-init-pos").textContent = app.position ? `${app.position.x.toFixed(2)}, ${app.position.y.toFixed(2)}` : "—";
+  setOk("ok-init-id", fileId === app.appPlayerId);
+  setOk(
+    "ok-init-pos",
+    app.position && fileX !== null && fileY !== null
+      ? Math.abs(app.position.x - fileX) <= 0.01 && Math.abs(app.position.y - fileY) <= 0.01
+      : !app.position && fileX === null && fileY === null,
+  );
+}
+
+function formatMetres(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : value.toFixed(3);
+}
+
+function setOk(id: string, ok: boolean | null): void {
+  const cell = $(id);
+  cell.textContent = ok === null ? "·" : ok ? "✓" : "✗";
+  cell.className = `export-ok${ok === null ? "" : ok ? " is-ok" : " is-bad"}`;
+}
+
+function updateTallyText(): void {
+  const tally = $("export-tally");
+  tally.textContent = `${exportTally.checked.toLocaleString()} frames checked · ${exportTally.mismatches.toLocaleString()} mismatches`;
+  tally.className = exportTally.mismatches ? "has-mismatch" : "";
+}
+
+function resetExportPanel(message: string, command: string | null = null): void {
+  exportGeneration += 1;
+  exportSlots = [];
+  exportSelection = null;
+  exportMatchId = null;
+  exportBounds = null;
+  exportRows = new Map();
+  exportFetch = null;
+  exportTally.reset();
+  $("export-body").hidden = true;
+  $("export-range").textContent = "—";
+  const status = $("export-status");
+  status.hidden = false;
+  status.innerHTML =
+    escapeHtml(message) +
+    (command ? `<span class="export-command-label">Create it with:</span><code class="export-command">${escapeHtml(command)}</code>` : "");
+}
+
+function clearExportCells(note = ""): void {
+  for (const id of ["ef-x", "ef-y", "ef-cam", "ef-src", "ef-pid", "ef-time", "ea-x", "ea-y", "ea-cam", "ea-pid", "ea-time"])
+    $(id).textContent = "—";
+  setOk("ok-pos", null);
+  setOk("ok-cam", null);
+  $("export-frame-note").textContent = note;
+  updateInitialRows();
+}
+
+async function loadExportSummary(matchId: string, requestId: number): Promise<void> {
+  const result = await fetchExportSummary(matchId);
+  if (requestId !== frameRequestId) return;
+  if (!result.available) {
+    resetExportPanel(result.message.split(" Create it with:")[0], result.command);
+    return;
+  }
+  exportMatchId = matchId;
+  exportSlots = result.slots;
+  exportBounds =
+    result.firstFrameIndex === null || result.lastFrameIndex === null
+      ? null
+      : [result.firstFrameIndex, result.lastFrameIndex];
+  const period = result.range?.period;
+  $("export-range").textContent =
+    `${period ? `PERIOD ${period}` : "ALL"} · FRAMES ${result.firstFrameIndex ?? "—"}–${result.lastFrameIndex ?? "—"}`;
+  const groups = (["home", "away"] as const).map((team) => {
+    const slots = exportSlots.filter((slot) => slot.team === team);
+    if (!slots.length) return "";
+    const options = slots
+      .map(
+        (slot) =>
+          `<option value="${slot.slot}">s${slot.slot} · #${escapeHtml(slot.jersey)} ${escapeHtml(slot.name)}${slot.starter ? "" : " (sub)"}${
+            slot.cameraReentries !== null ? ` · ${slot.cameraReentries} re-entries` : ""
+          }</option>`,
+      )
+      .join("");
+    return `<optgroup label="${escapeHtml(slots[0].teamName)} (${team})">${options}</optgroup>`;
+  });
+  exportPlayerSelect.innerHTML = `<option value="">Choose a player…</option>${groups.join("")}`;
+  $("export-status").hidden = true;
+  $("export-body").hidden = false;
+  clearExportCells();
+  updateTallyText();
+}
+
+function ensureExportRows(sourceIndex: number): Promise<void> {
+  if (exportFetch) return exportFetch;
+  if (!exportSelection || !exportMatchId) return Promise.resolve();
+  const generation = exportGeneration;
+  const slot = exportSelection.slot;
+  const fromIndex = Math.max(0, sourceIndex - 200);
+  exportFetch = fetchExportRows(exportMatchId, slot, fromIndex, EXPORT_BATCH)
+    .then((rows) => {
+      if (generation !== exportGeneration) return;
+      if (exportRows.size > 20000) exportRows = new Map();
+      for (const row of rows) exportRows.set(row.frameIndex, row);
+    })
+    .catch((error: unknown) => {
+      $("export-jump-note").textContent = error instanceof Error ? error.message : "Could not read the export.";
+    })
+    .finally(() => {
+      if (generation === exportGeneration) exportFetch = null;
+    });
+  return exportFetch;
+}
+
+function checkSourceFrame(index: number): {
+  row: ExportRow | undefined;
+  result: ReturnType<typeof compare> | null;
+  app: ReturnType<typeof appSide> | null;
+} {
+  if (!detail || !exportSelection) return { row: undefined, result: null, app: null };
+  const row = exportRows.get(frames[index].frameIndex);
+  if (!row) return { row, result: null, app: null };
+  const app = appSide(frames, index, exportSelection.team, exportSelection.jersey, detail.pitch);
+  return { row, result: compare(row, app), app };
+}
+
+function updateExportPanel(timeMs: number): void {
+  if (!exportSelection || !detail || !frames.length) return;
+  const index = nearestSourceIndex(frames, frameIndex, timeMs);
+  const source = frames[index];
+  $("export-frame").textContent = String(source.frameIndex);
+  if (exportBounds && (source.frameIndex < exportBounds[0] || source.frameIndex > exportBounds[1])) {
+    clearExportCells("outside the exported range");
+    return;
+  }
+  const { row, result, app } = checkSourceFrame(index);
+  if (!row || !result || !app) {
+    clearExportCells("loading export rows…");
+    if (!exportFetch) void ensureExportRows(source.frameIndex).then(() => updateExportPanel(playbackTimeMs || source.timeMs));
+    return;
+  }
+  $("export-frame-note").textContent =
+    `${source.timeMs === timeMs ? "shown exactly" : "nearest source frame to the interpolated view"}${app.held ? " · camera held (ball gap)" : ""}`;
+  $("ef-x").textContent = formatMetres(row.x);
+  $("ef-y").textContent = formatMetres(row.y);
+  $("ef-cam").textContent = row.onPitch ? row.inSyntheticCamLabel : "not on pitch";
+  $("ef-src").textContent = row.posSource ?? "—";
+  $("ef-pid").textContent = row.appPlayerId === null ? "—" : String(row.appPlayerId);
+  $("ef-time").textContent = row.timeMs.toFixed(3);
+  $("ea-x").textContent = formatMetres(app.player?.position?.x);
+  $("ea-y").textContent = formatMetres(app.player?.position?.y);
+  $("ea-cam").textContent = app.player
+    ? app.cam === -1 && !app.ballKnown
+      ? "n/a (seek into ball gap)"
+      : camLabel(app.cam)
+    : "not on pitch";
+  $("ea-pid").textContent = app.player ? String(app.player.playerId) : "—";
+  $("ea-time").textContent = source.timeMs.toFixed(3);
+  setOk("ok-pos", result.positionOk);
+  setOk("ok-cam", result.camOk);
+  updateInitialRows();
+  exportTally.record(source.frameIndex, result);
+  updateTallyText();
+}
+
+async function jumpToNextMismatch(): Promise<void> {
+  const note = $("export-jump-note");
+  if (!exportSelection || !detail || !frames.length) return;
+  setPlaying(false);
+  const start = nearestSourceIndex(frames, frameIndex, playbackTimeMs) + 1;
+  for (let index = start; index < frames.length; index += 1) {
+    if (exportBounds && frames[index].frameIndex > exportBounds[1]) break;
+    let check = checkSourceFrame(index);
+    if (!check.row) {
+      await ensureExportRows(frames[index].frameIndex);
+      check = checkSourceFrame(index);
+      if (!check.row) continue; // player absent from the export at this frame
+    }
+    if (check.result && (check.result.positionOk === false || check.result.camOk === false)) {
+      frameIndex = index;
+      playbackTimeMs = frames[index].timeMs;
+      renderFrame(frames[index]);
+      note.textContent = `Jumped to mismatch at source frame ${frames[index].frameIndex}.`;
+      return;
+    }
+  }
+  note.textContent = `No mismatch in the buffered source frames after this one (checked up to frame ${frames[frames.length - 1].frameIndex}).`;
+}
+
+exportPlayerSelect.addEventListener("change", () => {
+  exportGeneration += 1;
+  exportFetch = null;
+  exportRows = new Map();
+  exportTally.reset();
+  updateTallyText();
+  $("export-jump-note").textContent = "";
+  const slot = Number(exportPlayerSelect.value);
+  exportSelection = exportPlayerSelect.value === "" ? null : (exportSlots.find((item) => item.slot === slot) ?? null);
+  clearExportCells();
+  if (frames.length && detail && !playback.playing) renderFrame(frames[Math.min(frameIndex, frames.length - 1)]);
+});
+
+$("export-next-mismatch").addEventListener("click", () => void jumpToNextMismatch());
+$("export-reset").addEventListener("click", () => {
+  exportTally.reset();
+  updateTallyText();
+  $("export-jump-note").textContent = "";
+});
 
 matchSelect.addEventListener("change", () => {
   if (matchSelect.value) void loadSelectedMatch(matchSelect.value);

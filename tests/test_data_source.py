@@ -195,6 +195,21 @@ class DatasetTests(unittest.TestCase):
                 stream.close()
                 dataset.close()
 
+    def test_null_tracking_line_is_rejected_not_treated_as_end(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            data = self._write_extracted(root)
+            (data / "Tracking Data" / "123.jsonl.bz2").write_bytes(bz2.compress(b"null\n"))
+            dataset = Dataset(root)
+            stream = FrameStream(dataset)
+            try:
+                with self.assertRaises(DataError) as raised:
+                    stream.read_at("123", 10000, 1)
+                self.assertEqual(raised.exception.code, "invalid_tracking_row")
+            finally:
+                stream.close()
+                dataset.close()
+
     def test_missing_tracking_is_reported_instead_of_fabricated(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

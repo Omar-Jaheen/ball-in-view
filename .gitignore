@@ -6,3 +6,6 @@ __pycache__/
 
 # Large World Cup dataset
 /World Cup 2022 Data/
+
+# Camera exports (generated, may be large)
+/exports/

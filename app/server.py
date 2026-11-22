@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from app.data_source import DataError, Dataset, FrameStream
+from app.export_store import ExportStore
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,9 +21,10 @@ WEB_DIST = ROOT / "services" / "web" / "dist"
 class SimulatorServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address: tuple[str, int], dataset: Dataset):
+    def __init__(self, address: tuple[str, int], dataset: Dataset, export_root: str | Path | None = None):
         super().__init__(address, RequestHandler)
         self.dataset = dataset
+        self.export_store = ExportStore(export_root)
         self.frame_stream = FrameStream(dataset)
         self.frame_lock = threading.Lock()
 
@@ -45,16 +47,15 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_error(self, error: DataError) -> None:
-        self._send_json(
-            {
-                "error": {
-                    "code": error.code,
-                    "message": str(error),
-                    "action": "Check the selected match and the local data path, then retry.",
-                }
-            },
-            error.status,
-        )
+        payload = {
+            "code": error.code,
+            "message": str(error),
+            "action": "Check the selected match and the local data path, then retry.",
+        }
+        command = getattr(error, "command", None)
+        if command:
+            payload["command"] = command
+        self._send_json({"error": payload}, error.status)
 
     def _serve_static(self, request_path: str) -> None:
         if request_path == "/":
@@ -111,6 +112,22 @@ class RequestHandler(BaseHTTPRequestHandler):
                 markers = self.server.dataset.event_markers(match_id)
                 self._send_json({"matchId": match_id, "events": markers})
                 return
+            if len(parts) == 4 and parts[:2] == ["api", "matches"] and parts[3] == "export":
+                self._send_json(self.server.export_store.summary(parts[2]))
+                return
+            if len(parts) == 5 and parts[:2] == ["api", "matches"] and parts[3:] == ["export", "frames"]:
+                query = parse_qs(parsed.query)
+                try:
+                    slot = int(query["slot"][0])
+                    if "frameIndex" in query:
+                        from_index, count = int(query["frameIndex"][0]), 1
+                    else:
+                        from_index = int(query.get("fromIndex", ["0"])[0])
+                        count = int(query.get("count", ["1"])[0])
+                except (KeyError, ValueError) as exc:
+                    raise DataError("Use numeric slot plus frameIndex, or fromIndex and count.", status=400, code="invalid_query") from exc
+                self._send_json(self.server.export_store.frames(parts[2], slot, from_index, count))
+                return
             if len(parts) == 4 and parts[:2] == ["api", "matches"] and parts[3] == "frames":
                 query = parse_qs(parsed.query)
                 try:
@@ -144,9 +161,10 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: loopback only).")
     parser.add_argument("--port", type=int, default=8000, help="HTTP port (default: 8000).")
     parser.add_argument("--data-dir", help="Dataset folder or its parent. Also configurable with SOCCER_DATA_DIR.")
+    parser.add_argument("--export-dir", help="Camera export root read by the Export check panel (default: exports/).")
     args = parser.parse_args()
     dataset = Dataset(args.data_dir)
-    server = SimulatorServer((args.host, args.port), dataset)
+    server = SimulatorServer((args.host, args.port), dataset, args.export_dir)
     print(f"Match data service listening at http://{args.host}:{args.port}")
     print(f"Dataset lookup: {dataset.data_dir} and split ZIP archives in {', '.join(map(str, dataset.archive_dirs))}")
     try:

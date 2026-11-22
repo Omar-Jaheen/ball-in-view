@@ -21,6 +21,7 @@ FRAME_CACHE_SIZE = 6000
 CAMERA_HALF_ANGLE = math.pi / 6
 CAMERA_TIP_OFFSET = 0.25
 PLAYER_ENTRY_GLOW_MS = 3000
+END_OF_STREAM = object()  # returned by FrameStream._read_next_row at EOF (a JSON line may be null)
 
 
 class DataError(Exception):
@@ -550,24 +551,38 @@ class FrameStream:
                 player["playerId"] = identity["playerId"]
                 player["cameraEntryTimeMs"] = identity["cameraEntryTimeMs"]
 
-    def _append_next(self) -> bool:
+    def _read_next_row(self) -> Any:
+        """Decode the next non-blank JSONL row, or return END_OF_STREAM."""
         if self.reader is None or self.eof:
-            return False
+            return END_OF_STREAM
         line = self.reader.readline()
         while line and not line.strip():
             self.line_number += 1
             line = self.reader.readline()
         if not line:
             self.eof = True
-            return False
+            return END_OF_STREAM
         self.line_number += 1
         try:
-            row = json.loads(line)
+            return json.loads(line)
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise DataError(
                 f"Tracking line {self.line_number} is malformed JSON: {exc}. Playback stopped without substituting data.",
                 code="invalid_tracking_json",
             ) from exc
+
+    def _append_next(self) -> bool:
+        row = self._read_next_row()
+        if row is END_OF_STREAM:
+            return False
+        self.cache.append(self._ingest_row(row))
+        return True
+
+    def _ingest_row(self, row: Any) -> dict[str, Any]:
+        """Normalise one source row and advance ball, camera, and player-ID state.
+
+        Shared by playback and the camera export so both see identical frames.
+        """
         frame = normalize_frame(row, self.roster_by_side, self.line_number)
         ball = frame["ball"]
         if ball is not None:
@@ -583,8 +598,7 @@ class FrameStream:
         frame["frameIndex"] = self.frame_count
         self._assign_player_ids(frame)
         self.frame_count += 1
-        self.cache.append(frame)
-        return True
+        return frame
 
     def read_at(
         self,

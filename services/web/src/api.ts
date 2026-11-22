@@ -44,3 +44,41 @@ export function fetchFrames(matchId: string, atMs: number, limit = 600, atIndex?
   if (atIndex !== undefined) query.set("atIndex", String(atIndex));
   return request<FrameBatch>(`/api/matches/${encodeURIComponent(matchId)}/frames?${query}`);
 }
+
+export type ExportAvailability =
+  | ({ available: true } & import("./exportCheck").ExportSummary)
+  | { available: false; message: string; command: string | null };
+
+/** Export summary for the "Export check" panel; a missing export is a normal state, not an error. */
+export async function fetchExportSummary(matchId: string): Promise<ExportAvailability> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/matches/${encodeURIComponent(matchId)}/export`);
+  } catch {
+    return { available: false, message: "Cannot reach the local data service.", command: null };
+  }
+  const body = (await response.json()) as Record<string, unknown> & {
+    error?: { code?: string; message?: string; command?: string };
+  };
+  if (!response.ok) {
+    return {
+      available: false,
+      message: body.error?.message ?? `Export lookup failed (HTTP ${response.status}).`,
+      command: body.error?.command ?? null,
+    };
+  }
+  return body as unknown as ExportAvailability;
+}
+
+export async function fetchExportRows(
+  matchId: string,
+  slot: number,
+  fromIndex: number,
+  count: number,
+): Promise<import("./exportCheck").ExportRow[]> {
+  const query = new URLSearchParams({ slot: String(slot), fromIndex: String(fromIndex), count: String(count) });
+  const response = await request<{ rows: import("./exportCheck").ExportRow[] }>(
+    `/api/matches/${encodeURIComponent(matchId)}/export/frames?${query}`,
+  );
+  return response.rows;
+}
