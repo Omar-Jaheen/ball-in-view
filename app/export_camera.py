@@ -47,6 +47,7 @@ PLAYERS_PARQUET = "players.parquet"
 FRAMES_PARQUET = "frames.parquet"
 ARRAYS_NPZ = "arrays.npz"
 META_JSON = "export.json"
+INITIAL_CSV = "initial_players.csv"
 PLAYERS_CSV = "players.csv"
 FRAMES_CSV = "frames.csv"
 
@@ -366,6 +367,7 @@ def export_match(
                 ("in_synthetic_cam", pa.int8()),
                 ("camera_held", pa.bool_()),
                 ("app_player_id", pa.int32()),
+                ("initial_app_player_id", pa.int32()),
             ]
         )
         frame_schema = pa.schema(
@@ -464,6 +466,8 @@ def export_match(
             "time_decreases": 0,
         }
         # Re-entry bookkeeping over the WHOLE streamed prefix (as the app does), counted in range.
+        # First appearance of every (side, jersey) in the WHOLE stream (match start), not the export range.
+        initial: dict[tuple[str, str], dict[str, Any]] = {}
         inside_state: dict[tuple[str, str], bool] = {}
         has_entered: dict[tuple[str, str], bool] = {}
         entries_in_range: dict[int, int] = {}
@@ -490,6 +494,10 @@ def export_match(
             slot_name_code = np.arange(len(slots.slots), dtype=np.int32)
             slot_names = [info["player_name"] for info in slots.slots]
             slot_starter = np.array([info["starter"] for info in slots.slots], dtype=bool)
+            slot_initial_id = np.array(
+                [initial.get((info["team"], info["jersey_str"]), {}).get("app_player_id", -1) for info in slots.slots],
+                dtype=np.int32,
+            )
 
             def frame_col(name: str, dtype: Any, nullable_int: bool = False) -> Any:
                 values = frame_cols[name]
@@ -534,6 +542,7 @@ def export_match(
                     "in_synthetic_cam": pa.array(cam, mask=cam < 0),
                     "camera_held": pa.array(held[fpos]),
                     "app_player_id": pa.array(rows["pid"][:n]),
+                    "initial_app_player_id": pa.array(slot_initial_id[slot_arr], mask=slot_initial_id[slot_arr] < 0),
                 },
                 schema=player_schema,
             )
@@ -624,6 +633,18 @@ def export_match(
                         cam = -1
                     # Re-entry bookkeeping mirrors _assign_player_ids (state persists over the whole stream).
                     key = (side, player["jersey"])
+                    if key not in initial:
+                        initial[key] = {
+                            "app_player_id": player["playerId"],
+                            "frame_index": frame_index,
+                            "time_ms": frame["timeMs"],
+                            "period": frame["period"],
+                            "x": position["x"] if position is not None else None,
+                            "y": position["y"] if position is not None else None,
+                            "pos_source": POS_SOURCE_LABELS[source],
+                            "in_synthetic_cam": cam if cam >= 0 else None,
+                            "pff_real_cam_visibility": player.get("visibility"),
+                        }
                     if inside is True and not inside_state.get(key, False):
                         if in_range:
                             entries_in_range[slot] = entries_in_range.get(slot, 0) + 1
@@ -779,6 +800,8 @@ def export_match(
             info["rows_in_synthetic_cam"] = in_view_rows_per_slot.get(slot, 0)
             info["camera_entries"] = entries_in_range.get(slot, 0)
             info["camera_reentries"] = reentries_in_range.get(slot, 0)
+            first = initial.get((info["team"], info["jersey_str"]))
+            info["initial"] = first  # None if never tracked
             info["app_id_changes"] = id_changes_in_range.get(slot, 0)
         npz_path = out_dir / (ARRAYS_NPZ + tmp_suffix)
         with npz_path.open("wb") as handle:
@@ -803,6 +826,22 @@ def export_match(
                 slot_jersey=np.array([info["jersey"] for info in slot_info], dtype=np.int16),
                 slot_player_name=np.array([info["player_name"] for info in slot_info], dtype=str),
                 slot_starter=np.array([info["starter"] for info in slot_info], dtype=bool),
+                slot_initial_app_player_id=np.array(
+                    [info["initial"]["app_player_id"] if info["initial"] else -1 for info in slot_info], dtype=np.int32
+                ),
+                slot_initial_frame_index=np.array(
+                    [info["initial"]["frame_index"] if info["initial"] else -1 for info in slot_info], dtype=np.int32
+                ),
+                slot_initial_position=np.array(
+                    [
+                        (
+                            info["initial"]["x"] if info["initial"] and info["initial"]["x"] is not None else np.nan,
+                            info["initial"]["y"] if info["initial"] and info["initial"]["y"] is not None else np.nan,
+                        )
+                        for info in slot_info
+                    ],
+                    dtype=np.float32,
+                ).reshape(-1, 2),
                 pos_source_labels=np.array(POS_SOURCE_LABELS),
             )
         del arrays, npz_frame
@@ -824,6 +863,10 @@ def export_match(
                 final_paths[final_name] = target
             elif target.exists():
                 target.unlink()  # never leave a CSV from an older range next to new files
+
+        initial_path = out_dir / INITIAL_CSV
+        _write_initial_csv(initial_path, slot_info, match_int)
+        final_paths[INITIAL_CSV] = initial_path
 
         runtime = time.perf_counter() - started
         first_index, last_index = slot_frame_bounds(final_paths, np)
@@ -888,6 +931,36 @@ def export_match(
                 leftover.unlink()
             except OSError:
                 pass
+
+
+INITIAL_COLUMNS = [
+    "match_id", "player_slot", "team", "team_name", "jersey", "player_name", "starter",
+    "initial_app_player_id", "initial_frame_index", "initial_time_ms", "initial_period",
+    "initial_x", "initial_y", "initial_pos_source", "initial_in_synthetic_cam", "initial_pff_real_cam_visibility",
+]
+
+
+def _write_initial_csv(path: Path, slot_info: list[dict[str, Any]], match_id: int) -> None:
+    """One row per slot: the app's ID and position at the player's first appearance in the match."""
+    import csv
+
+    def cell(value: Any) -> Any:
+        return "" if value is None else value
+
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(INITIAL_COLUMNS)
+        for info in slot_info:
+            first = info.get("initial") or {}
+            writer.writerow(
+                [
+                    match_id, info["slot"], info["team"], info["team_name"], info["jersey"], info["player_name"],
+                    info["starter"], cell(first.get("app_player_id")), cell(first.get("frame_index")),
+                    cell(first.get("time_ms")), cell(first.get("period")), cell(first.get("x")), cell(first.get("y")),
+                    cell(first.get("pos_source")), cell(first.get("in_synthetic_cam")),
+                    cell(first.get("pff_real_cam_visibility")),
+                ]
+            )
 
 
 def slot_frame_bounds(final_paths: dict[str, Path], np: Any) -> tuple[int, int]:

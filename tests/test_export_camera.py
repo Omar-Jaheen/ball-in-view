@@ -231,6 +231,32 @@ class ExportCameraTests(unittest.TestCase):
                     else:
                         self.assertAlmostEqual(float(exported.x), player["position"]["x"], places=5)
 
+    def test_initial_ids_and_positions(self) -> None:
+        initial = pd.read_csv(self.dir / "initial_players.csv")
+        self.assertEqual(initial.player_slot.tolist(), [0, 1, 2, 3])
+        first = initial.set_index("jersey")
+        # App IDs are assigned in first-frame order: home #9, home #7, away #4, then the sub #12.
+        self.assertEqual(first.loc[9].initial_app_player_id, 1)
+        self.assertEqual(first.loc[7].initial_app_player_id, 2)
+        self.assertEqual(first.loc[4].initial_app_player_id, 3)
+        self.assertEqual((first.loc[12].initial_app_player_id, first.loc[12].initial_frame_index), (4, 2))
+        self.assertEqual((first.loc[9].initial_x, first.loc[9].initial_y), INSIDE)
+        self.assertTrue(pd.isna(first.loc[9].initial_in_synthetic_cam))  # no ball at frame 0
+        # The big table carries the same fixed initial ID on every row, even after re-entry changes app_player_id.
+        nine = self.players[(self.players.jersey == 9) & (self.players.team == "home")]
+        self.assertEqual(set(nine.initial_app_player_id.tolist()), {1})
+        self.assertNotEqual(nine.app_player_id.iloc[-1], 1)
+        self.assertEqual(self.npz["slot_initial_app_player_id"].tolist(), [2, 1, 3, 4])
+        self.assertEqual(self.npz["slot_initial_position"][1].tolist(), list(INSIDE))
+        self.assertEqual(self.npz["slot_initial_frame_index"].tolist(), [0, 0, 0, 2])
+
+    def test_initial_ids_come_from_match_start_for_a_later_range(self) -> None:
+        out = self.root / "exports-late"
+        export_match("123", data_dir=self.root, start_ms=10066.0, out_root=out, log=lambda *_: None)
+        initial = pd.read_csv(out / "123" / "initial_players.csv").set_index("jersey")
+        self.assertEqual(initial.loc[9].initial_frame_index, 0)
+        self.assertEqual(initial.loc[9].initial_app_player_id, 1)
+
     def test_csv_and_metadata(self) -> None:
         csv = pd.read_csv(self.dir / "players.csv")
         self.assertEqual(len(csv), len(self.players))
@@ -274,6 +300,7 @@ class ExportApiTests(unittest.TestCase):
         status, body = self.get("/api/matches/123/export")
         self.assertEqual(status, 200)
         self.assertEqual(body["frameCount"], 5)
+        self.assertEqual([slot["initialAppPlayerId"] for slot in body["slots"]], [2, 1, 3, 4])
         self.assertEqual([slot["jersey"] for slot in body["slots"]], ["7", "9", "4", "12"])
 
     def test_rows_are_served_from_the_file(self) -> None:

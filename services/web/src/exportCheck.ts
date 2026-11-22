@@ -20,6 +20,10 @@ export interface ExportSlot {
   starter: boolean;
   rows: number | null;
   cameraReentries: number | null;
+  initialAppPlayerId: number | null;
+  initialFrameIndex: number | null;
+  initialX: number | null;
+  initialY: number | null;
 }
 
 export interface ExportSummary {
@@ -156,4 +160,38 @@ export class CheckTally {
     this.mismatches = 0;
     this.mismatchFrames = [];
   }
+}
+
+export interface InitialEntry {
+  appPlayerId: number;
+  frameIndex: number;
+  position: Point | null;
+}
+
+/**
+ * The app's initial ID and position per player (first appearance in the match), recorded from
+ * the app's own frames while they arrive contiguously from frame 0. Returns the new contiguous end.
+ */
+export function recordInitials(
+  initials: Map<string, InitialEntry>,
+  batch: TrackingFrame[],
+  contiguousTo: number | null,
+): number | null {
+  let last = contiguousTo;
+  for (const frame of batch) {
+    const expected = last === null ? 0 : last + 1;
+    if (frame.frameIndex !== expected) {
+      if (last !== null && frame.frameIndex <= last) continue; // already seen
+      return null; // gap: stop recording, the app has not seen everything from the start
+    }
+    for (const [side, players] of [["home", frame.homePlayers], ["away", frame.awayPlayers]] as const) {
+      for (const player of players) {
+        const key = `${side}:${player.jersey}`;
+        if (!initials.has(key))
+          initials.set(key, { appPlayerId: player.playerId, frameIndex: frame.frameIndex, position: player.position });
+      }
+    }
+    last = frame.frameIndex;
+  }
+  return last;
 }

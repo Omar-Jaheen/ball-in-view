@@ -94,6 +94,10 @@ class ExportStore:
                     "starter": info["starter"],
                     "rows": info.get("rows"),
                     "cameraReentries": info.get("camera_reentries"),
+                    "initialAppPlayerId": (info.get("initial") or {}).get("app_player_id"),
+                    "initialFrameIndex": (info.get("initial") or {}).get("frame_index"),
+                    "initialX": (info.get("initial") or {}).get("x"),
+                    "initialY": (info.get("initial") or {}).get("y"),
                 }
                 for info in meta["slots"]
             ],

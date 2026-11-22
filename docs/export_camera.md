@@ -81,6 +81,7 @@ python -m app.export_plot --match 3812 --frame-index 36445 # PNG of one frame, d
 | `in_synthetic_cam` | int8, nullable | `1` inside the triangle, `0` outside, **null = unknown** (no ball seen yet so no camera, or no player position). |
 | `camera_held` | bool | The frame has no ball; the camera is held at the last tracked ball (as in the app). |
 | `app_player_id` | int32 | The app's changing playerId (for reference; changes on every camera re-entry). |
+| `initial_app_player_id` | int32 | The app's playerId at the player's first appearance in the match (1–22 for the starters, first-frame order, home then away). Fixed for the player; same as `initial_players.csv`. |
 
 Rows exist only for players listed in that frame (players on the pitch). Load the nullable flag with:
 
@@ -105,6 +106,20 @@ players = players[players.dup_rank == 0]
 | `n_players_home/away` | Player entries listed in the frame. |
 | `n_in_view_home/away`, `n_unknown_home/away` | Per-team counts of `in_synthetic_cam` = 1 / unknown. |
 
+### `initial_players.csv` — one row per slot
+
+The app's initial ID and initial position for each player: the values at the player's **first
+appearance in the match** (frame 0 for the starters), taken from the start of the stream even when the
+export covers a later range.
+
+`match_id, player_slot, team, team_name, jersey, player_name, starter, initial_app_player_id,
+initial_frame_index, initial_time_ms, initial_period, initial_x, initial_y, initial_pos_source,
+initial_in_synthetic_cam, initial_pff_real_cam_visibility`
+
+For 3812 the 22 starters have initial IDs 1–22 at frame 0 (IDs follow the order players are listed in
+the first frame, so they are not in slot order: Sabaly = 1, Bergwijn = 22). Substitutes, when the
+range includes them, get the next IDs at their first frame.
+
 ### `arrays.npz` — dense arrays for fast loading
 
 ```python
@@ -126,6 +141,8 @@ one_player = pos[slot]          # [n_frames, 2]
 | `ball` | `[F, 2]` float32 | Frame's own ball (NaN in gaps). |
 | `camera_triangle` | `[F, 3, 2]` float64 | Tip, left, right. |
 | `slot_team`, `slot_team_name`, `slot_jersey`, `slot_player_name`, `slot_starter` | `[S]` | Slot → player. |
+| `slot_initial_app_player_id`, `slot_initial_frame_index` | `[S]` int32 | Initial app ID and the frame it was assigned. |
+| `slot_initial_position` | `[S, 2]` float32 | Position at first appearance. |
 
 When the source lists a jersey twice in one frame, the npz keeps the first copy (`dup_rank == 0`).
 
@@ -168,7 +185,9 @@ With an export present, the replay shows an **Export check** panel beside the pi
    the panel names the `frame_index` it uses), it shows **FROM FILE** (read from `arrays.npz` through
    `GET /api/matches/{id}/export/frames`, never recomputed) beside **FROM APP** (the app's own
    un-interpolated frame and its `geometry.ts` triangle aimed at the frame's ball or held ball), with
-   ✓/✗ for position (within 1 cm) and in/out.
+   ✓/✗ for position (within 1 cm) and in/out. Two extra rows show the player's **initial ID** and
+   **initial x, y** from the file next to the app's own (recorded from the app's frames while they
+   arrive from frame 0; "n/a" for a player first seen after a seek).
 3. A running "frames checked / mismatches" counter, a **Next mismatch** button (searches the buffered
    frames ahead) and **Reset**.
 4. Without an export the panel says so and shows the command to create it. Nothing else in the app
@@ -195,7 +214,7 @@ API (served by `python -m app.server`, `--export-dir` to change the root):
 | Camera re-entries | 2,240 total (63–117 per player) = 2,240 app-ID changes, equal for every slot |
 | Agreement with app (`export_check`, 250 random + 10 duplicate frames, 5,962 player rows, 99 held frames) | 0 position, 0 app-ID, 0 in/out mismatches (Python geometry and `geometry.ts`) |
 | Export check panel, ~2 min of play each | Sabaly 3,738 / 0, van Dijk 3,390 / 0, Bergwijn 3,467 / 0 (frames checked / mismatches) |
-| Runtime / sizes | 70 s; players.parquet 16.9 MB, frames.parquet 5.1 MB, arrays.npz 14.9 MB |
+| Runtime / sizes | 73 s; players.parquet 16.9 MB, frames.parquet 5.1 MB, arrays.npz 14.9 MB, initial_players.csv 2.3 KB |
 
 Full match (all periods): 185,746 frames, 30 slots (8 substitutes), 153 s, 36.0 + 10.3 + 31.3 MB.
 

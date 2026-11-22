@@ -5,7 +5,9 @@ import {
   CheckTally,
   compare,
   nearestSourceIndex,
+  recordInitials,
   type ExportRow,
+  type InitialEntry,
 } from "../src/exportCheck";
 import type { TrackingFrame } from "../src/types";
 
@@ -87,5 +89,15 @@ describe("export check helpers", () => {
     tally.record(6, { positionOk: true, camOk: false });
     tally.record(7, { positionOk: null, camOk: null });
     expect([tally.checked, tally.mismatches, tally.mismatchFrames]).toEqual([2, 1, [6]]);
+  });
+
+  it("records the app's initial IDs only while frames arrive contiguously from frame 0", () => {
+    const initials = new Map<string, InitialEntry>();
+    let to = recordInitials(initials, [frame(0, 0, null, { x: 1, y: 2 }), frame(1, 33, null, { x: 5, y: 5 })], null);
+    expect(to).toBe(1);
+    expect(initials.get("home:9")).toEqual({ appPlayerId: 1, frameIndex: 0, position: { x: 1, y: 2 } });
+    to = recordInitials(initials, [frame(5, 200, null, null)], to); // gap (seek) stops recording
+    expect(to).toBeNull();
+    expect(recordInitials(new Map(), [frame(3, 0, null, null)], null)).toBeNull(); // not from the start
   });
 });

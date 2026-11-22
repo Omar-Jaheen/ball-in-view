@@ -14,7 +14,9 @@ import {
   CheckTally,
   compare,
   nearestSourceIndex,
+  recordInitials,
   type ExportRow,
+  type InitialEntry,
   type ExportSlot,
 } from "./exportCheck";
 import {
@@ -137,6 +139,8 @@ app.innerHTML = `
                 <tr><th>pos_source</th><td id="ef-src">—</td><td>—</td><td></td></tr>
                 <tr><th>app ID</th><td id="ef-pid">—</td><td id="ea-pid">—</td><td></td></tr>
                 <tr><th>time (ms)</th><td id="ef-time">—</td><td id="ea-time">—</td><td></td></tr>
+                <tr class="export-initial"><th>initial ID</th><td id="ef-init-id">—</td><td id="ea-init-id">—</td><td id="ok-init-id" class="export-ok">·</td></tr>
+                <tr class="export-initial"><th>initial x, y</th><td id="ef-init-pos">—</td><td id="ea-init-pos">—</td><td id="ok-init-pos" class="export-ok">·</td></tr>
               </tbody>
             </table>
             <p class="export-tally"><span id="export-tally">0 frames checked · 0 mismatches</span></p>
@@ -719,6 +723,8 @@ async function loadSelectedMatch(matchId: string): Promise<void> {
     ]);
     if (thisRequest !== frameRequestId) return;
     frames = batch.frames;
+    appInitials = new Map();
+    appInitialsTo = recordInitials(appInitials, frames, null);
     chunkEof = batch.eof;
     if (frames.length && selectedDetail.timelineStartMs !== frames[0].timeMs) {
       // Metadata seconds are rounded; use the actual first frame as the
@@ -812,6 +818,7 @@ async function seekTo(timeMs: number): Promise<void> {
     frameIndex = 0;
     chunkEof = batch.eof;
     prefetchingFrames = false;
+    if (appInitialsTo !== null) appInitialsTo = recordInitials(appInitials, frames, appInitialsTo);
     $("load-state").textContent = "TRACKING READY";
     renderFrame(frames[frameIndex]);
     setNotice("");
@@ -843,6 +850,7 @@ async function fetchFollowingFrames(): Promise<boolean> {
     return false;
   }
   frames = [...frames, ...batch.frames];
+  if (appInitialsTo !== null) appInitialsTo = recordInitials(appInitials, batch.frames, appInitialsTo);
   chunkEof = batch.eof;
   return true;
 }
@@ -942,6 +950,34 @@ let exportRows = new Map<number, ExportRow>();
 let exportFetch: Promise<void> | null = null;
 let exportGeneration = 0;
 const exportTally = new CheckTally();
+let appInitials = new Map<string, InitialEntry>();
+let appInitialsTo: number | null = null;
+
+function updateInitialRows(): void {
+  if (!exportSelection) return;
+  const fileId = exportSelection.initialAppPlayerId;
+  const fileX = exportSelection.initialX;
+  const fileY = exportSelection.initialY;
+  $("ef-init-id").textContent = fileId === null ? "—" : String(fileId);
+  $("ef-init-pos").textContent = fileX === null || fileY === null ? "—" : `${fileX.toFixed(2)}, ${fileY.toFixed(2)}`;
+  const app = appInitials.get(`${exportSelection.team}:${exportSelection.jersey}`);
+  if (!app) {
+    $("ea-init-id").textContent = "n/a (not seen from start)";
+    $("ea-init-pos").textContent = "n/a";
+    setOk("ok-init-id", null);
+    setOk("ok-init-pos", null);
+    return;
+  }
+  $("ea-init-id").textContent = String(app.appPlayerId);
+  $("ea-init-pos").textContent = app.position ? `${app.position.x.toFixed(2)}, ${app.position.y.toFixed(2)}` : "—";
+  setOk("ok-init-id", fileId === app.appPlayerId);
+  setOk(
+    "ok-init-pos",
+    app.position && fileX !== null && fileY !== null
+      ? Math.abs(app.position.x - fileX) <= 0.01 && Math.abs(app.position.y - fileY) <= 0.01
+      : !app.position && fileX === null && fileY === null,
+  );
+}
 
 function formatMetres(value: number | null | undefined): string {
   return value === null || value === undefined ? "—" : value.toFixed(3);
@@ -983,6 +1019,7 @@ function clearExportCells(note = ""): void {
   setOk("ok-pos", null);
   setOk("ok-cam", null);
   $("export-frame-note").textContent = note;
+  updateInitialRows();
 }
 
 async function loadExportSummary(matchId: string, requestId: number): Promise<void> {
@@ -1088,6 +1125,7 @@ function updateExportPanel(timeMs: number): void {
   $("ea-time").textContent = source.timeMs.toFixed(3);
   setOk("ok-pos", result.positionOk);
   setOk("ok-cam", result.camOk);
+  updateInitialRows();
   exportTally.record(source.frameIndex, result);
   updateTallyText();
 }

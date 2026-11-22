@@ -66,7 +66,7 @@ The path is configurable and no user-specific absolute path is embedded in the a
 
 ## Synthetic-camera export
 
-`app.export_camera` writes, for every tracking frame and every player of one match, the player's position and whether they are inside the app's synthetic camera triangle (Parquet, NPZ and JSON under `exports/<match_id>/`, git-ignored). It reuses the app's own frame stream and geometry, so it agrees with what the app computes. It needs the optional packages in `requirements-export.txt`:
+`app.export_camera` writes, for every tracking frame and every player of one match, the player's position and whether they are inside the app's synthetic camera triangle (Parquet, NPZ, JSON and an `initial_players.csv` with each player's initial app ID and position, under `exports/<match_id>/`, git-ignored). It reuses the app's own frame stream and geometry, so it agrees with what the app computes. It needs the optional packages in `requirements-export.txt`:
 
 ```powershell
 python -m pip install -r requirements-export.txt
