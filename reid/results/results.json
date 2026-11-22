@@ -1,0 +1,1151 @@
+{
+  "match_id": "3812",
+  "frames": 86276,
+  "split_frame": 60393,
+  "train_seconds": 2003.6,
+  "test_seconds": 859.1,
+  "main": {
+    "T": 3.0,
+    "cell": 5.0
+  },
+  "settings": {
+    "a": {
+      "events": 709,
+      "avg_candidates": 5.32,
+      "hard_events": 550,
+      "avg_candidates_hard": 5.41,
+      "all": {
+        "random": {
+          "top1": 24.9,
+          "top3": 63.3
+        },
+        "quick": {
+          "top1": 20.7,
+          "top3": 20.7
+        },
+        "last_seen": {
+          "top1": 76.3,
+          "top3": 95.2
+        },
+        "heatmap": {
+          "top1": 48.5,
+          "top3": 85.0
+        },
+        "combined": {
+          "top1": 62.6,
+          "top3": 91.8
+        },
+        "pipe_heatmap": {
+          "top1": 56.0,
+          "top3": 87.2
+        },
+        "pipe_combined": {
+          "top1": 65.7,
+          "top3": 92.5
+        },
+        "pipe_last_seen": {
+          "top1": 76.2,
+          "top3": 95.1
+        }
+      },
+      "hard": {
+        "random": {
+          "top1": 24.2,
+          "top3": 62.1
+        },
+        "quick": {
+          "top1": 0.0,
+          "top3": 0.0
+        },
+        "last_seen": {
+          "top1": 71.5,
+          "top3": 94.0
+        },
+        "heatmap": {
+          "top1": 45.5,
+          "top3": 83.8
+        },
+        "combined": {
+          "top1": 58.0,
+          "top3": 90.7
+        },
+        "pipe_heatmap": {
+          "top1": 45.5,
+          "top3": 83.8
+        },
+        "pipe_combined": {
+          "top1": 58.0,
+          "top3": 90.7
+        },
+        "pipe_last_seen": {
+          "top1": 71.5,
+          "top3": 94.0
+        }
+      },
+      "quick_match": {
+        "2.0": {
+          "decided": 145,
+          "decided_pct": 20.5,
+          "zero_fit": 494,
+          "two_plus_fit": 70,
+          "correct_when_decided_pct": 92.4,
+          "wrong_when_decided": 11
+        },
+        "3.0": {
+          "decided": 159,
+          "decided_pct": 22.4,
+          "zero_fit": 422,
+          "two_plus_fit": 128,
+          "correct_when_decided_pct": 92.5,
+          "wrong_when_decided": 12
+        },
+        "5.0": {
+          "decided": 194,
+          "decided_pct": 27.4,
+          "zero_fit": 318,
+          "two_plus_fit": 197,
+          "correct_when_decided_pct": 86.6,
+          "wrong_when_decided": 26
+        }
+      },
+      "sweep": {
+        "T=2,cell=3": {
+          "pipeline_heatmap_top1": 54.4,
+          "pipeline_combined_top1": 64.0,
+          "pipeline_heatmap_restrict_top1": 55.9,
+          "hard_n": 564,
+          "hard_heatmap_top1": 44.7,
+          "hard_heatmap_top3": 81.4,
+          "hard_combined_top1": 56.7,
+          "hard_last_seen_top1": 71.8,
+          "hard_random_top1": 24.5
+        },
+        "T=2,cell=5": {
+          "pipeline_heatmap_top1": 56.6,
+          "pipeline_combined_top1": 66.7,
+          "pipeline_heatmap_restrict_top1": 57.8,
+          "hard_n": 564,
+          "hard_heatmap_top1": 47.3,
+          "hard_heatmap_top3": 84.4,
+          "hard_combined_top1": 60.1,
+          "hard_last_seen_top1": 71.8,
+          "hard_random_top1": 24.5
+        },
+        "T=2,cell=10": {
+          "pipeline_heatmap_top1": 59.4,
+          "pipeline_combined_top1": 68.0,
+          "pipeline_heatmap_restrict_top1": 60.2,
+          "hard_n": 564,
+          "hard_heatmap_top1": 50.9,
+          "hard_heatmap_top3": 86.3,
+          "hard_combined_top1": 61.7,
+          "hard_last_seen_top1": 71.8,
+          "hard_random_top1": 24.5
+        },
+        "T=3,cell=3": {
+          "pipeline_heatmap_top1": 54.9,
+          "pipeline_combined_top1": 63.6,
+          "pipeline_heatmap_restrict_top1": 56.8,
+          "hard_n": 550,
+          "hard_heatmap_top1": 44.0,
+          "hard_heatmap_top3": 80.0,
+          "hard_combined_top1": 55.3,
+          "hard_last_seen_top1": 71.5,
+          "hard_random_top1": 24.2
+        },
+        "T=3,cell=5": {
+          "pipeline_heatmap_top1": 56.0,
+          "pipeline_combined_top1": 65.7,
+          "pipeline_heatmap_restrict_top1": 58.0,
+          "hard_n": 550,
+          "hard_heatmap_top1": 45.5,
+          "hard_heatmap_top3": 83.8,
+          "hard_combined_top1": 58.0,
+          "hard_last_seen_top1": 71.5,
+          "hard_random_top1": 24.2
+        },
+        "T=3,cell=10": {
+          "pipeline_heatmap_top1": 58.8,
+          "pipeline_combined_top1": 67.4,
+          "pipeline_heatmap_restrict_top1": 60.1,
+          "hard_n": 550,
+          "hard_heatmap_top1": 49.1,
+          "hard_heatmap_top3": 85.5,
+          "hard_combined_top1": 60.2,
+          "hard_last_seen_top1": 71.5,
+          "hard_random_top1": 24.2
+        },
+        "T=5,cell=3": {
+          "pipeline_heatmap_top1": 55.9,
+          "pipeline_combined_top1": 64.6,
+          "pipeline_heatmap_restrict_top1": 58.3,
+          "hard_n": 515,
+          "hard_heatmap_top1": 44.3,
+          "hard_heatmap_top3": 80.2,
+          "hard_combined_top1": 56.3,
+          "hard_last_seen_top1": 72.8,
+          "hard_random_top1": 23.5
+        },
+        "T=5,cell=5": {
+          "pipeline_heatmap_top1": 58.0,
+          "pipeline_combined_top1": 66.1,
+          "pipeline_heatmap_restrict_top1": 59.9,
+          "hard_n": 515,
+          "hard_heatmap_top1": 47.2,
+          "hard_heatmap_top3": 82.9,
+          "hard_combined_top1": 58.4,
+          "hard_last_seen_top1": 72.8,
+          "hard_random_top1": 23.5
+        },
+        "T=5,cell=10": {
+          "pipeline_heatmap_top1": 59.2,
+          "pipeline_combined_top1": 66.7,
+          "pipeline_heatmap_restrict_top1": 61.1,
+          "hard_n": 515,
+          "hard_heatmap_top1": 48.9,
+          "hard_heatmap_top3": 84.5,
+          "hard_combined_top1": 59.2,
+          "hard_last_seen_top1": 72.8,
+          "hard_random_top1": 23.5
+        }
+      },
+      "by_time_away": {
+        "< 1 s": {
+          "n": 108,
+          "random": 23.7,
+          "quick": 59.3,
+          "last_seen": 100.0,
+          "heatmap": 47.2,
+          "combined": 67.6,
+          "pipe_heatmap": 70.4,
+          "pipe_combined": 78.7
+        },
+        "1-5 s": {
+          "n": 253,
+          "random": 24.4,
+          "quick": 32.8,
+          "last_seen": 87.7,
+          "heatmap": 45.8,
+          "combined": 64.8,
+          "pipe_heatmap": 58.1,
+          "pipe_combined": 69.6
+        },
+        "5-30 s": {
+          "n": 280,
+          "random": 24.3,
+          "quick": 0.0,
+          "last_seen": 62.9,
+          "heatmap": 49.3,
+          "combined": 58.2,
+          "pipe_heatmap": 48.2,
+          "pipe_combined": 57.5
+        },
+        "> 30 s": {
+          "n": 68,
+          "random": 31.0,
+          "quick": 0.0,
+          "last_seen": 51.5,
+          "heatmap": 57.4,
+          "combined": 64.7,
+          "pipe_heatmap": 57.4,
+          "pipe_combined": 64.7
+        }
+      },
+      "by_time_away_hard": {
+        "< 1 s": {
+          "n": 44,
+          "random": 18.8,
+          "quick": 0.0,
+          "last_seen": 100.0,
+          "heatmap": 27.3,
+          "combined": 47.7,
+          "pipe_heatmap": 27.3,
+          "pipe_combined": 47.7
+        },
+        "1-5 s": {
+          "n": 166,
+          "random": 22.5,
+          "quick": 0.0,
+          "last_seen": 83.7,
+          "heatmap": 38.6,
+          "combined": 56.0,
+          "pipe_heatmap": 38.6,
+          "pipe_combined": 56.0
+        },
+        "5-30 s": {
+          "n": 273,
+          "random": 24.4,
+          "quick": 0.0,
+          "last_seen": 64.1,
+          "heatmap": 49.5,
+          "combined": 59.0,
+          "pipe_heatmap": 49.5,
+          "pipe_combined": 59.0
+        },
+        "> 30 s": {
+          "n": 67,
+          "random": 31.3,
+          "quick": 0.0,
+          "last_seen": 52.2,
+          "heatmap": 58.2,
+          "combined": 65.7,
+          "pipe_heatmap": 58.2,
+          "pipe_combined": 65.7
+        }
+      },
+      "by_camera_held": {
+        "camera held": {
+          "n": 81,
+          "random": 24.4,
+          "quick": 7.4,
+          "last_seen": 63.0,
+          "heatmap": 45.7,
+          "combined": 50.6,
+          "pipe_heatmap": 45.7,
+          "pipe_combined": 49.4
+        },
+        "camera moving": {
+          "n": 628,
+          "random": 24.9,
+          "quick": 22.5,
+          "last_seen": 78.0,
+          "heatmap": 48.9,
+          "combined": 64.2,
+          "pipe_heatmap": 57.3,
+          "pipe_combined": 67.8
+        }
+      },
+      "by_camera_held_hard": {
+        "camera held": {
+          "n": 71,
+          "random": 24.2,
+          "quick": 0.0,
+          "last_seen": 63.4,
+          "heatmap": 43.7,
+          "combined": 47.9,
+          "pipe_heatmap": 43.7,
+          "pipe_combined": 47.9
+        },
+        "camera moving": {
+          "n": 479,
+          "random": 24.2,
+          "quick": 0.0,
+          "last_seen": 72.7,
+          "heatmap": 45.7,
+          "combined": 59.5,
+          "pipe_heatmap": 45.7,
+          "pipe_combined": 59.5
+        }
+      },
+      "by_zone": {
+        "centre": {
+          "n": 449,
+          "random": 25.1,
+          "quick": 21.4,
+          "last_seen": 73.1,
+          "heatmap": 46.8,
+          "combined": 60.4,
+          "pipe_heatmap": 55.0,
+          "pipe_combined": 63.5
+        },
+        "corner area": {
+          "n": 3,
+          "random": 41.7,
+          "quick": 33.3,
+          "last_seen": 100.0,
+          "heatmap": 100.0,
+          "combined": 100.0,
+          "pipe_heatmap": 100.0,
+          "pipe_combined": 100.0
+        },
+        "penalty box": {
+          "n": 131,
+          "random": 28.2,
+          "quick": 16.8,
+          "last_seen": 87.8,
+          "heatmap": 53.4,
+          "combined": 67.9,
+          "pipe_heatmap": 57.3,
+          "pipe_combined": 69.5
+        },
+        "wing": {
+          "n": 126,
+          "random": 20.0,
+          "quick": 22.2,
+          "last_seen": 75.4,
+          "heatmap": 48.4,
+          "combined": 64.3,
+          "pipe_heatmap": 57.1,
+          "pipe_combined": 69.0
+        }
+      },
+      "by_triangle_edge": {
+        "left side": {
+          "n": 311,
+          "random": 26.3,
+          "quick": 22.5,
+          "last_seen": 82.0,
+          "heatmap": 50.2,
+          "combined": 67.2,
+          "pipe_heatmap": 58.5,
+          "pipe_combined": 70.1
+        },
+        "right side": {
+          "n": 398,
+          "random": 23.8,
+          "quick": 19.3,
+          "last_seen": 71.9,
+          "heatmap": 47.2,
+          "combined": 59.0,
+          "pipe_heatmap": 54.0,
+          "pipe_combined": 62.3
+        }
+      },
+      "by_candidates": {
+        "1": {
+          "n": 26,
+          "random": 100.0,
+          "quick": 26.9,
+          "last_seen": 100.0,
+          "heatmap": 100.0,
+          "combined": 100.0,
+          "pipe_heatmap": 100.0,
+          "pipe_combined": 100.0
+        },
+        "2": {
+          "n": 57,
+          "random": 50.0,
+          "quick": 29.8,
+          "last_seen": 94.7,
+          "heatmap": 84.2,
+          "combined": 93.0,
+          "pipe_heatmap": 93.0,
+          "pipe_combined": 96.5
+        },
+        "3": {
+          "n": 87,
+          "random": 33.3,
+          "quick": 31.0,
+          "last_seen": 79.3,
+          "heatmap": 60.9,
+          "combined": 72.4,
+          "pipe_heatmap": 69.0,
+          "pipe_combined": 77.0
+        },
+        "4": {
+          "n": 102,
+          "random": 25.0,
+          "quick": 13.7,
+          "last_seen": 83.3,
+          "heatmap": 52.0,
+          "combined": 63.7,
+          "pipe_heatmap": 54.9,
+          "pipe_combined": 65.7
+        },
+        "5": {
+          "n": 92,
+          "random": 20.0,
+          "quick": 21.7,
+          "last_seen": 70.7,
+          "heatmap": 47.8,
+          "combined": 67.4,
+          "pipe_heatmap": 60.9,
+          "pipe_combined": 71.7
+        },
+        "6": {
+          "n": 125,
+          "random": 16.7,
+          "quick": 22.4,
+          "last_seen": 72.8,
+          "heatmap": 41.6,
+          "combined": 58.4,
+          "pipe_heatmap": 51.2,
+          "pipe_combined": 62.4
+        },
+        "7": {
+          "n": 104,
+          "random": 14.3,
+          "quick": 17.3,
+          "last_seen": 71.2,
+          "heatmap": 29.8,
+          "combined": 48.1,
+          "pipe_heatmap": 38.5,
+          "pipe_combined": 51.9
+        },
+        "8": {
+          "n": 58,
+          "random": 12.5,
+          "quick": 10.3,
+          "last_seen": 63.8,
+          "heatmap": 34.5,
+          "combined": 44.8,
+          "pipe_heatmap": 36.2,
+          "pipe_combined": 41.4
+        },
+        "9": {
+          "n": 31,
+          "random": 11.1,
+          "quick": 19.4,
+          "last_seen": 71.0,
+          "heatmap": 29.0,
+          "combined": 54.8,
+          "pipe_heatmap": 38.7,
+          "pipe_combined": 58.1
+        },
+        "10": {
+          "n": 14,
+          "random": 10.0,
+          "quick": 14.3,
+          "last_seen": 92.9,
+          "heatmap": 28.6,
+          "combined": 50.0,
+          "pipe_heatmap": 35.7,
+          "pipe_combined": 57.1
+        },
+        "11": {
+          "n": 13,
+          "random": 9.1,
+          "quick": 15.4,
+          "last_seen": 38.5,
+          "heatmap": 30.8,
+          "combined": 15.4,
+          "pipe_heatmap": 30.8,
+          "pipe_combined": 23.1
+        }
+      },
+      "edge_cases": {
+        "same_frame_events": 132,
+        "same_frame_pipeline_top1": 37.1,
+        "players_never_in_camera_during_test": [],
+        "flicker_events_lt_0_5s": 65,
+        "flicker_pipeline_top1": 69.2,
+        "events_with_track_of_3_frames_or_less": 17,
+        "camera_held_events": 81,
+        "duplicate_burst_events": 1,
+        "quick_match_wrong": 12,
+        "last_seen_wrong_away_lt_2s": 5,
+        "repeated_timestamp_frames_in_half": 480,
+        "first_appearance_events": 0
+      }
+    },
+    "b": {
+      "events": 709,
+      "avg_candidates": 10.28,
+      "hard_events": 595,
+      "avg_candidates_hard": 10.4,
+      "all": {
+        "random": {
+          "top1": 12.4,
+          "top3": 36.3
+        },
+        "quick": {
+          "top1": 13.1,
+          "top3": 13.1
+        },
+        "last_seen": {
+          "top1": 65.3,
+          "top3": 87.7
+        },
+        "heatmap": {
+          "top1": 35.1,
+          "top3": 66.1
+        },
+        "combined": {
+          "top1": 46.7,
+          "top3": 79.3
+        },
+        "pipe_heatmap": {
+          "top1": 41.3,
+          "top3": 68.7
+        },
+        "pipe_combined": {
+          "top1": 49.6,
+          "top3": 79.8
+        },
+        "pipe_last_seen": {
+          "top1": 65.3,
+          "top3": 87.3
+        }
+      },
+      "hard": {
+        "random": {
+          "top1": 12.1,
+          "top3": 35.6
+        },
+        "quick": {
+          "top1": 0.0,
+          "top3": 0.0
+        },
+        "last_seen": {
+          "top1": 62.2,
+          "top3": 86.1
+        },
+        "heatmap": {
+          "top1": 33.6,
+          "top3": 64.4
+        },
+        "combined": {
+          "top1": 43.5,
+          "top3": 77.6
+        },
+        "pipe_heatmap": {
+          "top1": 33.6,
+          "top3": 64.4
+        },
+        "pipe_combined": {
+          "top1": 43.5,
+          "top3": 77.6
+        },
+        "pipe_last_seen": {
+          "top1": 62.2,
+          "top3": 86.1
+        }
+      },
+      "quick_match": {
+        "2.0": {
+          "decided": 107,
+          "decided_pct": 15.1,
+          "zero_fit": 482,
+          "two_plus_fit": 120,
+          "correct_when_decided_pct": 84.1,
+          "wrong_when_decided": 17
+        },
+        "3.0": {
+          "decided": 114,
+          "decided_pct": 16.1,
+          "zero_fit": 407,
+          "two_plus_fit": 188,
+          "correct_when_decided_pct": 81.6,
+          "wrong_when_decided": 21
+        },
+        "5.0": {
+          "decided": 139,
+          "decided_pct": 19.6,
+          "zero_fit": 294,
+          "two_plus_fit": 276,
+          "correct_when_decided_pct": 71.9,
+          "wrong_when_decided": 39
+        }
+      },
+      "sweep": {
+        "T=2,cell=3": {
+          "pipeline_heatmap_top1": 39.1,
+          "pipeline_combined_top1": 47.8,
+          "pipeline_heatmap_restrict_top1": 41.6,
+          "hard_n": 602,
+          "hard_heatmap_top1": 31.1,
+          "hard_heatmap_top3": 62.0,
+          "hard_combined_top1": 41.4,
+          "hard_last_seen_top1": 62.0,
+          "hard_random_top1": 12.2
+        },
+        "T=2,cell=5": {
+          "pipeline_heatmap_top1": 41.0,
+          "pipeline_combined_top1": 49.9,
+          "pipeline_heatmap_restrict_top1": 42.7,
+          "hard_n": 602,
+          "hard_heatmap_top1": 33.4,
+          "hard_heatmap_top3": 64.8,
+          "hard_combined_top1": 43.9,
+          "hard_last_seen_top1": 62.0,
+          "hard_random_top1": 12.2
+        },
+        "T=2,cell=10": {
+          "pipeline_heatmap_top1": 42.7,
+          "pipeline_combined_top1": 52.2,
+          "pipeline_heatmap_restrict_top1": 45.1,
+          "hard_n": 602,
+          "hard_heatmap_top1": 35.4,
+          "hard_heatmap_top3": 66.6,
+          "hard_combined_top1": 46.5,
+          "hard_last_seen_top1": 62.0,
+          "hard_random_top1": 12.2
+        },
+        "T=3,cell=3": {
+          "pipeline_heatmap_top1": 39.1,
+          "pipeline_combined_top1": 47.0,
+          "pipeline_heatmap_restrict_top1": 42.3,
+          "hard_n": 595,
+          "hard_heatmap_top1": 30.9,
+          "hard_heatmap_top3": 61.8,
+          "hard_combined_top1": 40.3,
+          "hard_last_seen_top1": 62.2,
+          "hard_random_top1": 12.1
+        },
+        "T=3,cell=5": {
+          "pipeline_heatmap_top1": 41.3,
+          "pipeline_combined_top1": 49.6,
+          "pipeline_heatmap_restrict_top1": 44.3,
+          "hard_n": 595,
+          "hard_heatmap_top1": 33.6,
+          "hard_heatmap_top3": 64.4,
+          "hard_combined_top1": 43.5,
+          "hard_last_seen_top1": 62.2,
+          "hard_random_top1": 12.1
+        },
+        "T=3,cell=10": {
+          "pipeline_heatmap_top1": 42.9,
+          "pipeline_combined_top1": 52.0,
+          "pipeline_heatmap_restrict_top1": 45.6,
+          "hard_n": 595,
+          "hard_heatmap_top1": 35.5,
+          "hard_heatmap_top3": 65.7,
+          "hard_combined_top1": 46.4,
+          "hard_last_seen_top1": 62.2,
+          "hard_random_top1": 12.1
+        },
+        "T=5,cell=3": {
+          "pipeline_heatmap_top1": 39.1,
+          "pipeline_combined_top1": 47.2,
+          "pipeline_heatmap_restrict_top1": 42.7,
+          "hard_n": 570,
+          "hard_heatmap_top1": 31.1,
+          "hard_heatmap_top3": 62.8,
+          "hard_combined_top1": 41.2,
+          "hard_last_seen_top1": 63.7,
+          "hard_random_top1": 12.0
+        },
+        "T=5,cell=5": {
+          "pipeline_heatmap_top1": 41.2,
+          "pipeline_combined_top1": 50.2,
+          "pipeline_heatmap_restrict_top1": 45.4,
+          "hard_n": 570,
+          "hard_heatmap_top1": 33.7,
+          "hard_heatmap_top3": 65.3,
+          "hard_combined_top1": 44.9,
+          "hard_last_seen_top1": 63.7,
+          "hard_random_top1": 12.0
+        },
+        "T=5,cell=10": {
+          "pipeline_heatmap_top1": 42.3,
+          "pipeline_combined_top1": 51.1,
+          "pipeline_heatmap_restrict_top1": 46.3,
+          "hard_n": 570,
+          "hard_heatmap_top1": 35.1,
+          "hard_heatmap_top3": 65.4,
+          "hard_combined_top1": 46.0,
+          "hard_last_seen_top1": 63.7,
+          "hard_random_top1": 12.0
+        }
+      },
+      "by_time_away": {
+        "< 1 s": {
+          "n": 108,
+          "random": 11.5,
+          "quick": 38.9,
+          "last_seen": 99.1,
+          "heatmap": 36.1,
+          "combined": 56.5,
+          "pipe_heatmap": 55.6,
+          "pipe_combined": 67.6
+        },
+        "1-5 s": {
+          "n": 253,
+          "random": 12.2,
+          "quick": 20.2,
+          "last_seen": 77.1,
+          "heatmap": 32.8,
+          "combined": 46.2,
+          "pipe_heatmap": 42.7,
+          "pipe_combined": 50.2
+        },
+        "5-30 s": {
+          "n": 280,
+          "random": 12.4,
+          "quick": 0.0,
+          "last_seen": 47.5,
+          "heatmap": 35.0,
+          "combined": 42.5,
+          "pipe_heatmap": 34.3,
+          "pipe_combined": 42.1
+        },
+        "> 30 s": {
+          "n": 68,
+          "random": 14.3,
+          "quick": 0.0,
+          "last_seen": 41.2,
+          "heatmap": 42.6,
+          "combined": 50.0,
+          "pipe_heatmap": 42.6,
+          "pipe_combined": 50.0
+        }
+      },
+      "by_time_away_hard": {
+        "< 1 s": {
+          "n": 66,
+          "random": 10.2,
+          "quick": 0.0,
+          "last_seen": 98.5,
+          "heatmap": 27.3,
+          "combined": 47.0,
+          "pipe_heatmap": 27.3,
+          "pipe_combined": 47.0
+        },
+        "1-5 s": {
+          "n": 192,
+          "random": 11.6,
+          "quick": 0.0,
+          "last_seen": 75.0,
+          "heatmap": 29.7,
+          "combined": 39.6,
+          "pipe_heatmap": 29.7,
+          "pipe_combined": 39.6
+        },
+        "5-30 s": {
+          "n": 270,
+          "random": 12.4,
+          "quick": 0.0,
+          "last_seen": 49.3,
+          "heatmap": 35.6,
+          "combined": 43.7,
+          "pipe_heatmap": 35.6,
+          "pipe_combined": 43.7
+        },
+        "> 30 s": {
+          "n": 67,
+          "random": 14.4,
+          "quick": 0.0,
+          "last_seen": 41.8,
+          "heatmap": 43.3,
+          "combined": 50.7,
+          "pipe_heatmap": 43.3,
+          "pipe_combined": 50.7
+        }
+      },
+      "by_camera_held": {
+        "camera held": {
+          "n": 81,
+          "random": 11.3,
+          "quick": 6.2,
+          "last_seen": 45.7,
+          "heatmap": 30.9,
+          "combined": 33.3,
+          "pipe_heatmap": 30.9,
+          "pipe_combined": 32.1
+        },
+        "camera moving": {
+          "n": 628,
+          "random": 12.5,
+          "quick": 14.0,
+          "last_seen": 67.8,
+          "heatmap": 35.7,
+          "combined": 48.4,
+          "pipe_heatmap": 42.7,
+          "pipe_combined": 51.9
+        }
+      },
+      "by_camera_held_hard": {
+        "camera held": {
+          "n": 69,
+          "random": 10.9,
+          "quick": 0.0,
+          "last_seen": 44.9,
+          "heatmap": 29.0,
+          "combined": 30.4,
+          "pipe_heatmap": 29.0,
+          "pipe_combined": 30.4
+        },
+        "camera moving": {
+          "n": 526,
+          "random": 12.3,
+          "quick": 0.0,
+          "last_seen": 64.4,
+          "heatmap": 34.2,
+          "combined": 45.2,
+          "pipe_heatmap": 34.2,
+          "pipe_combined": 45.2
+        }
+      },
+      "by_zone": {
+        "centre": {
+          "n": 449,
+          "random": 12.8,
+          "quick": 13.4,
+          "last_seen": 60.6,
+          "heatmap": 30.3,
+          "combined": 43.4,
+          "pipe_heatmap": 37.6,
+          "pipe_combined": 46.5
+        },
+        "corner area": {
+          "n": 3,
+          "random": 40.0,
+          "quick": 33.3,
+          "last_seen": 100.0,
+          "heatmap": 100.0,
+          "combined": 100.0,
+          "pipe_heatmap": 100.0,
+          "pipe_combined": 100.0
+        },
+        "penalty box": {
+          "n": 131,
+          "random": 12.5,
+          "quick": 9.9,
+          "last_seen": 80.2,
+          "heatmap": 47.3,
+          "combined": 56.5,
+          "pipe_heatmap": 48.9,
+          "pipe_combined": 56.5
+        },
+        "wing": {
+          "n": 126,
+          "random": 10.2,
+          "quick": 15.1,
+          "last_seen": 65.9,
+          "heatmap": 38.1,
+          "combined": 46.8,
+          "pipe_heatmap": 45.2,
+          "pipe_combined": 52.4
+        }
+      },
+      "by_triangle_edge": {
+        "left side": {
+          "n": 311,
+          "random": 13.3,
+          "quick": 14.1,
+          "last_seen": 73.0,
+          "heatmap": 37.0,
+          "combined": 48.9,
+          "pipe_heatmap": 43.7,
+          "pipe_combined": 51.4
+        },
+        "right side": {
+          "n": 398,
+          "random": 11.7,
+          "quick": 12.3,
+          "last_seen": 59.3,
+          "heatmap": 33.7,
+          "combined": 45.0,
+          "pipe_heatmap": 39.4,
+          "pipe_combined": 48.2
+        }
+      },
+      "by_candidates": {
+        "2": {
+          "n": 12,
+          "random": 50.0,
+          "quick": 25.0,
+          "last_seen": 100.0,
+          "heatmap": 100.0,
+          "combined": 100.0,
+          "pipe_heatmap": 100.0,
+          "pipe_combined": 100.0
+        },
+        "3": {
+          "n": 21,
+          "random": 33.3,
+          "quick": 14.3,
+          "last_seen": 85.7,
+          "heatmap": 66.7,
+          "combined": 76.2,
+          "pipe_heatmap": 76.2,
+          "pipe_combined": 81.0
+        },
+        "4": {
+          "n": 30,
+          "random": 25.0,
+          "quick": 16.7,
+          "last_seen": 80.0,
+          "heatmap": 66.7,
+          "combined": 76.7,
+          "pipe_heatmap": 73.3,
+          "pipe_combined": 76.7
+        },
+        "5": {
+          "n": 50,
+          "random": 20.0,
+          "quick": 16.0,
+          "last_seen": 74.0,
+          "heatmap": 52.0,
+          "combined": 64.0,
+          "pipe_heatmap": 54.0,
+          "pipe_combined": 64.0
+        },
+        "6": {
+          "n": 42,
+          "random": 16.7,
+          "quick": 26.2,
+          "last_seen": 71.4,
+          "heatmap": 50.0,
+          "combined": 57.1,
+          "pipe_heatmap": 59.5,
+          "pipe_combined": 64.3
+        },
+        "7": {
+          "n": 49,
+          "random": 14.3,
+          "quick": 20.4,
+          "last_seen": 69.4,
+          "heatmap": 34.7,
+          "combined": 46.9,
+          "pipe_heatmap": 46.9,
+          "pipe_combined": 53.1
+        },
+        "8": {
+          "n": 45,
+          "random": 12.5,
+          "quick": 13.3,
+          "last_seen": 60.0,
+          "heatmap": 48.9,
+          "combined": 60.0,
+          "pipe_heatmap": 53.3,
+          "pipe_combined": 60.0
+        },
+        "9": {
+          "n": 45,
+          "random": 11.1,
+          "quick": 8.9,
+          "last_seen": 66.7,
+          "heatmap": 42.2,
+          "combined": 51.1,
+          "pipe_heatmap": 44.4,
+          "pipe_combined": 48.9
+        },
+        "10": {
+          "n": 54,
+          "random": 10.0,
+          "quick": 7.4,
+          "last_seen": 55.6,
+          "heatmap": 37.0,
+          "combined": 51.9,
+          "pipe_heatmap": 38.9,
+          "pipe_combined": 53.7
+        },
+        "11": {
+          "n": 78,
+          "random": 9.1,
+          "quick": 11.5,
+          "last_seen": 61.5,
+          "heatmap": 21.8,
+          "combined": 34.6,
+          "pipe_heatmap": 32.1,
+          "pipe_combined": 39.7
+        },
+        "12": {
+          "n": 67,
+          "random": 8.3,
+          "quick": 11.9,
+          "last_seen": 61.2,
+          "heatmap": 25.4,
+          "combined": 40.3,
+          "pipe_heatmap": 34.3,
+          "pipe_combined": 43.3
+        },
+        "13": {
+          "n": 55,
+          "random": 7.7,
+          "quick": 9.1,
+          "last_seen": 63.6,
+          "heatmap": 27.3,
+          "combined": 40.0,
+          "pipe_heatmap": 29.1,
+          "pipe_combined": 41.8
+        },
+        "14": {
+          "n": 44,
+          "random": 7.1,
+          "quick": 13.6,
+          "last_seen": 63.6,
+          "heatmap": 11.4,
+          "combined": 29.5,
+          "pipe_heatmap": 20.5,
+          "pipe_combined": 36.4
+        },
+        "15": {
+          "n": 51,
+          "random": 6.7,
+          "quick": 9.8,
+          "last_seen": 52.9,
+          "heatmap": 17.6,
+          "combined": 27.5,
+          "pipe_heatmap": 27.5,
+          "pipe_combined": 33.3
+        },
+        "16": {
+          "n": 17,
+          "random": 6.2,
+          "quick": 11.8,
+          "last_seen": 76.5,
+          "heatmap": 11.8,
+          "combined": 29.4,
+          "pipe_heatmap": 17.6,
+          "pipe_combined": 35.3
+        },
+        "17": {
+          "n": 11,
+          "random": 5.9,
+          "quick": 0.0,
+          "last_seen": 81.8,
+          "heatmap": 27.3,
+          "combined": 27.3,
+          "pipe_heatmap": 27.3,
+          "pipe_combined": 27.3
+        },
+        "18": {
+          "n": 19,
+          "random": 5.6,
+          "quick": 15.8,
+          "last_seen": 47.4,
+          "heatmap": 31.6,
+          "combined": 36.8,
+          "pipe_heatmap": 31.6,
+          "pipe_combined": 31.6
+        },
+        "19": {
+          "n": 11,
+          "random": 5.3,
+          "quick": 9.1,
+          "last_seen": 63.6,
+          "heatmap": 18.2,
+          "combined": 27.3,
+          "pipe_heatmap": 18.2,
+          "pipe_combined": 36.4
+        },
+        "20": {
+          "n": 4,
+          "random": 5.0,
+          "quick": 0.0,
+          "last_seen": 100.0,
+          "heatmap": 0.0,
+          "combined": 0.0,
+          "pipe_heatmap": 0.0,
+          "pipe_combined": 0.0
+        },
+        "21": {
+          "n": 3,
+          "random": 4.8,
+          "quick": 0.0,
+          "last_seen": 0.0,
+          "heatmap": 66.7,
+          "combined": 66.7,
+          "pipe_heatmap": 66.7,
+          "pipe_combined": 66.7
+        },
+        "22": {
+          "n": 1,
+          "random": 4.5,
+          "quick": 0.0,
+          "last_seen": 0.0,
+          "heatmap": 0.0,
+          "combined": 0.0,
+          "pipe_heatmap": 0.0,
+          "pipe_combined": 0.0
+        }
+      },
+      "edge_cases": {
+        "same_frame_events": 132,
+        "same_frame_pipeline_top1": 22.7,
+        "players_never_in_camera_during_test": [],
+        "flicker_events_lt_0_5s": 65,
+        "flicker_pipeline_top1": 52.3,
+        "events_with_track_of_3_frames_or_less": 17,
+        "camera_held_events": 81,
+        "duplicate_burst_events": 1,
+        "quick_match_wrong": 21,
+        "last_seen_wrong_away_lt_2s": 12,
+        "repeated_timestamp_frames_in_half": 480,
+        "first_appearance_events": 0
+      }
+    }
+  }
+}
