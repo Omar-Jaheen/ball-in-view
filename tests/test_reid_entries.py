@@ -11,7 +11,7 @@ except ImportError:  # pragma: no cover - optional re-ID dependencies
     pd = None
 
 if pd is not None:
-    from app.reid.data import MatchData, check_real_ids, load_players
+    from app.reid.data import check_real_ids, load_players
     from app.reid.entries import (
         align_to_period,
         apply_substitution_cutoff,
@@ -21,63 +21,10 @@ if pd is not None:
         play_clock,
     )
 
-STEP_MS = 1000 / 30
-
-
-def _match(states, periods=None, starters=None, subs=None, real_ids=None, teams=None):
-    """A tiny synthetic match.
-
-    ``states[slot]`` is a list with one value per frame: 1 in view, 0 out,
-    -1 unknown, None not on the pitch. App IDs follow the app's rule
-    (app.data_source.FrameStream._assign_player_ids): a new ID on every
-    entry after the first one.
-    """
-    n_frames = len(next(iter(states.values())))
-    periods = periods or [1] * n_frames
-    time_ms, t = [], 0.0
-    for i, period in enumerate(periods):
-        if i and period != periods[i - 1]:
-            t += 600_000  # half-time break: 10 minutes of video time with no frames
-        time_ms.append(t)
-        t += STEP_MS
-    frames = pd.DataFrame({"frame_index": range(n_frames), "period": periods, "time_ms": time_ms})
-
-    slots = sorted(states)
-    starters = set(slots) if starters is None else set(starters)
-    teams = teams or {slot: "home" for slot in slots}
-    real_ids = real_ids or {slot: slot + 1 for slot in slots}
-    next_id = len(slots) + 1
-    rows = []
-    for slot in slots:
-        app_id, entered, inside = None, False, False
-        for frame, cam in enumerate(states[slot]):
-            if cam is None:
-                continue
-            if app_id is None:
-                app_id = slot + 1 if slot in starters else next_id
-                next_id += app_id == next_id
-            if cam == 1 and not inside:
-                if entered:
-                    app_id, next_id = next_id, next_id + 1
-                entered = True
-            if cam != -1:
-                inside = cam == 1
-            rows.append(
-                {
-                    "frame_index": frame, "period": periods[frame], "time_ms": time_ms[frame],
-                    "player_slot": slot, "team": teams[slot], "x": 10.0 * slot + 0.1 * frame,
-                    "y": float(frame), "in_synthetic_cam": cam, "app_player_id": app_id,
-                    "initial_app_player_id": slot + 1, "real_id": real_ids[slot],
-                }
-            )
-    players = pd.DataFrame(rows)
-    players["in_synthetic_cam"] = players.in_synthetic_cam.astype(np.int8)
-    players["team"] = players.team.astype("category")
-    players["real_id"] = players.real_id.astype("Int16")
-    players = players.sort_values(["player_slot", "frame_index"]).reset_index(drop=True)
-    slot_table = pd.DataFrame({"slot": slots, "starter": [s in starters for s in slots]}, index=slots)
-    subs = pd.DataFrame(subs or [], columns=["off_slot", "on_slot", "sub_frame", "real_id"])
-    return MatchData(1, players, frames, slot_table, subs, {"length": 105.0, "width": 68.0})
+    try:  # works both with "unittest discover -s tests" and "unittest tests.test_reid_entries"
+        from tests.reid_fixtures import STEP_MS, make_match as _match
+    except ImportError:  # pragma: no cover
+        from reid_fixtures import STEP_MS, make_match as _match
 
 
 def _kinds(built):
