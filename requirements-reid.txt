@@ -1,0 +1,7 @@
+# Extra dependencies for the player re-ID module (app/reid/).
+# Install on top of requirements-export.txt:
+#   python -m pip install -r requirements-export.txt -r requirements-reid.txt
+# macOS: xgboost also needs OpenMP (brew install libomp).
+scipy>=1.11
+scikit-learn>=1.4
+xgboost>=2.0
