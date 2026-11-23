@@ -3,8 +3,9 @@
     python -m app.reid build      --matches 3812 3813 3814 [--leak-check]
     python -m app.reid baselines  --matches 3812 3813 3814
     python -m app.reid kalman     --matches 3812 3813 3814   (baselines + Kalman/Hungarian)
+    python -m app.reid model      --matches 3812 3813 3814 [--leak-check]   (+ XGBoost pair classifier)
 
-Later stages add model, report and all.
+Later stages add report and all.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from app.reid.baselines import BASELINES
 from app.reid.data import load_match
 from app.reid.entries import build_entries
 from app.reid.evaluate import accuracy_table, bucket_table, group_table, leave_one_match_out
-from app.reid.kalman import GRID, KalmanMethod
+from app.reid.kalman import GRID, KalmanMethod, KalmanParams
+from app.reid.model import ModelMethod
 
 
 def _build_all(args) -> tuple[list, dict]:
@@ -44,6 +46,19 @@ def print_kalman_params(method: KalmanMethod) -> None:
     print(pd.DataFrame(rows).to_string(index=False))
 
 
+def print_importances(method: ModelMethod, label: str, top: int = 10) -> None:
+    mean = method.mean_importance()
+    if mean.empty:
+        print("\nFeature importances: not available for this backend.")
+        return
+    per_fold = pd.concat(method.importance, axis=1)
+    table = pd.DataFrame({"mean gain share %": (100 * mean).round(1)})
+    for fold in per_fold.columns:
+        table[f"test {fold} %"] = (100 * per_fold[fold].reindex(mean.index)).round(1)
+    print(f"\nTop {top} feature importances, {label} ({len(method.columns)} features; XGBoost gain, mean of 3 folds)")
+    print(table.head(top).to_string())
+
+
 def print_results(scores: pd.DataFrame) -> None:
     with pd.option_context("display.width", 220, "display.max_columns", 40):
         print("\nRe-entries: accuracy (%) per test match and pooled")
@@ -60,7 +75,7 @@ def print_results(scores: pd.DataFrame) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.reid", description="Player re-ID on camera re-entry.")
-    parser.add_argument("command", choices=["build", "baselines", "kalman"])
+    parser.add_argument("command", choices=["build", "baselines", "kalman", "model"])
     parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
     parser.add_argument("--export-dir")
     parser.add_argument("--data-dir")
@@ -77,16 +92,33 @@ def main(argv: list[str] | None = None) -> int:
     builts, pitches = _build_all(args)
     methods = dict(BASELINES)
     kalman = None
-    if args.command == "kalman":
+    models = {}
+    if args.command in ("kalman", "model"):
         kalman = KalmanMethod(pitches)
         methods["kalman+hungarian"] = kalman
-        methods["kalman (no hungarian)"] = kalman.without_hungarian()
+        if args.command == "kalman":
+            methods["kalman (no hungarian)"] = kalman.without_hungarian()
+    if args.command == "model":
+        models = {"AI only": ModelMethod(None, "ai_only"), "Hybrid": ModelMethod(kalman, "hybrid")}
+        methods["AI only (model+hungarian)"] = models["AI only"]
+        methods["Hybrid (model+kalman feats+hungarian)"] = models["Hybrid"]
     started = time.perf_counter()
     scores = leave_one_match_out(builts, methods)
     print(f"evaluated in {time.perf_counter() - started:.1f} s")
     print_results(scores)
     if kalman is not None:
         print_kalman_params(kalman)
+    for label, model in models.items():
+        print_importances(model, label)
+    if models:
+        print(f"model backend: {next(iter(models['Hybrid'].fitted.values()))[1]}")
+        if args.leak_check:
+            from app.reid.features import feature_leak_check
+
+            print("\nFeature leak check (every off-camera x/y blanked; features must be identical)")
+            for match_id in args.matches:
+                params = KalmanParams(**kalman.chosen[int(match_id)]["params"])
+                print(feature_leak_check(load_match(match_id, args.export_dir, args.data_dir), params))
     return 0
 
 

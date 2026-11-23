@@ -27,6 +27,11 @@ def make_match(states, periods=None, starters=None, subs=None, real_ids=None, te
         time_ms.append(t)
         t += STEP_MS
     frames = pd.DataFrame({"frame_index": range(n_frames), "period": periods, "time_ms": time_ms})
+    # A fixed camera: tip below the middle of the bottom touchline, aimed straight up the pitch.
+    frames = frames.assign(
+        ball_x=0.0, ball_y=0.0, camera_ball_x=0.0, camera_ball_y=0.0,
+        cam_tip_x=0.0, cam_tip_y=-34.25, cam_left_x=-71.3, cam_left_y=89.3, cam_right_x=71.3, cam_right_y=89.3,
+    )
 
     slots = sorted(states)
     starters = set(slots) if starters is None else set(starters)

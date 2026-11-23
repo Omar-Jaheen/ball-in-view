@@ -276,6 +276,8 @@ class MatchEntries:
     history: InCameraHistory
     players: pd.DataFrame          # after the substitution cut-off
     clock: pd.Series
+    frames: pd.DataFrame | None = None     # ball and camera triangle per frame (allowed inputs)
+    pitch: dict | None = None
 
 
 def build_entries(match: MatchData) -> MatchEntries:
@@ -315,7 +317,7 @@ def build_entries(match: MatchData) -> MatchEntries:
     entries["true_in_candidates"] = [
         int(real_id) in candidates for real_id, candidates in zip(entries.true_real_id, entries.candidates)
     ]
-    return MatchEntries(match.match_id, entries, history, players, clock)
+    return MatchEntries(match.match_id, entries, history, players, clock, match.frames, match.pitch)
 
 
 # --------------------------------------------------------------------------- #
