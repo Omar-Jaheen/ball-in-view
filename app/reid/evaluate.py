@@ -109,8 +109,11 @@ def bucket_table(scores: pd.DataFrame, kind: str = "re_entry", metric: str = "to
 
 
 def group_table(scores: pd.DataFrame, kind: str = "re_entry") -> pd.DataFrame:
-    """Pooled top-1 for players entering alone vs. together with team-mates."""
+    """Pooled top-1 and top-3 for players entering alone vs. together with team-mates."""
     data = scores[scores.kind == kind].copy()
     data["entered"] = np.where(data.group_size.astype(int) > 1, "with team-mates", "alone")
+    counts = data[data.method == data.method.iloc[0]].entered.value_counts()
     table = _agg(data, ["method", "entered"]).reset_index()
-    return table.pivot(index="method", columns="entered", values="top1").reindex(list(scores.method.unique()))
+    table["entered"] = [f"{e} (n={counts.get(e, 0)})" for e in table.entered]
+    wide = table.pivot(index="method", columns="entered", values=["top1", "top3"])
+    return wide.reindex(list(scores.method.unique()))
