@@ -275,6 +275,20 @@ class KalmanMethod:
                 best, best_acc = params, accuracy
         return best, best_acc
 
+    def scorer(self, test_match_id: int, pitch: dict[str, float]):
+        """Answer any (partial) MatchEntries with this fold's tuned parameters, without caching.
+
+        Used by the chained evaluation, where the history changes after every prediction.
+        Call the method on the fold first so the parameters are tuned.
+        """
+        params = KalmanParams(**self.chosen[test_match_id]["params"])
+
+        def score(view: MatchEntries) -> pd.DataFrame:
+            batch = build_batch(view, pitch, self.history)
+            return assign(batch.pairs, batch_costs(batch, params), view.match_id, hungarian=self.hungarian)
+
+        return score
+
     def __call__(self, test: MatchEntries, train: list[MatchEntries]) -> pd.DataFrame:
         if test.match_id in self.chosen:
             params = KalmanParams(**self.chosen[test.match_id]["params"])

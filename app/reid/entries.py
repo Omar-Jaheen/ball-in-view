@@ -176,6 +176,25 @@ class InCameraHistory:
             stop = start + int(np.argmin(consecutive)) if not consecutive.all() else stop
         return self._slice(arrays, start, stop)
 
+    def role_mean(self, real_id: int, before_frame: int) -> tuple[float, float, int]:
+        """Average in-camera position of ``real_id`` before ``before_frame``, mirrored to odd periods.
+
+        Returns (x, y, number of observations); (nan, nan, 0) if never seen.
+        """
+        if not hasattr(self, "_role_cumsum"):
+            self._role_cumsum = {}
+            for key, arrays in self.by_real_id.items():
+                sign = np.where(arrays["period"] % 2 == 1, 1.0, -1.0)
+                self._role_cumsum[key] = (np.cumsum(arrays["x"] * sign), np.cumsum(arrays["y"] * sign))
+        arrays = self.by_real_id.get(int(real_id))
+        if arrays is None:
+            return np.nan, np.nan, 0
+        count = int(np.searchsorted(arrays["frame_index"], before_frame, side="left"))
+        if count == 0:
+            return np.nan, np.nan, 0
+        sx, sy = self._role_cumsum[int(real_id)]
+        return float(sx[count - 1] / count), float(sy[count - 1] / count), count
+
     def arrays(self) -> dict[str, np.ndarray]:
         """Everything, concatenated by real ID (for checks and the leak test)."""
         keys = sorted(self.by_real_id)
@@ -278,6 +297,7 @@ class MatchEntries:
     clock: pd.Series
     frames: pd.DataFrame | None = None     # ball and camera triangle per frame (allowed inputs)
     pitch: dict | None = None
+    raw_slot_end: pd.Series | None = None  # last raw tracking frame per slot (before the cut-off)
 
 
 def build_entries(match: MatchData) -> MatchEntries:
@@ -317,7 +337,8 @@ def build_entries(match: MatchData) -> MatchEntries:
     entries["true_in_candidates"] = [
         int(real_id) in candidates for real_id, candidates in zip(entries.true_real_id, entries.candidates)
     ]
-    return MatchEntries(match.match_id, entries, history, players, clock, match.frames, match.pitch)
+    raw_end = match.players.groupby("player_slot", observed=True).frame_index.max()
+    return MatchEntries(match.match_id, entries, history, players, clock, match.frames, match.pitch, raw_end)
 
 
 # --------------------------------------------------------------------------- #

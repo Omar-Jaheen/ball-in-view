@@ -9,7 +9,6 @@ except Exception:  # pragma: no cover - optional re-ID dependencies (xgboost nee
     pd = None
 
 if pd is not None:
-    from app.reid import make_rng
     from app.reid.entries import build_entries
     from app.reid.features import (
         FEATURE_SETS,
@@ -24,32 +23,11 @@ if pd is not None:
     from app.reid.model import ModelMethod
 
     try:
-        from tests.reid_fixtures import make_match
+        from tests.reid_fixtures import make_wandering_match as _wandering_match
     except ImportError:  # pragma: no cover
-        from reid_fixtures import make_match
+        from reid_fixtures import make_wandering_match as _wandering_match
 
 PITCH = {"length": 105.0, "width": 68.0}
-
-
-def _wandering_match(match_id, n_frames=900, n_players=4):
-    """Home players wander around their own area; the camera sees the left half (x < 0).
-
-    Each player crosses x = 0 now and then, which gives many re-entries.
-    """
-    rng = make_rng(100 + match_id)
-    states, positions = {}, {}
-    for slot in range(n_players):
-        centre = np.array([0.0, -20.0 + 13.0 * slot])
-        x = centre + rng.normal(0, 3, 2)
-        v = np.zeros(2)
-        path = []
-        for _ in range(n_frames):
-            v = 0.95 * v + rng.normal(0, 0.15, 2) - 0.002 * (x - centre)
-            x = x + v / 30 * 8
-            path.append((float(x[0]), float(x[1])))
-        positions[slot] = path
-        states[slot] = [1 if px < 0 else 0 for px, _ in path]
-    return make_match(states, positions=positions, match_id=match_id)
 
 
 @unittest.skipIf(pd is None, "numpy, pandas, scipy and xgboost are required for the re-ID model")

@@ -88,15 +88,6 @@ def _cos(ax, ay, bx, by):
     return np.where(ok, (ax * bx + ay * by) / np.where(ok, na * nb, 1.0), np.nan)
 
 
-def _role_means(built: MatchEntries):
-    """Per real ID: cumulative in-camera positions, mirrored to odd periods, for O(1) running means."""
-    out = {}
-    for real_id, arrays in built.history.by_real_id.items():
-        sign = np.where(arrays["period"] % 2 == 1, 1.0, -1.0)
-        out[real_id] = (arrays["frame_index"], np.cumsum(arrays["x"] * sign), np.cumsum(arrays["y"] * sign))
-    return out
-
-
 def build_features(built: MatchEntries, params: KalmanParams) -> pd.DataFrame:
     """Feature table: ``entry_index``, ``group_id``, ``candidate``, ``label`` and FEATURES."""
     if built.frames is None or built.pitch is None:
@@ -155,15 +146,9 @@ def build_features(built: MatchEntries, params: KalmanParams) -> pd.DataFrame:
     evx, evy, window_frames = motion[:, 0], motion[:, 1], motion[:, 2]
 
     # Role: average in-camera position before the entry, mirrored to the entry's half.
-    roles = _role_means(built)
     role_x, role_y, role_n = np.full(n, np.nan), np.full(n, np.nan), np.zeros(n)
     for i, (candidate, frame) in enumerate(zip(pairs.candidate, entry_frame)):
-        found = roles.get(int(candidate))
-        if found is None:
-            continue
-        count = int(np.searchsorted(found[0], frame, side="left"))
-        if count:
-            role_x[i], role_y[i], role_n[i] = found[1][count - 1] / count, found[2][count - 1] / count, count
+        role_x[i], role_y[i], role_n[i] = built.history.role_mean(int(candidate), int(frame))
     sign = np.where(entry_period % 2 == 1, 1.0, -1.0)
     role_x, role_y = role_x * sign, role_y * sign
     d_role = np.hypot(ex - role_x, ey - role_y)

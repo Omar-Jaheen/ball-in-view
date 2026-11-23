@@ -4,6 +4,7 @@
     python -m app.reid baselines  --matches 3812 3813 3814
     python -m app.reid kalman     --matches 3812 3813 3814   (baselines + Kalman/Hungarian)
     python -m app.reid model      --matches 3812 3813 3814 [--leak-check]   (+ XGBoost pair classifier)
+    python -m app.reid chained    --matches 3812 3813 3814   (true history vs. chained, all methods)
 
 Later stages add report and all.
 """
@@ -59,6 +60,30 @@ def print_importances(method: ModelMethod, label: str, top: int = 10) -> None:
     print(table.head(top).to_string())
 
 
+def print_chained(builts: list, methods: dict, true_scores: pd.DataFrame) -> int:
+    from app.reid.chained import chained_leave_one_match_out, comparison_tables
+
+    started = time.perf_counter()
+    chained_scores = chained_leave_one_match_out(builts, methods)
+    print(f"chained replay in {time.perf_counter() - started:.1f} s")
+    tables = comparison_tables(true_scores, chained_scores, "re_entry")
+    subs = comparison_tables(true_scores, chained_scores, "sub_first")
+    with pd.option_context("display.width", 240, "display.max_columns", 40):
+        print("\nRe-entries: top-1 / top-3 (%), true history vs. chained")
+        print(tables["overall"].to_string())
+        print("\nRe-entries: top-1 (%) by time out of view, true vs. chained")
+        print(tables["buckets"].to_string())
+        print("\nRe-entries: top-1 (%) alone vs. with team-mates, true vs. chained")
+        print(tables["together"].to_string())
+        print("\nChained: how errors carry forward")
+        print(tables["propagation"].to_string())
+        print("\nChained: re-entry top-1 (%) by match minute (play time)")
+        print(tables["by_minute"].to_string())
+        print("\nSubstitutes' first appearance: true vs. chained")
+        print(subs["overall"].to_string())
+    return 0
+
+
 def print_results(scores: pd.DataFrame) -> None:
     with pd.option_context("display.width", 220, "display.max_columns", 40):
         print("\nRe-entries: accuracy (%) per test match and pooled")
@@ -75,7 +100,7 @@ def print_results(scores: pd.DataFrame) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.reid", description="Player re-ID on camera re-entry.")
-    parser.add_argument("command", choices=["build", "baselines", "kalman", "model"])
+    parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained"])
     parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
     parser.add_argument("--export-dir")
     parser.add_argument("--data-dir")
@@ -93,18 +118,20 @@ def main(argv: list[str] | None = None) -> int:
     methods = dict(BASELINES)
     kalman = None
     models = {}
-    if args.command in ("kalman", "model"):
+    if args.command in ("kalman", "model", "chained"):
         kalman = KalmanMethod(pitches)
         methods["kalman+hungarian"] = kalman
         if args.command == "kalman":
             methods["kalman (no hungarian)"] = kalman.without_hungarian()
-    if args.command == "model":
+    if args.command in ("model", "chained"):
         models = {"AI only": ModelMethod(None, "ai_only"), "Hybrid": ModelMethod(kalman, "hybrid")}
         methods["AI only (model+hungarian)"] = models["AI only"]
         methods["Hybrid (model+kalman feats+hungarian)"] = models["Hybrid"]
     started = time.perf_counter()
     scores = leave_one_match_out(builts, methods)
     print(f"evaluated in {time.perf_counter() - started:.1f} s")
+    if args.command == "chained":
+        return print_chained(builts, methods, scores)
     print_results(scores)
     if kalman is not None:
         print_kalman_params(kalman)

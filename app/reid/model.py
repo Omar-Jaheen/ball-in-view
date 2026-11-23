@@ -128,6 +128,24 @@ class ModelMethod:
         cost = -np.log(np.clip(probability, 1e-12, 1.0))
         return assign(table[["entry_index", "group_id", "candidate"]], cost, test.match_id, hungarian=self.hungarian)
 
+    def scorer(self, test: MatchEntries, train: list[MatchEntries]):
+        """Answer any (partial) MatchEntries with this fold's fitted model (fits it if needed).
+
+        Used by the chained evaluation, where the history changes after every prediction.
+        """
+        if test.match_id not in self.fitted:
+            self(test, train)
+        params = self.fold_params(test, train)
+        model, _ = self.fitted[test.match_id]
+
+        def score(view: MatchEntries) -> pd.DataFrame:
+            table = build_features(view, params)
+            probability = model.predict_proba(table[self.columns])[:, 1]
+            cost = -np.log(np.clip(probability, 1e-12, 1.0))
+            return assign(table[["entry_index", "group_id", "candidate"]], cost, view.match_id, hungarian=self.hungarian)
+
+        return score
+
     def mean_importance(self) -> pd.Series:
         if not self.importance:
             return pd.Series(dtype=float)

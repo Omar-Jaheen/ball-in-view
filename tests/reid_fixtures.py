@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 
+from app.reid import make_rng
 from app.reid.data import MatchData
 
 STEP_MS = 1000 / 30
@@ -71,3 +72,24 @@ def make_match(states, periods=None, starters=None, subs=None, real_ids=None, te
     slot_table = pd.DataFrame({"slot": slots, "starter": [s in starters for s in slots]}, index=slots)
     subs = pd.DataFrame(subs or [], columns=["off_slot", "on_slot", "sub_frame", "real_id"])
     return MatchData(match_id, players, frames, slot_table, subs, {"length": 105.0, "width": 68.0})
+
+
+def make_wandering_match(match_id, n_frames=900, n_players=4):
+    """Home players wander around their own area; the camera sees the left half (x < 0).
+
+    Each player crosses x = 0 now and then, which gives many re-entries.
+    """
+    rng = make_rng(100 + match_id)
+    states, positions = {}, {}
+    for slot in range(n_players):
+        centre = np.array([0.0, -20.0 + 13.0 * slot])
+        x = centre + rng.normal(0, 3, 2)
+        v = np.zeros(2)
+        path = []
+        for _ in range(n_frames):
+            v = 0.95 * v + rng.normal(0, 0.15, 2) - 0.002 * (x - centre)
+            x = x + v / 30 * 8
+            path.append((float(x[0]), float(x[1])))
+        positions[slot] = path
+        states[slot] = [1 if px < 0 else 0 for px, _ in path]
+    return make_match(states, positions=positions, match_id=match_id)
