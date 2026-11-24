@@ -457,6 +457,19 @@ def run(match_ids: list[str], export_dir=None, data_dir=None, out_dir: Path | No
     chart_importance(importance, figures / "6_feature_importance.png")
     chart_significance(sig, figures / "7_significance.png")
 
+    # Stage 7 (computed by `python -m app.reid improve`, read from reports/stage7/).
+    from app.reid.improve import STAGE7_DIR, load_results, results_table
+
+    stage7 = load_results(Path(out) / "stage7" if out_dir else STAGE7_DIR)
+    stage7_table = results_table(stage7) if stage7 else pd.DataFrame()
+    stage7_comp = stage7_comparisons(stage7) if stage7 else pd.DataFrame()
+    if stage7:
+        from app.reid.improve import STEP_LABELS
+
+        stage7_table = stage7_table.reindex(
+            [(m, STEP_LABELS[s]) for m in METHOD_ORDER for s in STAGE7_STEPS if (m, STEP_LABELS[s]) in stage7_table.index])
+        chart_stage7(stage7_table, figures / "8_stage7.png")
+
     # Per-entry results for anyone who wants to re-check numbers.
     true_scores.to_csv(out / "scores_true_history.csv")
     strict.to_csv(out / "scores_chained_strict.csv")
@@ -466,10 +479,199 @@ def run(match_ids: list[str], export_dir=None, data_dir=None, out_dir: Path | No
         "true_scores": true_scores, "strict": strict, "reset": reset, "acc": acc, "sig": sig,
         "sig_chained": sig_chained, "tables": tables, "reset_tables": reset_tables, "sub_tables": sub_tables,
         "importance": importance, "leaks": leaks, "runtime": time.perf_counter() - started,
+        "stage7": stage7, "stage7_table": stage7_table, "stage7_comparisons": stage7_comp,
     }
     (out / "summary.md").write_text(write_markdown(context), encoding="utf-8")
     log(f"report written to {out / 'summary.md'} ({time.perf_counter() - started:.0f} s)")
     return out / "summary.md"
+
+
+# --------------------------------------------------------------------------- #
+# Stage 7: repairing chained mode.
+# --------------------------------------------------------------------------- #
+
+STAGE7_STEPS = ("plain", "abstain", "swap", "anchor", "combined", "offline")
+
+
+def stage7_comparisons(results: list[dict]) -> pd.DataFrame:
+    """Each option vs plain chained, same method, same re-entries: difference, block bootstrap CI, McNemar."""
+    rows = []
+    for method in (KALMAN, AI, HYBRID):
+        def paired(step):
+            part = [r for r in results if r["method"] == method and r["step"] == step]
+            if not part:
+                return None
+            frame = pd.concat([r["scores"].assign(match_id=r["match_id"]) for r in part])
+            frame = frame[frame.kind == "re_entry"]
+            return frame.set_index("match_id", append=True).sort_index()
+        base = paired("plain")
+        for step in ("abstain", "swap", "anchor", "combined", "offline"):
+            other = paired(step)
+            if base is None or other is None:
+                continue
+            other = other.reindex(base.index)
+            a, b = other.top1.to_numpy(), base.top1.to_numpy()
+            match_ids = base.index.get_level_values("match_id").to_numpy()
+            blocks = _block_ids(base.minute, match_ids, BLOCK_SECONDS)
+            lo, hi = bootstrap_mean(a - b, match_ids, blocks)
+            a_only, b_only, p = mcnemar(a, b)
+            rows.append({"method": method, "step": step, "difference": 100 * float((a - b).mean()),
+                         "lo": 100 * lo, "hi": 100 * hi, "option_only": a_only, "plain_only": b_only, "p": p})
+    table = pd.DataFrame(rows)
+    if not table.empty:
+        table["holm"] = holm(table.p.tolist())
+    return table
+
+
+def chart_stage7(table: pd.DataFrame, path: Path) -> None:
+    """Top-1 and IDF1 per option for the three main methods."""
+    from app.reid.improve import STEP_LABELS
+
+    plt, fig, axes = _figure(10, 4.4, 2)
+    steps = [STEP_LABELS[s] for s in STAGE7_STEPS]
+    methods = [KALMAN, AI, HYBRID]
+    for ax, metric, label in ((axes[0], "top-1 %", "Chained top-1 on re-entries (%)"),
+                              (axes[1], "IDF1 %", "IDF1 over all in-camera frames (%)")):
+        _style(ax)
+        y = np.arange(len(steps))[::-1]
+        height = 0.26
+        for k, method in enumerate(methods):
+            values = [table.loc[(method, s), metric] if (method, s) in table.index else np.nan for s in steps]
+            ax.barh(y + (1 - k) * height, values, height=height, color=COLORS[method], edgecolor=SURFACE,
+                    linewidth=1, label=method)
+            for yi, v in zip(y + (1 - k) * height, values):
+                if np.isfinite(v):
+                    ax.text(v + 0.5, yi, f"{v:.1f}", va="center", fontsize=7, color=INK)
+        ax.set_yticks(y, steps if ax is axes[0] else [""] * len(steps), color=INK)
+        ax.set_title(label, fontsize=10, color=INK, loc="left")
+    axes[1].legend(loc="lower right", frameon=False, fontsize=8, labelcolor=INK)
+    _title(fig, "Repairing chained mode: each option alone, combined, and offline",
+           "Leave one match out; every setting chosen on the training matches only (nested). Pooled over 3 test matches.")
+    fig.tight_layout(rect=(0, 0, 1, 0.86))
+    fig.savefig(path, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def stage7_section(c: dict) -> list[str]:
+    from app.reid.chain_plus import ABSTAIN_CHECK_FRAMES, ABSTAIN_MAX_FRAMES, ANCHOR_MIN_PLAYERS
+    from app.reid.improve import GRIDS, STEP_LABELS, _fmt_value
+    from app.reid.offline import LOOKBACK_S
+
+    results = c.get("stage7") or []
+    L = ["## 8. Repairing chained mode (Stage 7)", ""]
+    add = L.append
+    have = {r["step"] for r in results}
+    missing = [s for s in STAGE7_STEPS if s not in have]
+    if missing:
+        add(f"*Not available: run `python -m app.reid improve --step <step>` for {', '.join(missing)} first.*")
+        add("")
+        if not results:
+            return L
+    table = c["stage7_table"]
+    comp = c["stage7_comparisons"]
+    add("Section 7 showed that one early mistake spoils the rest of the match. We tried four ways to stop or undo "
+        "such mistakes, each on its own and then together. Like everything else they use only in-camera positions, "
+        "and each setting is chosen **on the training matches only**: for test match T, the setting is the one that "
+        "works best when each training match is replayed with a method trained on the *other* training match "
+        "(nested leave-one-match-out). T is never used to choose anything.")
+    add("")
+    add(f"1. **Abstain.** Turn the costs into probabilities over the candidates. If the best candidate leads the "
+        f"second by less than a margin, the new player is labelled *unknown* and we wait, looking again every "
+        f"{ABSTAIN_CHECK_FRAMES / 30:.1f} s: any candidate seen elsewhere in the meantime is crossed off. We decide "
+        f"after at most {ABSTAIN_MAX_FRAMES / 30:.0f} s, or when he leaves the view. Margins tried: "
+        f"{', '.join(_fmt_value(v) for v in GRIDS['abstain'][1])}.")
+    add("2. **Swap repair.** An ID that a player currently in view got from an *earlier prediction* may also be "
+        "chosen, at its normal cost plus a penalty (and judged on that ID's history without the current holder). If "
+        "it wins, the two players' labels are swapped: the newcomer takes it, the holder gets the newcomer's best "
+        f"free alternative. Penalties tried: {', '.join(_fmt_value(v) for v in GRIDS['swap'][1])}.")
+    add(f"3. **Team re-anchoring.** Once per second, if {ANCHOR_MIN_PLAYERS}+ labelled players of a team are in view, "
+        "compare where each one is (his last 3 s) with where each label usually plays (its average in-camera "
+        "position), both measured from the team's centre. The Hungarian algorithm finds the best way to reshuffle "
+        "the predicted labels; it is applied if it improves the fit by more than a margin per relabelled player. "
+        f"Margins tried (m²): {', '.join(_fmt_value(v) for v in GRIDS['anchor'][1])}.")
+    add(f"4. **Offline matching (hindsight).** After the match, link every stay in view to the stay before it of the "
+        f"same player, all at once: one Hungarian assignment per team over the whole match, with the Kalman score "
+        f"of each link (previous stay ended at most {LOOKBACK_S:.0f} s earlier). It uses the future, so it is a "
+        "reference, not a live method. It is run with the Kalman cost and with nearest last-seen; the XGBoost models "
+        "are not used offline, because their main inputs are ranks among the ~5 candidate players of one entry, while "
+        "offline every earlier stay (hundreds) is a possible predecessor.")
+    add("")
+    add("**Two more chained metrics.** *ID switches*: follow one real player through all his frames in view and count "
+        "how often his label changes (0 is perfect; every relabel by options 2-3 counts). *IDF1*: first rename the "
+        "labels in the best one-to-one way, then count the share of frames where the label is right - it measures how "
+        "consistently each player is followed, forgiving a permanent renaming, where top-1 demands the exact ID. "
+        "*Frame accuracy* is the share of frames with the exact true ID.")
+    add("")
+    add("**Chained (strict) results, pooled over the three test matches**")
+    add("")
+    header = ["Method", "Option", "Setting (3812 / 3813 / 3814)", "Top-1 %", "Top-3 %", "Abstain %", "IDF1 %",
+              "ID switches", "Frame acc. %"]
+    rows = []
+    for (method, option), r in table.iterrows():
+        rows.append([method, option, r["setting (3812/3813/3814)"], fmt(r["top-1 %"]),
+                     "-" if np.isnan(r["top-3 %"]) else fmt(r["top-3 %"]),
+                     fmt(r["abstain %"]) if r["abstain %"] > 0 else "-", fmt(r["IDF1 %"]),
+                     f"{int(r['ID switches']):,}", fmt(r["frame acc %"])])
+    add(md_table(header, rows, ["l", "l", "l", "r", "r", "r", "r", "r", "r"]))
+    add("")
+    add("![Stage 7](figures/8_stage7.png)")
+    add("")
+    if not comp.empty:
+        add("**Top-1 change vs. plain chained, same method and same re-entries (percentage points)**")
+        add("")
+        rows = [[r.method, STEP_LABELS[r.step], f"{r.difference:+.1f}", f"{r.lo:+.1f} to {r.hi:+.1f}",
+                 f"{r.option_only:,} / {r.plain_only:,}", fmt_p(r.p), fmt_p(r.holm)] for r in comp.itertuples()]
+        add(md_table(["Method", "Option", "Difference", "95% interval (5-min blocks)", "Only option right / only plain right",
+                      "McNemar p", "Holm p"], rows, ["l", "l", "r", "r", "r", "r", "r"]))
+        add("")
+
+    # What the numbers say (computed, not typed).
+    def value(method, step, metric="top-1 %"):
+        return table.loc[(method, STEP_LABELS[step]), metric] if (method, STEP_LABELS[step]) in table.index else np.nan
+
+    def verdict(method, step):
+        row = comp[(comp.method == method) & (comp.step == step)]
+        if row.empty:
+            return ""
+        r = row.iloc[0]
+        clear = (r.lo > 0 or r.hi < 0) and r.holm < 0.05
+        return "clear" if clear else "not clear"
+
+    plain_best = max(value(m, "plain") for m in (KALMAN, AI, HYBRID))
+    online = [(m, s) for m in (KALMAN, AI, HYBRID) for s in ("abstain", "swap", "anchor", "combined")
+              if np.isfinite(value(m, s))]
+    if online:
+        best_m, best_s = max(online, key=lambda k: value(*k))
+        add(f"* **Best live result:** {best_m} with {STEP_LABELS[best_s].split('. ')[-1].lower()}: top-1 **{value(best_m, best_s):.1f}%** "
+            f"(best plain chained method: {plain_best:.1f}%), IDF1 {value(best_m, best_s, 'IDF1 %'):.1f}%.")
+    for step in ("abstain", "swap", "anchor", "combined"):
+        parts = [f"{m} {value(m, 'plain'):.1f} -> {value(m, step):.1f} ({verdict(m, step)})"
+                 for m in (KALMAN, AI, HYBRID) if np.isfinite(value(m, step))]
+        if parts:
+            add(f"* **{STEP_LABELS[step]}** (top-1, plain -> option): " + "; ".join(parts) + ".")
+    abst = [r for r in results if r["step"] == "abstain"]
+    if abst:
+        delays = pd.concat([r["scores"] for r in abst])
+        delays = delays[(delays.kind == "re_entry") & delays.abstained.astype(bool)]
+        if len(delays):
+            add(f"  Abstaining entries waited {delays.delay_s.mean():.1f} s on average; the abstain rate per method is in "
+                f"the table. Waiting helps only by crossing off candidates seen elsewhere meanwhile, so its gain is limited.")
+    offline = [r for r in results if r["step"] == "offline"]
+    if offline:
+        off = pd.concat([r["scores"].assign(method=r["method"]) for r in offline])
+        off = off[off.kind == "re_entry"]
+        link = off.groupby("method").linked_right.mean() * 100
+        add(f"* **Offline matching** links a stay to the right previous stay of the same player in "
+            f"{link.get(KALMAN, np.nan):.1f}% of re-entries (Kalman cost) - about as often as one online decision is "
+            f"right in true history - yet its top-1 against the true IDs is only {value(KALMAN, 'offline'):.1f}%. "
+            "Even with the whole match in hand, one wrong link renames every later stay of both players, because the "
+            "link costs only describe motion from one stay to the next; nothing says which chain is the right-back. "
+            "So the limit is not the single decisions but identity information that persists over time.")
+    add("* **Why top-1 and IDF1 can disagree:** re-anchoring relabels players often, which adds ID switches but can "
+        "put many frames back under the right ID; abstaining leaves frames *unknown*, which lowers frame accuracy "
+        "but not consistency.")
+    add("")
+    return L
 
 
 # --------------------------------------------------------------------------- #
@@ -523,7 +725,8 @@ def write_markdown(c: dict) -> str:
     add("")
     add(f"*Player re-identification on a simulated broadcast camera - FIFA World Cup 2022 tracking data, "
         f"{len(match_ids)} matches. Generated by `python -m app.reid report` in {c['runtime'] / 60:.0f} minutes; "
-        f"every number below is computed in that run (fixed random seed {SEED}).*")
+        f"every number below is computed in that run (fixed random seed {SEED}), except section 8, which is read from "
+        f"the results of `python -m app.reid improve` (Stage 7, about 1.5 hours with 5 processes; also seeded).*")
     add("")
     add("## In short")
     add("")
@@ -542,6 +745,18 @@ def write_markdown(c: dict) -> str:
         f"Each individual decision is still mostly sensible "
         f"({tables['propagation'].loc[HYBRID, 're-linked to own previous track %']:.0f}% re-link a player to his own "
         f"previous track), but a working system needs a way to re-anchor identities (future work).")
+    st7 = c.get("stage7_table")
+    if st7 is not None and not st7.empty:
+        from app.reid.improve import STEP_LABELS
+
+        live = [(m, STEP_LABELS[x]) for m in (KALMAN, AI, HYBRID) for x in ("abstain", "swap", "anchor", "combined")
+                if (m, STEP_LABELS[x]) in st7.index]
+        if live:
+            bm, bo = max(live, key=lambda k: st7.loc[k, "top-1 %"])
+            add(f"* **Stage 7** tried four repairs for chained mode (abstain and wait, swap repair, team re-anchoring, "
+                f"offline matching). The best live one, {bm} with {bo.split('. ')[-1].lower()}, reaches "
+                f"**{st7.loc[(bm, bo), 'top-1 %']:.1f}%** chained top-1 (IDF1 {st7.loc[(bm, bo), 'IDF1 %']:.1f}%) - "
+                f"better, but still far from the per-decision accuracy (section 8).")
     add("* No method ever sees where a player was while he was out of view: leak tests that delete all those "
         "positions give exactly the same results.")
     add("")
@@ -835,8 +1050,11 @@ def write_markdown(c: dict) -> str:
             + " ".join(sentence(a, b, sc) for a, b in COMPARISONS[:2]))
         add("")
 
+    # ---- Stage 7.
+    L += stage7_section(c)
+
     # ---- Kalman params.
-    add("## 8. Kalman settings chosen in each fold")
+    add("## 9. Kalman settings chosen in each fold")
     add("")
     rows = []
     for test_match, info in c["kalman"].chosen.items():
@@ -852,7 +1070,7 @@ def write_markdown(c: dict) -> str:
     add("")
 
     # ---- Leak tests.
-    add("## 9. Leak tests: the methods never use hidden positions")
+    add("## 10. Leak tests: the methods never use hidden positions")
     add("")
     add("Every position from a frame where a player was **out of view** is deleted, and everything is rebuilt. If any "
         "method secretly depended on those positions, its output would change.")
@@ -870,7 +1088,7 @@ def write_markdown(c: dict) -> str:
     add("")
 
     # ---- Subs.
-    add("## 10. Substitutes")
+    add("## 11. Substitutes")
     add("")
     n_sub = sum(sm["sub_first"] for sm in summaries.values())
     n_added = sum(sm["sub_first_added_by_departure"] for sm in summaries.values())
@@ -932,7 +1150,7 @@ def write_markdown(c: dict) -> str:
     add("")
 
     # ---- Limitations.
-    add("## 11. Limitations")
+    add("## 12. Limitations")
     add("")
     add(f"* **Three matches.** Training uses only two matches per fold and the tests cover only three pairs of teams. Results "
         f"may differ for other teams, styles of play or stadiums.")
@@ -955,11 +1173,11 @@ def write_markdown(c: dict) -> str:
     add("")
 
     # ---- Future work.
-    add("## 12. Future work")
+    add("## 13. Future work")
     add("")
-    add("* **Re-anchoring.** Correct the chain from time to time: confident moments (one player re-entering after a "
-        "very short gap, a player alone in his zone), reading the shirt number, or checking that the overall "
-        "assignment of names stays consistent. Even a few anchors per minute would stop the swaps from spreading.")
+    add("* **Stronger re-anchoring.** Section 8 shows that position-based repairs help only partly. Identity "
+        "information that persists over time is needed: reading the shirt number, kit and body shape, or a richer "
+        "model of team formation, used together with offline linking.")
     add("* **Matching over a whole time window** instead of one decision at a time (e.g. assigning all re-entries "
         "of the last minute jointly, allowing later evidence to fix earlier mistakes).")
     add("* **More matches.** The dataset has 64 matches; exporting more would give a stronger training set and a "
@@ -971,12 +1189,13 @@ def write_markdown(c: dict) -> str:
     add("")
 
     # ---- Reproduce.
-    add("## 13. How to reproduce")
+    add("## 14. How to reproduce")
     add("")
     add("```bash")
     add("source .venv/bin/activate")
     add("python -m pip install -r requirements-export.txt -r requirements-reid.txt   # macOS: brew install libomp")
     add("python -m unittest discover -s tests -v                                      # all tests")
+    add("for step in abstain swap anchor combined offline; do python -m app.reid improve --step $step; done   # section 8")
     add("python -m app.reid report --matches " + " ".join(map(str, match_ids)) + "    # this report")
     add("```")
     add("")
