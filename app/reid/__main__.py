@@ -5,6 +5,7 @@
     python -m app.reid kalman     --matches 3812 3813 3814   (baselines + Kalman/Hungarian)
     python -m app.reid model      --matches 3812 3813 3814 [--leak-check]   (+ XGBoost pair classifier)
     python -m app.reid chained    --matches 3812 3813 3814   (true history vs. chained, all methods)
+    python -m app.reid report     --matches 3812 3813 3814   (reports/summary.md + charts)
 
 Later stages add report and all.
 """
@@ -100,13 +101,18 @@ def print_results(scores: pd.DataFrame) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.reid", description="Player re-ID on camera re-entry.")
-    parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained"])
+    parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained", "report"])
     parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
     parser.add_argument("--export-dir")
     parser.add_argument("--data-dir")
     parser.add_argument("--leak-check", action="store_true")
     args = parser.parse_args(argv)
 
+    if args.command == "report":
+        from app.reid.report import run
+
+        run(args.matches, args.export_dir, args.data_dir)
+        return 0
     if args.command == "build":
         extra = ["--leak-check"] if args.leak_check else []
         for option in ("export_dir", "data_dir"):
