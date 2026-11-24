@@ -884,6 +884,19 @@ def write_markdown(c: dict) -> str:
         "events are used only to know the right answer, never as an input.")
     add("* From the substitution frame on, the replaced player is treated as off the pitch, so the ~1 s overlap "
         "where both are tracked never creates fake entries or two players with the same real ID.")
+    short = []      # (match, frame, team, distinct real IDs) where a team has fewer than 11 on the pitch
+    for b in c["builts"]:
+        counts = b.players.groupby(["frame_index", "team"], observed=True).real_id.nunique()
+        short += [(b.match_id, int(f), str(team), int(n)) for (f, team), n in counts[counts != 11].items()]
+    n_frame_teams = sum(b.players.groupby(["frame_index", "team"], observed=True).ngroups for b in c["builts"])
+    if short:
+        where = "; ".join(f"match {m}, frame {f}, {team} team: {n} IDs" for m, f, team, n in short)
+        add(f"* After the cut-off every team has 11 distinct real IDs in every frame except {len(short)} of "
+            f"{n_frame_teams:,} frame-team pairs ({where}). This comes from the source tracking: there the players "
+            "substituted at half-time stop one frame before the end of the half. No real ID is ever held by two "
+            "players, and no result changes.")
+    else:
+        add(f"* After the cut-off every team has 11 distinct real IDs in all {n_frame_teams:,} frame-team pairs.")
     add(f"* A substitute's **first appearance** in view (often he is already in view in his first frame) is predicted "
         f"like a re-entry and scored separately: {n_sub} cases.")
     add(f"* The player leaving is often still in view when the substitute appears, which would remove the right answer "
@@ -934,6 +947,11 @@ def write_markdown(c: dict) -> str:
     add("* **Statistics.** Intervals treat 5-minute blocks as independent; with three matches the uncertainty "
         "*between matches* is only visible in the per-match columns.")
     add("* The ±2 s wait for substitutes looks slightly into the future (up to the stated delay).")
+    add("* **Design choices seen against pooled results.** Within each fold, every tuned number is chosen on the "
+        "training matches only. Some design ideas, however, were tried and then dropped after looking at the pooled "
+        "leave-one-match-out results (e.g. a larger minimum Kalman uncertainty for substitutes). None of them was "
+        "adopted, so no reported number depends on them, but the design was not frozen before the test matches "
+        "were seen.")
     add("")
 
     # ---- Future work.

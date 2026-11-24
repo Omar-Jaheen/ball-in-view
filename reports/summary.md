@@ -226,6 +226,7 @@ In addition, automatic tests check that no input is an identity column (name, sh
 
 * **Who replaced whom** comes from the substitution events in PFF's event data (all 25 substitutions matched a tracked player). These events are used only to know the right answer, never as an input.
 * From the substitution frame on, the replaced player is treated as off the pitch, so the ~1 s overlap where both are tracked never creates fake entries or two players with the same real ID.
+* After the cut-off every team has 11 distinct real IDs in every frame except 1 of 1,155,858 frame-team pairs (match 3813, frame 106419, away team: 8 IDs). This comes from the source tracking: there the players substituted at half-time stop one frame before the end of the half. No real ID is ever held by two players, and no result changes.
 * A substitute's **first appearance** in view (often he is already in view in his first frame) is predicted like a re-entry and scored separately: 25 cases.
 * The player leaving is often still in view when the substitute appears, which would remove the right answer from the candidates. For substitutes' first appearances only, we also allow any team-mate whose tracking ends within ±2 s (i.e. we wait up to 1.8 s to see who walks off). This uses tracking only. Without it the right answer was missing in 6 of the 25 cases; the rule added extra candidates in 8 cases and fixed all 6, so now the right answer is always a candidate.
 
@@ -250,6 +251,7 @@ In chained mode the true ID is often no longer a candidate, and then even random
 * **Chained mode** is the realistic setting and shows that per-decision accuracy alone is not enough.
 * **Statistics.** Intervals treat 5-minute blocks as independent; with three matches the uncertainty *between matches* is only visible in the per-match columns.
 * The ±2 s wait for substitutes looks slightly into the future (up to the stated delay).
+* **Design choices seen against pooled results.** Within each fold, every tuned number is chosen on the training matches only. Some design ideas, however, were tried and then dropped after looking at the pooled leave-one-match-out results (e.g. a larger minimum Kalman uncertainty for substitutes). None of them was adopted, so no reported number depends on them, but the design was not frozen before the test matches were seen.
 
 ## 12. Future work
 
