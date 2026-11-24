@@ -331,6 +331,22 @@ class ExportApiTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_reid_overlay_is_served_as_stored(self) -> None:
+        overlay = {"version": 1, "matchId": "123", "stays": [{"playerId": 2, "start": 0, "end": 4, "truth": 2,
+                                                              "given": True, "steps": [[0, 2]]}]}
+        path = self.out / "123" / "reid_overlay.json"
+        path.write_text(json.dumps(overlay), encoding="utf-8")
+        try:
+            status, body = self.get("/api/matches/123/reid")
+            self.assertEqual((status, body), (200, overlay))
+        finally:
+            path.unlink()
+        status, body = self.get("/api/matches/123/reid")
+        self.assertEqual((status, body["error"]["code"]), (404, "reid_overlay_missing"))
+        self.assertEqual(body["error"]["command"], "python -m app.reid overlay --match 123")
+        status, body = self.get("/api/matches/abc/reid")
+        self.assertEqual((status, body["error"]["code"]), (400, "invalid_match_id"))
+
     def test_bad_slot_and_query(self) -> None:
         status, body = self.get("/api/matches/123/export/frames?slot=99&fromIndex=0")
         self.assertEqual((status, body["error"]["code"]), (400, "invalid_slot"))

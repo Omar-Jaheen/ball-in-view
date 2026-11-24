@@ -9,3 +9,13 @@ __pycache__/
 
 # Camera exports (generated, may be large)
 /exports/
+.venv/
+
+# Re-ID report: summary.md and figures/ are committed; per-entry scores stay local
+/reports/scores_*.csv
+
+# macOS folder metadata (all folders)
+.DS_Store
+
+# Stage 7 results (per-entry, from licensed data); the report reads them
+/reports/stage7/

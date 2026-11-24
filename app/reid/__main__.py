@@ -1,0 +1,171 @@
+"""Command line for the re-ID module.
+
+    python -m app.reid build      --matches 3812 3813 3814 [--leak-check]
+    python -m app.reid baselines  --matches 3812 3813 3814
+    python -m app.reid kalman     --matches 3812 3813 3814   (baselines + Kalman/Hungarian)
+    python -m app.reid model      --matches 3812 3813 3814 [--leak-check]   (+ XGBoost pair classifier)
+    python -m app.reid chained    --matches 3812 3813 3814   (true history vs. chained, all methods)
+    python -m app.reid report     --matches 3812 3813 3814   (reports/summary.md + charts)
+    python -m app.reid improve    --step abstain|swap|anchor|combined|offline   (Stage 7, see improve.py)
+    python -m app.reid overlay    --match 3812   (re-ID overlay for the web app, see overlay.py)
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+
+import pandas as pd
+
+from app.reid import entries as entries_module
+from app.reid.baselines import BASELINES
+from app.reid.data import load_match
+from app.reid.entries import build_entries
+from app.reid.evaluate import accuracy_table, bucket_table, group_table, leave_one_match_out
+from app.reid.kalman import GRID, KalmanMethod, KalmanParams
+from app.reid.model import ModelMethod
+
+
+def _build_all(args) -> tuple[list, dict]:
+    builts, pitches = [], {}
+    for match_id in args.matches:
+        started = time.perf_counter()
+        match = load_match(match_id, args.export_dir, args.data_dir)
+        builts.append(build_entries(match))
+        pitches[match.match_id] = match.pitch
+        print(f"built match {match_id} in {time.perf_counter() - started:.1f} s")
+    return builts, pitches
+
+
+def print_kalman_params(method: KalmanMethod) -> None:
+    print(f"\nKalman parameters tuned per fold (grid: q={GRID['q']}, tau={GRID['tau']}, r={GRID['r']}; "
+          f"{len(method.grid)} combinations, chosen by re-entry top-1 on the training matches)")
+    rows = []
+    for test_match, info in method.chosen.items():
+        p = info["params"]
+        rows.append({"test match": test_match, "trained on": " + ".join(map(str, info["train_matches"])),
+                     "q (m²/s³)": p["q"], "tau (s)": p["tau"], "r (m)": p["r"], "train top-1 %": info["train_top1"]})
+    print(pd.DataFrame(rows).to_string(index=False))
+
+
+def print_importances(method: ModelMethod, label: str, top: int = 10) -> None:
+    mean = method.mean_importance()
+    if mean.empty:
+        print("\nFeature importances: not available for this backend.")
+        return
+    per_fold = pd.concat(method.importance, axis=1)
+    table = pd.DataFrame({"mean gain share %": (100 * mean).round(1)})
+    for fold in per_fold.columns:
+        table[f"test {fold} %"] = (100 * per_fold[fold].reindex(mean.index)).round(1)
+    print(f"\nTop {top} feature importances, {label} ({len(method.columns)} features; XGBoost gain, mean of 3 folds)")
+    print(table.head(top).to_string())
+
+
+def print_chained(builts: list, methods: dict, true_scores: pd.DataFrame) -> int:
+    from app.reid.chained import chained_leave_one_match_out, comparison_tables
+
+    started = time.perf_counter()
+    chained_scores = chained_leave_one_match_out(builts, methods)
+    print(f"chained replay in {time.perf_counter() - started:.1f} s")
+    tables = comparison_tables(true_scores, chained_scores, "re_entry")
+    subs = comparison_tables(true_scores, chained_scores, "sub_first")
+    with pd.option_context("display.width", 240, "display.max_columns", 40):
+        print("\nRe-entries: top-1 / top-3 (%), true history vs. chained")
+        print(tables["overall"].to_string())
+        print("\nRe-entries: top-1 (%) by time out of view, true vs. chained")
+        print(tables["buckets"].to_string())
+        print("\nRe-entries: top-1 (%) alone vs. with team-mates, true vs. chained")
+        print(tables["together"].to_string())
+        print("\nChained: how errors carry forward")
+        print(tables["propagation"].to_string())
+        print("\nChained: re-entry top-1 (%) by match minute (play time)")
+        print(tables["by_minute"].to_string())
+        print("\nSubstitutes' first appearance: true vs. chained")
+        print(subs["overall"].to_string())
+    return 0
+
+
+def print_results(scores: pd.DataFrame) -> None:
+    with pd.option_context("display.width", 220, "display.max_columns", 40):
+        print("\nRe-entries: accuracy (%) per test match and pooled")
+        print(accuracy_table(scores, "re_entry").to_string())
+        print("\nRe-entries: top-1 (%) by time out of view (pooled)")
+        print(bucket_table(scores, "re_entry", "top1").to_string())
+        print("\nRe-entries: top-3 (%) by time out of view (pooled)")
+        print(bucket_table(scores, "re_entry", "top3").to_string())
+        print("\nRe-entries: accuracy (%) entering alone vs. with team-mates (pooled)")
+        print(group_table(scores, "re_entry").to_string())
+        print("\nSubstitutes' first appearance (scored apart)")
+        print(accuracy_table(scores, "sub_first").to_string())
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m app.reid", description="Player re-ID on camera re-entry.")
+    if argv is None:
+        import sys
+
+        argv = sys.argv[1:]
+    if argv and argv[0] == "improve":                 # Stage 7 has its own options
+        from app.reid.improve import main as improve_main
+
+        return improve_main(argv[1:])
+    if argv and argv[0] == "overlay":                 # web app overlay has its own options
+        from app.reid.overlay import main as overlay_main
+
+        return overlay_main(argv[1:])
+    parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained", "report", "improve"])
+    parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
+    parser.add_argument("--export-dir")
+    parser.add_argument("--data-dir")
+    parser.add_argument("--leak-check", action="store_true")
+    args = parser.parse_args(argv)
+
+    if args.command == "report":
+        from app.reid.report import run
+
+        run(args.matches, args.export_dir, args.data_dir)
+        return 0
+    if args.command == "build":
+        extra = ["--leak-check"] if args.leak_check else []
+        for option in ("export_dir", "data_dir"):
+            if getattr(args, option):
+                extra += [f"--{option.replace('_', '-')}", getattr(args, option)]
+        return entries_module.main(["--matches", *args.matches, *extra])
+
+    builts, pitches = _build_all(args)
+    methods = dict(BASELINES)
+    kalman = None
+    models = {}
+    if args.command in ("kalman", "model", "chained"):
+        kalman = KalmanMethod(pitches)
+        methods["kalman+hungarian"] = kalman
+        if args.command == "kalman":
+            methods["kalman (no hungarian)"] = kalman.without_hungarian()
+    if args.command in ("model", "chained"):
+        models = {"AI only": ModelMethod(None, "ai_only"), "Hybrid": ModelMethod(kalman, "hybrid")}
+        methods["AI only (model+hungarian)"] = models["AI only"]
+        methods["Hybrid (model+kalman feats+hungarian)"] = models["Hybrid"]
+    started = time.perf_counter()
+    scores = leave_one_match_out(builts, methods)
+    print(f"evaluated in {time.perf_counter() - started:.1f} s")
+    if args.command == "chained":
+        return print_chained(builts, methods, scores)
+    print_results(scores)
+    if kalman is not None:
+        print_kalman_params(kalman)
+    for label, model in models.items():
+        print_importances(model, label)
+    if models:
+        print(f"model backend: {next(iter(models['Hybrid'].fitted.values()))[1]}")
+        if args.leak_check:
+            from app.reid.features import feature_leak_check
+
+            print("\nFeature leak check (every off-camera x/y blanked; features must be identical)")
+            for match_id in args.matches:
+                params = KalmanParams(**kalman.chosen[int(match_id)]["params"])
+                print(feature_leak_check(load_match(match_id, args.export_dir, args.data_dir), params))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
