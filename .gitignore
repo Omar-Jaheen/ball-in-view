@@ -16,3 +16,6 @@ __pycache__/
 
 # macOS folder metadata (all folders)
 .DS_Store
+
+# Stage 7 results (per-entry, from licensed data); the report reads them
+/reports/stage7/

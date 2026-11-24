@@ -6,8 +6,7 @@
     python -m app.reid model      --matches 3812 3813 3814 [--leak-check]   (+ XGBoost pair classifier)
     python -m app.reid chained    --matches 3812 3813 3814   (true history vs. chained, all methods)
     python -m app.reid report     --matches 3812 3813 3814   (reports/summary.md + charts)
-
-Later stages add report and all.
+    python -m app.reid improve    --step abstain|swap|anchor|combined|offline   (Stage 7, see improve.py)
 """
 
 from __future__ import annotations
@@ -101,7 +100,15 @@ def print_results(scores: pd.DataFrame) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.reid", description="Player re-ID on camera re-entry.")
-    parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained", "report"])
+    if argv is None:
+        import sys
+
+        argv = sys.argv[1:]
+    if argv and argv[0] == "improve":                 # Stage 7 has its own options
+        from app.reid.improve import main as improve_main
+
+        return improve_main(argv[1:])
+    parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained", "report", "improve"])
     parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
     parser.add_argument("--export-dir")
     parser.add_argument("--data-dir")
