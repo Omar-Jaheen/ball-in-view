@@ -115,6 +115,9 @@ class RequestHandler(BaseHTTPRequestHandler):
             if len(parts) == 4 and parts[:2] == ["api", "matches"] and parts[3] == "export":
                 self._send_json(self.server.export_store.summary(parts[2]))
                 return
+            if len(parts) == 4 and parts[:2] == ["api", "matches"] and parts[3] == "reid":
+                self._send_json(self.server.export_store.reid_overlay(parts[2]))
+                return
             if len(parts) == 5 and parts[:2] == ["api", "matches"] and parts[3:] == ["export", "frames"]:
                 query = parse_qs(parsed.query)
                 try:

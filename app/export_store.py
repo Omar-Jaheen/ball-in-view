@@ -17,11 +17,16 @@ from app.data_source import MATCH_ID_RE, DataError
 from app.export_camera import ARRAYS_NPZ, DEFAULT_EXPORT_ROOT, META_JSON, POS_SOURCE_LABELS
 
 MAX_EXPORT_FRAMES = 3000
+REID_OVERLAY_JSON = "reid_overlay.json"   # written by `python -m app.reid overlay` (app/reid/overlay.py)
 IN_CAM_LABELS = {1: "IN", 0: "OUT", -1: "UNKNOWN"}
 
 
 def export_command(match_id: str) -> str:
     return f"python -m app.export_camera --match {match_id}"
+
+
+def reid_overlay_command(match_id: str) -> str:
+    return f"python -m app.reid overlay --match {match_id}"
 
 
 class ExportStore:
@@ -152,3 +157,23 @@ class ExportStore:
             "count": count,
             "rows": rows,
         }
+
+    def reid_overlay(self, match_id: str) -> dict[str, Any]:
+        """The precomputed re-ID overlay (``exports/<match>/reid_overlay.json``), served as stored. Read-only."""
+        if not MATCH_ID_RE.fullmatch(match_id):
+            raise DataError("Match ID must be numeric.", status=400, code="invalid_match_id")
+        path = self.export_root / match_id / REID_OVERLAY_JSON
+        if not path.is_file():
+            error = DataError(
+                f"No re-ID overlay for match {match_id} in {path.parent}. "
+                f"Create it with: {reid_overlay_command(match_id)}",
+                status=404,
+                code="reid_overlay_missing",
+            )
+            error.command = reid_overlay_command(match_id)  # type: ignore[attr-defined]
+            raise error
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise DataError(f"Could not read the re-ID overlay for match {match_id}: {exc}",
+                            code="reid_overlay_unreadable") from exc

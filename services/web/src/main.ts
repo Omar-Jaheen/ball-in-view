@@ -7,7 +7,9 @@ import {
   fetchFrames,
   fetchMatch,
   fetchMatches,
+  fetchReidOverlay,
 } from "./api";
+import { badgeParts, ReidIndex, tally, type ReidLabel } from "./reidOverlay";
 import {
   appSide,
   camLabel,
@@ -116,6 +118,10 @@ app.innerHTML = `
             <span><b class="legend-glow"></b> INSIDE TRIANGLE</span>
             <span class="triangle-note">CAMERA VIEW &nbsp;·&nbsp; 60° FIELD</span>
           </div>
+          <div class="reid-bar">
+            <button id="reid-toggle" class="retry-button reid-toggle" type="button" aria-pressed="false">RE-ID OVERLAY · OFF</button>
+            <span id="reid-status" class="reid-status" role="status" aria-live="polite" hidden></span>
+          </div>
         </div>
         <aside id="export-panel" class="export-panel" aria-label="Export check">
           <div class="export-head">
@@ -216,6 +222,8 @@ const themeToggle = $("theme-toggle") as HTMLButtonElement;
 const retryMatchesButton = $("retry-matches") as HTMLButtonElement;
 const PLAYER_ENTRY_GLOW_MS = 3000;
 const THEME_STORAGE_KEY = "world-cup-match-lab-theme";
+const REID_STORAGE_KEY = "ball-in-view-reid-overlay";
+const reidToggle = $("reid-toggle") as HTMLButtonElement;
 
 type Theme = "dark" | "light";
 
@@ -260,6 +268,10 @@ let lastBallDirection: Point | null = null;
 let displayedCameraDirection: Point | null = null;
 let directionUpdatedAt: number | null = null;
 let playback: PlaybackState = createPlaybackState();
+let reidIndex: ReidIndex | null = null;
+let reidRequestId = 0;
+let reidMessage = "Select a match to load its re-ID predictions.";
+let reidEnabled = readReidPreference();
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, (character) => {
@@ -412,6 +424,7 @@ function pitchSvg(frame: TrackingFrame, current: MatchDetail): string {
         ? "player-marker player-inside"
         : "player-marker player-outside"
       : "player-marker player-neutral";
+    const reid = reidEnabled && reidIndex ? reidIndex.lookup(player.playerId, frame.frameIndex) : null;
     return `
       <g class="${classes}" transform="translate(${mapped.x.toFixed(2)} ${mapped.y.toFixed(2)})" style="--team-color:${color}">
         <title>${escapeHtml(player.name)} · #${escapeHtml(player.jersey)} · ID ${player.playerId} · ${inside ? "inside" : "outside"} camera range</title>
@@ -420,8 +433,8 @@ function pitchSvg(frame: TrackingFrame, current: MatchDetail): string {
         ${selected ? '<circle class="player-export-ring" r="31"></circle>' : ""}
         <circle class="player-disc" r="16"></circle>
         <text class="player-number" y="0.8">${escapeHtml(player.jersey)}</text>
-        <rect class="player-id-badge" x="${-(26 + String(player.playerId).length * 4)}" y="-45" width="${52 + String(player.playerId).length * 8}" height="22" rx="6"></rect>
-        <text class="player-id-label" y="-29">ID ${player.playerId}</text>
+        ${reid ? reidBadge(player.playerId, reid) : `<rect class="player-id-badge" x="${-(26 + String(player.playerId).length * 4)}" y="-45" width="${52 + String(player.playerId).length * 8}" height="22" rx="6"></rect>
+        <text class="player-id-label" y="-29">ID ${player.playerId}</text>`}
       </g>`;
   };
   const homePlayers = frame.homePlayers
@@ -471,6 +484,66 @@ function pitchSvg(frame: TrackingFrame, current: MatchDetail): string {
       ${ball ? `<g class="ball-marker" transform="translate(${ball.x.toFixed(2)} ${ball.y.toFixed(2)})"><circle class="ball-halo" r="11"/><circle class="ball-core" r="5.3"/><circle class="ball-center" r="1.5"/></g>` : ""}
       ${lastBall ? `<g class="ball-marker ball-stale" transform="translate(${lastBall.x.toFixed(2)} ${lastBall.y.toFixed(2)})"><circle class="ball-halo" r="11"/><circle class="ball-core" r="5.3"/><circle class="ball-center" r="1.5"/></g>` : ""}
     </svg>`;
+}
+
+function readReidPreference(): boolean {
+  try {
+    return window.localStorage.getItem(REID_STORAGE_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+/** Badge "37 → #8 ✓": display ID, predicted real ID, and whether it matches the true real ID. */
+function reidBadge(playerId: number, hit: ReidLabel): string {
+  const parts = badgeParts(playerId, hit);
+  const width = 30 + (parts.text.length + 2) * 9;
+  const title = hit.label < 0
+    ? `real ID not decided yet (true ${hit.truth})`
+    : `predicted real ID ${hit.label} · true ${hit.truth}${hit.given ? " · known from kick-off" : ""}`;
+  return `<g class="reid-badge reid-${parts.state}"><title>${escapeHtml(title)}</title>
+        <rect class="player-id-badge" x="${-width / 2}" y="-45" width="${width}" height="22" rx="6"></rect>
+        <text class="player-id-label" y="-29">${escapeHtml(parts.text)} <tspan class="reid-mark">${parts.mark}</tspan></text></g>`;
+}
+
+function updateReidControls(frame: TrackingFrame | null): void {
+  reidToggle.textContent = `RE-ID OVERLAY · ${reidEnabled ? "ON" : "OFF"}`;
+  reidToggle.setAttribute("aria-pressed", String(reidEnabled));
+  const status = $("reid-status");
+  status.hidden = !reidEnabled;
+  if (!reidEnabled) return;
+  if (!reidIndex) {
+    status.textContent = reidMessage;
+    return;
+  }
+  const data = reidIndex.data;
+  const live = frame
+    ? tally([...frame.homePlayers, ...frame.awayPlayers].map((player) => reidIndex!.lookup(player.playerId, frame.frameIndex)))
+    : null;
+  const now = live ? `IN VIEW NOW ${live.correct}/${live.inView} CORRECT · ` : "";
+  status.textContent =
+    `${now}${data.method.toUpperCase()} + TEAM RE-ANCHORING · CHAINED (LIVE) · TRAINED ON ${data.trainMatches.join(" + ")} · ` +
+    `MATCH RE-ENTRY TOP-1 ${data.summary.top1Pct.toFixed(1)}% OF ${data.summary.reEntries.toLocaleString()}`;
+}
+
+function rerenderPaused(): void {
+  if (frames.length && detail && !playback.playing) renderFrame(frames[Math.min(frameIndex, frames.length - 1)]);
+  else updateReidControls(null);
+}
+
+async function loadReidOverlay(matchId: string): Promise<void> {
+  const requestId = ++reidRequestId; // its own counter: seeking must not drop the overlay
+  const result = await fetchReidOverlay(matchId);
+  if (requestId !== reidRequestId) return;
+  if (result.available) {
+    reidIndex = new ReidIndex(result.data);
+  } else {
+    reidIndex = null;
+    reidMessage = result.command
+      ? `NO RE-ID PREDICTIONS FOR THIS MATCH · CREATE THEM WITH: ${result.command}`
+      : result.message;
+  }
+  rerenderPaused();
 }
 
 function renderFrame(frame: TrackingFrame): void {
@@ -547,6 +620,7 @@ function renderFrame(frame: TrackingFrame): void {
     timeline.value = String(frame.timeMs);
   updateTimelineProgress(frame.timeMs);
   updateExportPanel(frame.timeMs);
+  updateReidControls(frame);
 }
 
 function updateTimelineProgress(timeMs: number): void {
@@ -677,6 +751,10 @@ async function loadSelectedMatch(matchId: string): Promise<void> {
   $("event-count").textContent = "EVENTS —";
   $("buffer-label").textContent = "LOADING SOURCE";
   resetExportPanel("Looking for a camera export…");
+  reidIndex = null;
+  reidMessage = "Looking for re-ID predictions…";
+  updateReidControls(null);
+  void loadReidOverlay(matchId);
   setNotice("");
 
   const summary = matches.find((match) => match.id === matchId);
@@ -1224,6 +1302,17 @@ themeToggle.addEventListener("click", () => {
 });
 
 applyTheme(getInitialTheme());
+
+reidToggle.addEventListener("click", () => {
+  reidEnabled = !reidEnabled;
+  try {
+    window.localStorage.setItem(REID_STORAGE_KEY, reidEnabled ? "on" : "off");
+  } catch {
+    // storage blocked: the toggle still works for this visit
+  }
+  rerenderPaused();
+});
+updateReidControls(null);
 
 async function boot(): Promise<void> {
   matchSelect.disabled = true;

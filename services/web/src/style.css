@@ -491,3 +491,15 @@ html[data-theme="light"] .notice.error { color: #962e24; background: #fff0ec; }
   .pitch-row { grid-template-columns: minmax(0, 1fr); }
   .export-panel { margin: 0 23px 18px; }
 }
+
+/* Re-ID overlay (optional; off by default) */
+.reid-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 0 14px; }
+.reid-toggle { margin-top: 0; }
+.reid-toggle[aria-pressed="true"] { border-color: var(--accent, var(--lime)); }
+.reid-status { color: var(--text-secondary, #859391); font: 9px var(--mono); letter-spacing: .08em; overflow-wrap: anywhere; }
+.reid-status[hidden] { display: none; }
+.reid-badge .reid-mark { font-weight: 900; }
+.reid-ok .reid-mark { fill: #4ade80; }
+.reid-bad .reid-mark { fill: #ff6b6b; }
+.reid-unknown .reid-mark { fill: #fbbf24; }
+.reid-bad .player-id-badge { stroke: #ff8a80; }

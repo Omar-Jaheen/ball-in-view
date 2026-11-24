@@ -7,6 +7,7 @@
     python -m app.reid chained    --matches 3812 3813 3814   (true history vs. chained, all methods)
     python -m app.reid report     --matches 3812 3813 3814   (reports/summary.md + charts)
     python -m app.reid improve    --step abstain|swap|anchor|combined|offline   (Stage 7, see improve.py)
+    python -m app.reid overlay    --match 3812   (re-ID overlay for the web app, see overlay.py)
 """
 
 from __future__ import annotations
@@ -108,6 +109,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.improve import main as improve_main
 
         return improve_main(argv[1:])
+    if argv and argv[0] == "overlay":                 # web app overlay has its own options
+        from app.reid.overlay import main as overlay_main
+
+        return overlay_main(argv[1:])
     parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained", "report", "improve"])
     parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
     parser.add_argument("--export-dir")

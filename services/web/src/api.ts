@@ -82,3 +82,28 @@ export async function fetchExportRows(
   );
   return response.rows;
 }
+
+export type ReidOverlayAvailability =
+  | { available: true; data: import("./reidOverlay").ReidOverlayData }
+  | { available: false; message: string; command: string | null };
+
+/** Precomputed re-ID predictions for the overlay; a missing file is a normal state, not an error. */
+export async function fetchReidOverlay(matchId: string): Promise<ReidOverlayAvailability> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/matches/${encodeURIComponent(matchId)}/reid`);
+  } catch {
+    return { available: false, message: "Cannot reach the local data service.", command: null };
+  }
+  const body = (await response.json()) as Record<string, unknown> & {
+    error?: { message?: string; command?: string };
+  };
+  if (!response.ok) {
+    return {
+      available: false,
+      message: body.error?.message ?? `Re-ID overlay lookup failed (HTTP ${response.status}).`,
+      command: body.error?.command ?? null,
+    };
+  }
+  return { available: true, data: body as unknown as import("./reidOverlay").ReidOverlayData };
+}
