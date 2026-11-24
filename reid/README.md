@@ -77,6 +77,44 @@ It takes the same options as the V1 command (`--export-dir`, `--results-dir`, `-
 | `v2/plots.py` | The V2 plots. |
 | `tests/test_reid_v2.py` | V2 unit tests. The V1 tests stay in `tests/test_reid.py`. |
 
+## V3
+
+[REPORT_V3.md](REPORT_V3.md) compares V2 and V3. V1 and V2 are unchanged and still run with the
+commands above.
+
+**5. Run V3.** It takes about one minute and does four things:
+
+1. Re-runs V2's tuning, which gives the same settings as before.
+2. Tunes V3's new settings on validation only (frames 0–60 % build the heatmaps, the practice
+   re-entries are in frames 60–70 %).
+3. Rebuilds the heatmaps on frames 0–70 % and scores every method once on the test part, with
+   independent scoring, in both team settings.
+4. Checks that V3's code with t_cap = 0 and absolute heatmaps gives V2's answers, and that V1
+   gives the same answers as before.
+
+It writes:
+
+- `reid/results/v3_summary.json`: the key numbers.
+- `reid/results/v3_tables.md`: all the tables.
+- `reid/results/v3_tuning_grid.csv`: every validation setting tried, with its score.
+- `reid/plots/v3/*.png`: the V3 plots.
+
+```powershell
+python -m reid.v3.evaluate
+```
+
+It takes the same options as the V1 and V2 commands.
+
+| File | What it does |
+| --- | --- |
+| `v3/state.py` | The frame walker shared by training and test: exits, exit velocity, the team picture and team centres. |
+| `v3/model.py` | Fix A (predicted point = exit + velocity × τ) and fix B (relative heatmaps); the V3 score and quick match. |
+| `v3/replay.py` | Collects the test events once, scores each method, trains the relative heatmaps. |
+| `v3/tune.py` | The validation set and the searches. It never reads past 70 % of the half. |
+| `v3/evaluate.py` | V2 vs V3 on the test part: tables, checks and `v3_summary.json`. |
+| `v3/plots.py` | The V3 plots. |
+| `tests/test_reid_v3.py` | V3 unit tests. |
+
 ## Files
 
 | File | What it does |

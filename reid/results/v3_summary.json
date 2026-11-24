@@ -1,0 +1,701 @@
+{
+  "match_id": "3812",
+  "test_frames": [
+    60393,
+    86275
+  ],
+  "checks": {
+    "v3_code_with_t_cap_0_and_absolute_heatmap_equals_v2": true,
+    "v1_rerun_identical": true,
+    "v2_top1_before": 81.2,
+    "v1_top1_before": 56.0
+  },
+  "tuning": {
+    "validation_events": 170,
+    "v2_settings": {
+      "speed": 2.0,
+      "a": 5.0,
+      "w_max": 0.25,
+      "t_half": 15.0,
+      "cell": 5.0,
+      "T": 2.0
+    },
+    "grid_fix_A": {
+      "t_cap": [
+        0.0,
+        0.5,
+        1.0,
+        2.0,
+        3.0,
+        5.0,
+        8.0
+      ],
+      "window": [
+        0.5,
+        1.0
+      ]
+    },
+    "grid_fix_B": {
+      "variant": [
+        "abs",
+        "rel_xy",
+        "rel_x"
+      ],
+      "cell": [
+        3.0,
+        5.0,
+        10.0
+      ],
+      "w_max": [
+        0.0,
+        0.25,
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "t_half": [
+        2.0,
+        5.0,
+        15.0,
+        30.0,
+        60.0
+      ]
+    },
+    "chosen": {
+      "v2": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 15.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 0.0,
+        "window": 1.0,
+        "variant": "abs"
+      },
+      "v2_A": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 15.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 3.0,
+        "window": 0.5,
+        "variant": "abs"
+      },
+      "v2_B": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 1.0,
+        "t_half": 60.0,
+        "cell": 3.0,
+        "T": 2.0,
+        "t_cap": 0.0,
+        "window": 1.0,
+        "variant": "rel_xy"
+      },
+      "v3": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 60.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 3.0,
+        "window": 0.5,
+        "variant": "rel_xy"
+      },
+      "v3_free": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 15.0,
+        "cell": 10.0,
+        "T": 2.0,
+        "t_cap": 5.0,
+        "window": 0.5,
+        "variant": "abs"
+      }
+    },
+    "validation_top1": {
+      "v2": 76.5,
+      "v2_A": 78.8,
+      "v2_B": 72.4,
+      "v3": 77.1,
+      "v3_free": 79.4
+    },
+    "validation_best_top1_by_variant": {
+      "abs": 76.5,
+      "rel_xy": 72.4,
+      "rel_x": 71.8
+    },
+    "settings_tried": 5504
+  },
+  "team_centre_diagnostic": {
+    "samples": 11502,
+    "median_error_m": 1.9,
+    "p90_error_m": 8.2,
+    "median_error_x_m": 1.2,
+    "median_error_test_part_m": 2.8,
+    "mean_points_in_picture": 10.0,
+    "mean_outfield_on_screen": 6.6
+  },
+  "settings": {
+    "a": {
+      "events": 709,
+      "all": {
+        "random": {
+          "top1": 24.9,
+          "top3": 63.3
+        },
+        "last_seen": {
+          "top1": 76.3,
+          "top3": 95.2
+        },
+        "v1": {
+          "top1": 56.0,
+          "top3": 87.2
+        },
+        "v2": {
+          "top1": 81.2,
+          "top3": 95.8
+        },
+        "v2_A": {
+          "top1": 84.2,
+          "top3": 96.3
+        },
+        "v2_B": {
+          "top1": 81.9,
+          "top3": 96.8
+        },
+        "v3": {
+          "top1": 87.6,
+          "top3": 97.7
+        },
+        "v3_free": {
+          "top1": 85.2,
+          "top3": 97.3
+        }
+      },
+      "hard_v1": {
+        "n": 550,
+        "random": {
+          "top1": 24.2,
+          "top3": 62.1
+        },
+        "last_seen": {
+          "top1": 71.5,
+          "top3": 94.0
+        },
+        "v1": {
+          "top1": 45.5,
+          "top3": 83.8
+        },
+        "v2": {
+          "top1": 77.8,
+          "top3": 94.7
+        },
+        "v2_A": {
+          "top1": 80.7,
+          "top3": 95.5
+        },
+        "v2_B": {
+          "top1": 78.2,
+          "top3": 96.0
+        },
+        "v3": {
+          "top1": 84.9,
+          "top3": 97.3
+        },
+        "v3_free": {
+          "top1": 81.6,
+          "top3": 96.7
+        }
+      },
+      "by_time_away": {
+        "< 1 s": {
+          "n": 108,
+          "random": 23.7,
+          "last_seen": 100.0,
+          "v1": 70.4,
+          "v2": 99.1,
+          "v2_A": 99.1,
+          "v2_B": 99.1,
+          "v3": 99.1,
+          "v3_free": 99.1
+        },
+        "1-5 s": {
+          "n": 253,
+          "random": 24.4,
+          "last_seen": 87.7,
+          "v1": 58.1,
+          "v2": 90.5,
+          "v2_A": 97.2,
+          "v2_B": 91.3,
+          "v3": 96.8,
+          "v3_free": 97.2
+        },
+        "5-30 s": {
+          "n": 280,
+          "random": 24.3,
+          "last_seen": 62.9,
+          "v1": 48.2,
+          "v2": 70.7,
+          "v2_A": 72.1,
+          "v2_B": 71.1,
+          "v3": 77.9,
+          "v3_free": 75.4
+        },
+        "> 30 s": {
+          "n": 68,
+          "random": 31.0,
+          "last_seen": 51.5,
+          "v1": 57.4,
+          "v2": 61.8,
+          "v2_A": 61.8,
+          "v2_B": 64.7,
+          "v3": 75.0,
+          "v3_free": 58.8
+        }
+      },
+      "group_entries": {
+        "n": 80,
+        "random": 16.5,
+        "last_seen": 61.3,
+        "v1": 35.0,
+        "v2": 73.8,
+        "v2_A": 77.5,
+        "v2_B": 68.8,
+        "v3": 75.0,
+        "v3_free": 81.2
+      },
+      "by_camera": {
+        "camera held": {
+          "n": 81,
+          "random": 24.4,
+          "last_seen": 63.0,
+          "v1": 45.7,
+          "v2": 60.5,
+          "v2_A": 63.0,
+          "v2_B": 64.2,
+          "v3": 76.5,
+          "v3_free": 63.0
+        },
+        "camera moving": {
+          "n": 628,
+          "random": 24.9,
+          "last_seen": 78.0,
+          "v1": 57.3,
+          "v2": 83.9,
+          "v2_A": 86.9,
+          "v2_B": 84.2,
+          "v3": 89.0,
+          "v3_free": 88.1
+        }
+      },
+      "quick_match": {
+        "v2": {
+          "decided": 194,
+          "decided_pct": 27.4,
+          "correct_when_decided_pct": 95.9
+        },
+        "v2_A": {
+          "decided": 205,
+          "decided_pct": 28.9,
+          "correct_when_decided_pct": 97.6
+        },
+        "v3": {
+          "decided": 205,
+          "decided_pct": 28.9,
+          "correct_when_decided_pct": 97.6
+        }
+      },
+      "pairs": [
+        {
+          "pair": "Sabaly / Koulibaly",
+          "events_of_either": 61,
+          "v1": 10,
+          "v2": 5,
+          "v2_A": 4,
+          "v2_B": 1,
+          "v3": 1
+        },
+        {
+          "pair": "Koulibaly / Cissé",
+          "events_of_either": 60,
+          "v1": 10,
+          "v2": 5,
+          "v2_A": 4,
+          "v2_B": 1,
+          "v3": 1
+        },
+        {
+          "pair": "Kouyaté / N. Mendy (CM)",
+          "events_of_either": 67,
+          "v1": 5,
+          "v2": 5,
+          "v2_A": 3,
+          "v2_B": 2,
+          "v3": 1
+        },
+        {
+          "pair": "Blind / de Jong",
+          "events_of_either": 83,
+          "v1": 10,
+          "v2": 7,
+          "v2_A": 5,
+          "v2_B": 4,
+          "v3": 2
+        },
+        {
+          "pair": "Gakpo / Dumfries",
+          "events_of_either": 62,
+          "v1": 4,
+          "v2": 4,
+          "v2_A": 3,
+          "v2_B": 1,
+          "v3": 1
+        }
+      ],
+      "significance": {
+        "v3_vs_v2": {
+          "only_first_right": 73,
+          "only_second_right": 28,
+          "p_value": 8.6e-06
+        },
+        "v3_vs_v2A": {
+          "only_first_right": 55,
+          "only_second_right": 31,
+          "p_value": 0.013
+        },
+        "v2A_vs_v2": {
+          "only_first_right": 27,
+          "only_second_right": 6,
+          "p_value": 0.00032
+        },
+        "v2B_vs_v2": {
+          "only_first_right": 59,
+          "only_second_right": 54,
+          "p_value": 0.71
+        },
+        "v3_free_vs_v2": {
+          "only_first_right": 47,
+          "only_second_right": 19,
+          "p_value": 0.00076
+        },
+        "v3_vs_last_seen": {
+          "only_first_right": 94,
+          "only_second_right": 14,
+          "p_value": 1e-15
+        }
+      }
+    },
+    "b": {
+      "events": 709,
+      "all": {
+        "random": {
+          "top1": 12.4,
+          "top3": 36.3
+        },
+        "last_seen": {
+          "top1": 65.3,
+          "top3": 87.7
+        },
+        "v1": {
+          "top1": 41.3,
+          "top3": 68.7
+        },
+        "v2": {
+          "top1": 70.8,
+          "top3": 89.3
+        },
+        "v2_A": {
+          "top1": 75.3,
+          "top3": 90.7
+        },
+        "v2_B": {
+          "top1": 70.1,
+          "top3": 90.7
+        },
+        "v3": {
+          "top1": 77.0,
+          "top3": 93.1
+        },
+        "v3_free": {
+          "top1": 74.0,
+          "top3": 91.8
+        }
+      },
+      "hard_v1": {
+        "n": 595,
+        "random": {
+          "top1": 12.1,
+          "top3": 35.6
+        },
+        "last_seen": {
+          "top1": 62.2,
+          "top3": 86.1
+        },
+        "v1": {
+          "top1": 33.6,
+          "top3": 64.4
+        },
+        "v2": {
+          "top1": 68.2,
+          "top3": 88.2
+        },
+        "v2_A": {
+          "top1": 72.4,
+          "top3": 89.6
+        },
+        "v2_B": {
+          "top1": 67.1,
+          "top3": 89.4
+        },
+        "v3": {
+          "top1": 74.3,
+          "top3": 92.3
+        },
+        "v3_free": {
+          "top1": 70.9,
+          "top3": 90.6
+        }
+      },
+      "by_time_away": {
+        "< 1 s": {
+          "n": 108,
+          "random": 11.5,
+          "last_seen": 99.1,
+          "v1": 55.6,
+          "v2": 98.1,
+          "v2_A": 99.1,
+          "v2_B": 98.1,
+          "v3": 98.1,
+          "v3_free": 99.1
+        },
+        "1-5 s": {
+          "n": 253,
+          "random": 12.2,
+          "last_seen": 77.1,
+          "v1": 42.7,
+          "v2": 81.8,
+          "v2_A": 92.1,
+          "v2_B": 83.0,
+          "v3": 91.7,
+          "v3_free": 90.9
+        },
+        "5-30 s": {
+          "n": 280,
+          "random": 12.4,
+          "last_seen": 47.5,
+          "v1": 34.3,
+          "v2": 56.1,
+          "v2_A": 57.5,
+          "v2_B": 52.9,
+          "v3": 60.4,
+          "v3_free": 55.7
+        },
+        "> 30 s": {
+          "n": 68,
+          "random": 14.3,
+          "last_seen": 41.2,
+          "v1": 42.6,
+          "v2": 47.1,
+          "v2_A": 48.5,
+          "v2_B": 48.5,
+          "v3": 57.4,
+          "v3_free": 47.1
+        }
+      },
+      "group_entries": {
+        "n": 132,
+        "random": 8.6,
+        "last_seen": 56.8,
+        "v1": 22.7,
+        "v2": 62.1,
+        "v2_A": 64.4,
+        "v2_B": 61.4,
+        "v3": 65.9,
+        "v3_free": 62.9
+      },
+      "by_camera": {
+        "camera held": {
+          "n": 81,
+          "random": 11.3,
+          "last_seen": 45.7,
+          "v1": 30.9,
+          "v2": 39.5,
+          "v2_A": 46.9,
+          "v2_B": 45.7,
+          "v3": 63.0,
+          "v3_free": 45.7
+        },
+        "camera moving": {
+          "n": 628,
+          "random": 12.5,
+          "last_seen": 67.8,
+          "v1": 42.7,
+          "v2": 74.8,
+          "v2_A": 79.0,
+          "v2_B": 73.2,
+          "v3": 78.8,
+          "v3_free": 77.7
+        }
+      },
+      "quick_match": {
+        "v2": {
+          "decided": 199,
+          "decided_pct": 28.1,
+          "correct_when_decided_pct": 92.0
+        },
+        "v2_A": {
+          "decided": 211,
+          "decided_pct": 29.8,
+          "correct_when_decided_pct": 94.8
+        },
+        "v3": {
+          "decided": 211,
+          "decided_pct": 29.8,
+          "correct_when_decided_pct": 94.3
+        }
+      },
+      "pairs": [
+        {
+          "pair": "Sabaly / Koulibaly",
+          "events_of_either": 61,
+          "v1": 9,
+          "v2": 3,
+          "v2_A": 2,
+          "v2_B": 0,
+          "v3": 0
+        },
+        {
+          "pair": "Koulibaly / Cissé",
+          "events_of_either": 60,
+          "v1": 5,
+          "v2": 4,
+          "v2_A": 3,
+          "v2_B": 0,
+          "v3": 0
+        },
+        {
+          "pair": "Kouyaté / N. Mendy (CM)",
+          "events_of_either": 67,
+          "v1": 4,
+          "v2": 3,
+          "v2_A": 2,
+          "v2_B": 0,
+          "v3": 1
+        },
+        {
+          "pair": "Blind / de Jong",
+          "events_of_either": 83,
+          "v1": 7,
+          "v2": 4,
+          "v2_A": 6,
+          "v2_B": 4,
+          "v3": 2
+        },
+        {
+          "pair": "Gakpo / Dumfries",
+          "events_of_either": 62,
+          "v1": 1,
+          "v2": 2,
+          "v2_A": 1,
+          "v2_B": 0,
+          "v3": 0
+        }
+      ],
+      "significance": {
+        "v3_vs_v2": {
+          "only_first_right": 90,
+          "only_second_right": 46,
+          "p_value": 0.0002
+        },
+        "v3_vs_v2A": {
+          "only_first_right": 62,
+          "only_second_right": 50,
+          "p_value": 0.3
+        },
+        "v2A_vs_v2": {
+          "only_first_right": 40,
+          "only_second_right": 8,
+          "p_value": 3.3e-06
+        },
+        "v2B_vs_v2": {
+          "only_first_right": 62,
+          "only_second_right": 67,
+          "p_value": 0.72
+        },
+        "v3_free_vs_v2": {
+          "only_first_right": 54,
+          "only_second_right": 31,
+          "p_value": 0.017
+        },
+        "v3_vs_last_seen": {
+          "only_first_right": 116,
+          "only_second_right": 33,
+          "p_value": 5e-12
+        }
+      }
+    }
+  },
+  "pair_overlap": [
+    {
+      "pair": "Sabaly / Koulibaly",
+      "abs": 0.662,
+      "rel_xy": 0.506,
+      "rel_x": 0.632
+    },
+    {
+      "pair": "Koulibaly / Cissé",
+      "abs": 0.687,
+      "rel_xy": 0.554,
+      "rel_x": 0.709
+    },
+    {
+      "pair": "Kouyaté / N. Mendy (CM)",
+      "abs": 0.738,
+      "rel_xy": 0.624,
+      "rel_x": 0.8
+    },
+    {
+      "pair": "Blind / de Jong",
+      "abs": 0.661,
+      "rel_xy": 0.685,
+      "rel_x": 0.766
+    },
+    {
+      "pair": "Gakpo / Dumfries",
+      "abs": 0.591,
+      "rel_xy": 0.693,
+      "rel_x": 0.731
+    }
+  ],
+  "headline": {
+    "v3_top1": 87.6,
+    "v2_top1": 81.2,
+    "v3_beats_v2": true,
+    "v3_vs_v2_discordant": [
+      73,
+      28
+    ],
+    "v3_vs_v2_p": 8.6e-06,
+    "fix_A_gain": 3.0,
+    "fix_B_gain": 0.7,
+    "hard_v1_top1": {
+      "v1": 45.5,
+      "v2": 77.8,
+      "v3": 84.9,
+      "last_seen": 71.5
+    },
+    "over_30s_top1": {
+      "v2": 61.8,
+      "v2_A": 61.8,
+      "v3": 75.0,
+      "last_seen": 51.5
+    }
+  }
+}
