@@ -491,6 +491,7 @@ def run(match_ids: list[str], export_dir=None, data_dir=None, out_dir: Path | No
 # --------------------------------------------------------------------------- #
 
 STAGE7_STEPS = ("plain", "abstain", "swap", "anchor", "combined", "offline")
+CLEAR_P = 0.05          # a change is "clear" if its 95% interval excludes 0 and its Holm p is below this
 
 
 def stage7_comparisons(results: list[dict]) -> pd.DataFrame:
@@ -572,8 +573,9 @@ def stage7_section(c: dict) -> list[str]:
     add("Section 7 showed that one early mistake spoils the rest of the match. We tried four ways to stop or undo "
         "such mistakes, each on its own and then together. Like everything else they use only in-camera positions, "
         "and each setting is chosen **on the training matches only**: for test match T, the setting is the one that "
-        "works best when each training match is replayed with a method trained on the *other* training match "
-        "(nested leave-one-match-out). T is never used to choose anything.")
+        "gives the **most correct re-entries** (chained top-1) when each training match is replayed with a method "
+        "trained on the *other* training match (nested leave-one-match-out). T is never used to choose anything. "
+        "The settings are tuned for correct re-entries only, not for IDF1 or for few ID switches.")
     add("")
     add(f"1. **Abstain.** Turn the costs into probabilities over the candidates. If the best candidate leads the "
         f"second by less than a margin, the new player is labelled *unknown* and we wait, looking again every "
@@ -596,23 +598,28 @@ def stage7_section(c: dict) -> list[str]:
         "are not used offline, because their main inputs are ranks among the ~5 candidate players of one entry, while "
         "offline every earlier stay (hundreds) is a possible predecessor.")
     add("")
+    add("**1+2+3 combined** switches on all three live options at the settings chosen for each one on its own above; "
+        "the three were **not tuned as a set** (that would multiply the number of replays).")
+    add("")
     add("**Two more chained metrics.** *ID switches*: follow one real player through all his frames in view and count "
         "how often his label changes (0 is perfect; every relabel by options 2-3 counts). *IDF1*: first rename the "
         "labels in the best one-to-one way, then count the share of frames where the label is right - it measures how "
         "consistently each player is followed, forgiving a permanent renaming, where top-1 demands the exact ID. "
-        "*Frame accuracy* is the share of frames with the exact true ID.")
+        "*Frame accuracy* is the share of frames with the exact true ID. *Anchor relabels*: how many times team "
+        "re-anchoring changed a player's label.")
     add("")
     add("**Chained (strict) results, pooled over the three test matches**")
     add("")
     header = ["Method", "Option", "Setting (3812 / 3813 / 3814)", "Top-1 %", "Top-3 %", "Abstain %", "IDF1 %",
-              "ID switches", "Frame acc. %"]
+              "ID switches", "Anchor relabels", "Frame acc. %"]
     rows = []
     for (method, option), r in table.iterrows():
         rows.append([method, option, r["setting (3812/3813/3814)"], fmt(r["top-1 %"]),
                      "-" if np.isnan(r["top-3 %"]) else fmt(r["top-3 %"]),
                      fmt(r["abstain %"]) if r["abstain %"] > 0 else "-", fmt(r["IDF1 %"]),
-                     f"{int(r['ID switches']):,}", fmt(r["frame acc %"])])
-    add(md_table(header, rows, ["l", "l", "l", "r", "r", "r", "r", "r", "r"]))
+                     f"{int(r['ID switches']):,}",
+                     f"{int(r['anchor relabels']):,}" if r["anchor relabels"] > 0 else "-", fmt(r["frame acc %"])])
+    add(md_table(header, rows, ["l", "l", "l", "r", "r", "r", "r", "r", "r", "r"]))
     add("")
     add("![Stage 7](figures/8_stage7.png)")
     add("")
@@ -624,6 +631,10 @@ def stage7_section(c: dict) -> list[str]:
         add(md_table(["Method", "Option", "Difference", "95% interval (5-min blocks)", "Only option right / only plain right",
                       "McNemar p", "Holm p"], rows, ["l", "l", "r", "r", "r", "r", "r"]))
         add("")
+        add(f"A change is called **clear** when its 95% interval excludes 0 **and** its Holm-corrected McNemar p is "
+            f"below {CLEAR_P:g}; otherwise it is **not clear**. A clear change with a negative difference is a "
+            "**clear drop** (the option made top-1 worse).")
+        add("")
 
     # What the numbers say (computed, not typed).
     def value(method, step, metric="top-1 %"):
@@ -634,8 +645,10 @@ def stage7_section(c: dict) -> list[str]:
         if row.empty:
             return ""
         r = row.iloc[0]
-        clear = (r.lo > 0 or r.hi < 0) and r.holm < 0.05
-        return "clear" if clear else "not clear"
+        clear = (r.lo > 0 or r.hi < 0) and r.holm < CLEAR_P
+        if not clear:
+            return "not clear"
+        return "clear drop" if r.difference < 0 else "clear"
 
     plain_best = max(value(m, "plain") for m in (KALMAN, AI, HYBRID))
     online = [(m, s) for m in (KALMAN, AI, HYBRID) for s in ("abstain", "swap", "anchor", "combined")
@@ -649,6 +662,20 @@ def stage7_section(c: dict) -> list[str]:
                  for m in (KALMAN, AI, HYBRID) if np.isfinite(value(m, step))]
         if parts:
             add(f"* **{STEP_LABELS[step]}** (top-1, plain -> option): " + "; ".join(parts) + ".")
+    pairs = [(m, value(m, "combined"), value(m, "anchor")) for m in (KALMAN, AI, HYBRID)
+             if np.isfinite(value(m, "combined")) and np.isfinite(value(m, "anchor"))]
+    if pairs:
+        worse = [f"{m} ({cv:.1f}% vs {av:.1f}%)" for m, cv, av in pairs if cv < av]
+        rest = [f"{m} ({cv:.1f}% vs {av:.1f}%)" for m, cv, av in pairs if cv >= av]
+        text = ("* **Combined vs. re-anchoring alone:** combined reuses the separately tuned settings and was not "
+                "tuned as a set")
+        if worse:
+            text += f"; it does **worse** than re-anchoring alone for {' and '.join(worse)}"
+        if rest:
+            text += f"{'' if worse else ';'} and is about the same or better for {' and '.join(rest)}"
+        if worse:
+            text += ". Adding abstain and swap repair on top of re-anchoring therefore does not help reliably"
+        add(text + ".")
     abst = [r for r in results if r["step"] == "abstain"]
     if abst:
         delays = pd.concat([r["scores"] for r in abst])
@@ -667,9 +694,24 @@ def stage7_section(c: dict) -> list[str]:
             "Even with the whole match in hand, one wrong link renames every later stay of both players, because the "
             "link costs only describe motion from one stay to the next; nothing says which chain is the right-back. "
             "So the limit is not the single decisions but identity information that persists over time.")
-    add("* **Why top-1 and IDF1 can disagree:** re-anchoring relabels players often, which adds ID switches but can "
-        "put many frames back under the right ID; abstaining leaves frames *unknown*, which lowers frame accuracy "
-        "but not consistency.")
+    anchored = [m for m in (KALMAN, AI, HYBRID)
+                if np.isfinite(value(m, "anchor")) and value(m, "anchor", "anchor relabels") > 0]
+    if anchored:
+        parts, ratios = [], []
+        for m in anchored:
+            before, after = int(value(m, "plain", "ID switches")), int(value(m, "anchor", "ID switches"))
+            relabels = int(value(m, "anchor", "anchor relabels"))
+            ratios.append((after - before) / relabels)
+            parts.append(f"{m} {before:,} -> {after:,} switches (+{after - before:,}) for {relabels:,} relabels, "
+                         f"IDF1 {value(m, 'plain', 'IDF1 %'):.1f}% -> {value(m, 'anchor', 'IDF1 %'):.1f}%")
+        add("* **Why ID switches rise while IDF1 improves (re-anchoring):** an ID switch is counted every time a "
+            "player's label changes, whether the change *fixes* a mistake or *makes* one, so every relabel is a switch. "
+            f"The extra switches are almost exactly the number of relabels ({100 * min(ratios):.0f}-"
+            f"{100 * max(ratios):.0f}% of them): " + "; ".join(parts) + ". IDF1 counts *frames* instead: one correct "
+            "relabel costs a single switch but puts all of that player's later frames back under a consistent ID, so "
+            "one switch can fix many frames. The settings were also chosen for correct "
+            "re-entries, not for few switches.")
+    add("* **Abstaining** is different: it leaves frames *unknown*, which lowers frame accuracy but not consistency.")
     add("")
     return L
 

@@ -203,38 +203,40 @@ Chained-mode comparisons (5-minute block bootstrap and McNemar): **Hybrid (XGBoo
 
 ## 8. Repairing chained mode (Stage 7)
 
-Section 7 showed that one early mistake spoils the rest of the match. We tried four ways to stop or undo such mistakes, each on its own and then together. Like everything else they use only in-camera positions, and each setting is chosen **on the training matches only**: for test match T, the setting is the one that works best when each training match is replayed with a method trained on the *other* training match (nested leave-one-match-out). T is never used to choose anything.
+Section 7 showed that one early mistake spoils the rest of the match. We tried four ways to stop or undo such mistakes, each on its own and then together. Like everything else they use only in-camera positions, and each setting is chosen **on the training matches only**: for test match T, the setting is the one that gives the **most correct re-entries** (chained top-1) when each training match is replayed with a method trained on the *other* training match (nested leave-one-match-out). T is never used to choose anything. The settings are tuned for correct re-entries only, not for IDF1 or for few ID switches.
 
 1. **Abstain.** Turn the costs into probabilities over the candidates. If the best candidate leads the second by less than a margin, the new player is labelled *unknown* and we wait, looking again every 0.5 s: any candidate seen elsewhere in the meantime is crossed off. We decide after at most 2 s, or when he leaves the view. Margins tried: off, 0.1, 0.2, 0.3, 0.5, 0.7.
 2. **Swap repair.** An ID that a player currently in view got from an *earlier prediction* may also be chosen, at its normal cost plus a penalty (and judged on that ID's history without the current holder). If it wins, the two players' labels are swapped: the newcomer takes it, the holder gets the newcomer's best free alternative. Penalties tried: off, 8, 5, 3, 2, 1.
 3. **Team re-anchoring.** Once per second, if 6+ labelled players of a team are in view, compare where each one is (his last 3 s) with where each label usually plays (its average in-camera position), both measured from the team's centre. The Hungarian algorithm finds the best way to reshuffle the predicted labels; it is applied if it improves the fit by more than a margin per relabelled player. Margins tried (m²): off, 400, 200, 100, 50, 25.
 4. **Offline matching (hindsight).** After the match, link every stay in view to the stay before it of the same player, all at once: one Hungarian assignment per team over the whole match, with the Kalman score of each link (previous stay ended at most 600 s earlier). It uses the future, so it is a reference, not a live method. It is run with the Kalman cost and with nearest last-seen; the XGBoost models are not used offline, because their main inputs are ranks among the ~5 candidate players of one entry, while offline every earlier stay (hundreds) is a possible predecessor.
 
-**Two more chained metrics.** *ID switches*: follow one real player through all his frames in view and count how often his label changes (0 is perfect; every relabel by options 2-3 counts). *IDF1*: first rename the labels in the best one-to-one way, then count the share of frames where the label is right - it measures how consistently each player is followed, forgiving a permanent renaming, where top-1 demands the exact ID. *Frame accuracy* is the share of frames with the exact true ID.
+**1+2+3 combined** switches on all three live options at the settings chosen for each one on its own above; the three were **not tuned as a set** (that would multiply the number of replays).
+
+**Two more chained metrics.** *ID switches*: follow one real player through all his frames in view and count how often his label changes (0 is perfect; every relabel by options 2-3 counts). *IDF1*: first rename the labels in the best one-to-one way, then count the share of frames where the label is right - it measures how consistently each player is followed, forgiving a permanent renaming, where top-1 demands the exact ID. *Frame accuracy* is the share of frames with the exact true ID. *Anchor relabels*: how many times team re-anchoring changed a player's label.
 
 **Chained (strict) results, pooled over the three test matches**
 
-| Method | Option | Setting (3812 / 3813 / 3814) | Top-1 % | Top-3 % | Abstain % | IDF1 % | ID switches | Frame acc. % |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Random | Plain chained | - / - / - | 8.9 | 25.4 | - | 15.5 | 11,346 | 9.2 |
-| Nearest last-seen | Plain chained | - / - / - | 10.4 | 27.4 | - | 18.4 | 5,003 | 10.9 |
-| Nearest last-seen | 4. Offline (whole match) | - / - / - | 12.4 | - | - | 21.9 | 3,259 | 11.5 |
-| Kalman + Hungarian | Plain chained | - / - / - | 12.4 | 28.7 | - | 20.2 | 2,959 | 12.7 |
-| Kalman + Hungarian | 1. Abstain | 0.7 / off / off | 11.7 | 28.1 | 16.0 | 20.5 | 2,938 | 12.0 |
-| Kalman + Hungarian | 2. Swap repair | 2 / 8 / 8 | 10.9 | 28.6 | - | 21.2 | 3,117 | 10.8 |
-| Kalman + Hungarian | 3. Team re-anchoring | 50 / 50 / 100 | 29.1 | 45.9 | - | 57.4 | 12,469 | 31.6 |
-| Kalman + Hungarian | 1+2+3 combined | abstain<0.7, swap+2, anchor>50 / swap+8, anchor>50 / swap+8, anchor>100 | 29.4 | 49.6 | 17.5 | 56.2 | 12,553 | 31.5 |
-| Kalman + Hungarian | 4. Offline (whole match) | - / - / - | 13.7 | - | - | 26.5 | 1,652 | 12.4 |
-| AI only (XGBoost) | Plain chained | - / - / - | 11.2 | 29.2 | - | 23.8 | 3,363 | 11.0 |
-| AI only (XGBoost) | 1. Abstain | 0.5 / 0.1 / 0.5 | 15.2 | 32.1 | 23.6 | 25.3 | 3,161 | 13.4 |
-| AI only (XGBoost) | 2. Swap repair | 5 / 8 / 5 | 14.8 | 34.5 | - | 25.5 | 3,457 | 13.8 |
-| AI only (XGBoost) | 3. Team re-anchoring | 50 / 25 / 100 | 31.0 | 49.1 | - | 58.3 | 13,101 | 32.6 |
-| AI only (XGBoost) | 1+2+3 combined | abstain<0.5, swap+5, anchor>50 / abstain<0.1, swap+8, anchor>25 / abstain<0.5, swap+5, anchor>100 | 28.7 | 51.7 | 20.0 | 54.2 | 13,132 | 28.8 |
-| Hybrid (XGBoost + Kalman) | Plain chained | - / - / - | 11.5 | 28.4 | - | 24.6 | 2,935 | 11.3 |
-| Hybrid (XGBoost + Kalman) | 1. Abstain | 0.3 / 0.5 / 0.3 | 14.9 | 32.2 | 18.0 | 25.3 | 2,622 | 13.8 |
-| Hybrid (XGBoost + Kalman) | 2. Swap repair | 5 / 5 / 1 | 12.1 | 30.7 | - | 25.1 | 3,818 | 11.5 |
-| Hybrid (XGBoost + Kalman) | 3. Team re-anchoring | 100 / 100 / 25 | 32.9 | 49.8 | - | 58.4 | 10,506 | 34.0 |
-| Hybrid (XGBoost + Kalman) | 1+2+3 combined | abstain<0.3, swap+5, anchor>100 / abstain<0.5, swap+5, anchor>100 / abstain<0.3, swap+1, anchor>25 | 31.9 | 54.3 | 17.4 | 57.9 | 11,412 | 32.2 |
+| Method | Option | Setting (3812 / 3813 / 3814) | Top-1 % | Top-3 % | Abstain % | IDF1 % | ID switches | Anchor relabels | Frame acc. % |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Random | Plain chained | - / - / - | 8.9 | 25.4 | - | 15.5 | 11,346 | - | 9.2 |
+| Nearest last-seen | Plain chained | - / - / - | 10.4 | 27.4 | - | 18.4 | 5,003 | - | 10.9 |
+| Nearest last-seen | 4. Offline (whole match) | - / - / - | 12.4 | - | - | 21.9 | 3,259 | - | 11.5 |
+| Kalman + Hungarian | Plain chained | - / - / - | 12.4 | 28.7 | - | 20.2 | 2,959 | - | 12.7 |
+| Kalman + Hungarian | 1. Abstain | 0.7 / off / off | 11.7 | 28.1 | 16.0 | 20.5 | 2,938 | - | 12.0 |
+| Kalman + Hungarian | 2. Swap repair | 2 / 8 / 8 | 10.9 | 28.6 | - | 21.2 | 3,117 | - | 10.8 |
+| Kalman + Hungarian | 3. Team re-anchoring | 50 / 50 / 100 | 29.1 | 45.9 | - | 57.4 | 12,469 | 9,574 | 31.6 |
+| Kalman + Hungarian | 1+2+3 combined | abstain<0.7, swap+2, anchor>50 / swap+8, anchor>50 / swap+8, anchor>100 | 29.4 | 49.6 | 17.5 | 56.2 | 12,553 | 9,502 | 31.5 |
+| Kalman + Hungarian | 4. Offline (whole match) | - / - / - | 13.7 | - | - | 26.5 | 1,652 | - | 12.4 |
+| AI only (XGBoost) | Plain chained | - / - / - | 11.2 | 29.2 | - | 23.8 | 3,363 | - | 11.0 |
+| AI only (XGBoost) | 1. Abstain | 0.5 / 0.1 / 0.5 | 15.2 | 32.1 | 23.6 | 25.3 | 3,161 | - | 13.4 |
+| AI only (XGBoost) | 2. Swap repair | 5 / 8 / 5 | 14.8 | 34.5 | - | 25.5 | 3,457 | - | 13.8 |
+| AI only (XGBoost) | 3. Team re-anchoring | 50 / 25 / 100 | 31.0 | 49.1 | - | 58.3 | 13,101 | 9,973 | 32.6 |
+| AI only (XGBoost) | 1+2+3 combined | abstain<0.5, swap+5, anchor>50 / abstain<0.1, swap+8, anchor>25 / abstain<0.5, swap+5, anchor>100 | 28.7 | 51.7 | 20.0 | 54.2 | 13,132 | 10,187 | 28.8 |
+| Hybrid (XGBoost + Kalman) | Plain chained | - / - / - | 11.5 | 28.4 | - | 24.6 | 2,935 | - | 11.3 |
+| Hybrid (XGBoost + Kalman) | 1. Abstain | 0.3 / 0.5 / 0.3 | 14.9 | 32.2 | 18.0 | 25.3 | 2,622 | - | 13.8 |
+| Hybrid (XGBoost + Kalman) | 2. Swap repair | 5 / 5 / 1 | 12.1 | 30.7 | - | 25.1 | 3,818 | - | 11.5 |
+| Hybrid (XGBoost + Kalman) | 3. Team re-anchoring | 100 / 100 / 25 | 32.9 | 49.8 | - | 58.4 | 10,506 | 7,854 | 34.0 |
+| Hybrid (XGBoost + Kalman) | 1+2+3 combined | abstain<0.3, swap+5, anchor>100 / abstain<0.5, swap+5, anchor>100 / abstain<0.3, swap+1, anchor>25 | 31.9 | 54.3 | 17.4 | 57.9 | 11,412 | 8,070 | 32.2 |
 
 ![Stage 7](figures/8_stage7.png)
 
@@ -256,14 +258,18 @@ Section 7 showed that one early mistake spoils the rest of the match. We tried f
 | Hybrid (XGBoost + Kalman) | 3. Team re-anchoring | +21.5 | +19.0 to +23.9 | 3,738 / 871 | < 0.0001 | < 0.0001 |
 | Hybrid (XGBoost + Kalman) | 1+2+3 combined | +20.4 | +18.3 to +22.6 | 3,654 / 927 | < 0.0001 | < 0.0001 |
 
+A change is called **clear** when its 95% interval excludes 0 **and** its Holm-corrected McNemar p is below 0.05; otherwise it is **not clear**. A clear change with a negative difference is a **clear drop** (the option made top-1 worse).
+
 * **Best live result:** Hybrid (XGBoost + Kalman) with team re-anchoring: top-1 **32.9%** (best plain chained method: 12.4%), IDF1 58.4%.
 * **1. Abstain** (top-1, plain -> option): Kalman + Hungarian 12.4 -> 11.7 (not clear); AI only (XGBoost) 11.2 -> 15.2 (clear); Hybrid (XGBoost + Kalman) 11.5 -> 14.9 (clear).
-* **2. Swap repair** (top-1, plain -> option): Kalman + Hungarian 12.4 -> 10.9 (clear); AI only (XGBoost) 11.2 -> 14.8 (clear); Hybrid (XGBoost + Kalman) 11.5 -> 12.1 (not clear).
+* **2. Swap repair** (top-1, plain -> option): Kalman + Hungarian 12.4 -> 10.9 (clear drop); AI only (XGBoost) 11.2 -> 14.8 (clear); Hybrid (XGBoost + Kalman) 11.5 -> 12.1 (not clear).
 * **3. Team re-anchoring** (top-1, plain -> option): Kalman + Hungarian 12.4 -> 29.1 (clear); AI only (XGBoost) 11.2 -> 31.0 (clear); Hybrid (XGBoost + Kalman) 11.5 -> 32.9 (clear).
 * **1+2+3 combined** (top-1, plain -> option): Kalman + Hungarian 12.4 -> 29.4 (clear); AI only (XGBoost) 11.2 -> 28.7 (clear); Hybrid (XGBoost + Kalman) 11.5 -> 31.9 (clear).
+* **Combined vs. re-anchoring alone:** combined reuses the separately tuned settings and was not tuned as a set; it does **worse** than re-anchoring alone for AI only (XGBoost) (28.7% vs 31.0%) and Hybrid (XGBoost + Kalman) (31.9% vs 32.9%) and is about the same or better for Kalman + Hungarian (29.4% vs 29.1%). Adding abstain and swap repair on top of re-anchoring therefore does not help reliably.
   Abstaining entries waited 1.6 s on average; the abstain rate per method is in the table. Waiting helps only by crossing off candidates seen elsewhere meanwhile, so its gain is limited.
 * **Offline matching** links a stay to the right previous stay of the same player in 87.8% of re-entries (Kalman cost) - about as often as one online decision is right in true history - yet its top-1 against the true IDs is only 13.7%. Even with the whole match in hand, one wrong link renames every later stay of both players, because the link costs only describe motion from one stay to the next; nothing says which chain is the right-back. So the limit is not the single decisions but identity information that persists over time.
-* **Why top-1 and IDF1 can disagree:** re-anchoring relabels players often, which adds ID switches but can put many frames back under the right ID; abstaining leaves frames *unknown*, which lowers frame accuracy but not consistency.
+* **Why ID switches rise while IDF1 improves (re-anchoring):** an ID switch is counted every time a player's label changes, whether the change *fixes* a mistake or *makes* one, so every relabel is a switch. The extra switches are almost exactly the number of relabels (96-99% of them): Kalman + Hungarian 2,959 -> 12,469 switches (+9,510) for 9,574 relabels, IDF1 20.2% -> 57.4%; AI only (XGBoost) 3,363 -> 13,101 switches (+9,738) for 9,973 relabels, IDF1 23.8% -> 58.3%; Hybrid (XGBoost + Kalman) 2,935 -> 10,506 switches (+7,571) for 7,854 relabels, IDF1 24.6% -> 58.4%. IDF1 counts *frames* instead: one correct relabel costs a single switch but puts all of that player's later frames back under a consistent ID, so one switch can fix many frames. The settings were also chosen for correct re-entries, not for few switches.
+* **Abstaining** is different: it leaves frames *unknown*, which lowers frame accuracy but not consistency.
 
 ## 9. Kalman settings chosen in each fold
 

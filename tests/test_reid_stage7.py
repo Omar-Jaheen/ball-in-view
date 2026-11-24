@@ -164,6 +164,42 @@ class ChainPlusTests(unittest.TestCase):
 
 
 @unittest.skipIf(pd is None, "numpy, pandas, scipy and xgboost are required for the re-ID module")
+class Stage7LeakTests(unittest.TestCase):
+    """Scrambling every off-camera position must not change any Stage 7 label (online or offline)."""
+
+    def _run(self, scramble: bool):
+        from app.reid.offline import run_offline
+
+        matches = {m: make_wandering_match(m, n_frames=1800, n_players=8) for m in (1, 2)}
+        if scramble:
+            rng = np.random.default_rng(0)
+            for match in matches.values():
+                off = match.players.in_synthetic_cam != 1
+                match.players.loc[off, "x"] = rng.uniform(-50, 50, int(off.sum()))
+                match.players.loc[off, "y"] = rng.uniform(-30, 30, int(off.sum()))
+        builts = {m: build_entries(match) for m, match in matches.items()}
+        method = KalmanMethod({1: PITCH, 2: PITCH}, grid=[KalmanParams()])
+        cost = cost_function(method, builts[1], [builts[2]])
+        options = ChainOptions(abstain_margin=0.3, swap_penalty=1.0, anchor_margin=1.0)
+        online = ChainPlus(builts[1]).run_plus(cost, options)
+        offline = run_offline(ChainPlus(builts[1]), KalmanParams(), "kalman")
+        return online, offline
+
+    def test_off_camera_positions_never_change_stage7_labels(self) -> None:
+        clean_online, clean_offline = self._run(scramble=False)
+        for key in ("abstained", "swaps", "anchor_relabels"):          # all three options really ran
+            self.assertGreater(clean_online.counters[key], 0, key)
+        noisy_online, noisy_offline = self._run(scramble=True)
+        self.assertEqual(clean_online.timelines, noisy_online.timelines)
+        self.assertEqual(clean_online.counters, noisy_online.counters)
+        self.assertEqual(clean_online.predictions.predicted_real_id.tolist(),
+                         noisy_online.predictions.predicted_real_id.tolist())
+        for column in ("top1", "linked_right"):
+            self.assertEqual(clean_offline["scores"][column].tolist(), noisy_offline["scores"][column].tolist())
+        self.assertEqual(clean_offline["id"], noisy_offline["id"])
+
+
+@unittest.skipIf(pd is None, "numpy, pandas, scipy and xgboost are required for the re-ID module")
 class NestedTuningTests(unittest.TestCase):
     def test_test_match_is_never_used_for_tuning(self) -> None:
         builts = {m: build_entries(make_wandering_match(m)) for m in (1, 2, 3)}
