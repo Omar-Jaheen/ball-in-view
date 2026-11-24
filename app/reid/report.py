@@ -214,12 +214,18 @@ def _figure(width: float, height: float, ncols: int = 1):
     return plt, fig, axes
 
 
+def _others(n_matches: int) -> str:
+    """'other two' for 3 matches: the training matches of each leave-one-match-out fold."""
+    words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
+    return f"other {words.get(n_matches - 1, str(n_matches - 1))}"
+
+
 def _title(fig, title: str, subtitle: str) -> None:
     fig.text(0.01, 0.97, title, fontsize=12, fontweight="bold", color=INK, va="top")
     fig.text(0.01, 0.91, subtitle, fontsize=9, color=INK_2, va="top")
 
 
-def chart_accuracy(acc: pd.DataFrame, path: Path) -> None:
+def chart_accuracy(acc: pd.DataFrame, path: Path, n_re: int, n_matches: int) -> None:
     plt, fig, axes = _figure(9, 3.6, 2)
     methods = [m for m in METHOD_ORDER if m in acc.index][::-1]
     y = np.arange(len(methods))
@@ -236,8 +242,8 @@ def chart_accuracy(acc: pd.DataFrame, path: Path) -> None:
         ax.set_yticks(y, methods if ax is axes[0] else [""] * len(methods), color=INK)
         ax.set_title(label, fontsize=10, color=INK, loc="left")
         ax.set_xlabel("% of re-entries", fontsize=9, color=INK_2)
-    _title(fig, "Accuracy on 13,359 re-entries (true history, 3 test matches pooled)",
-           "Each match predicted by a method trained / tuned on the other two. Black whiskers: 95% bootstrap interval.")
+    _title(fig, f"Accuracy on {n_re:,} re-entries (true history, {n_matches} test matches pooled)",
+           f"Each match predicted by a method trained / tuned on the {_others(n_matches)}. Black whiskers: 95% bootstrap interval.")
     fig.tight_layout(rect=(0, 0, 1, 0.86))
     fig.savefig(path, facecolor=SURFACE)
     plt.close(fig)
@@ -338,10 +344,11 @@ def chart_importance(importance: dict[str, pd.Series], path: Path, top: int = 10
     plt.close(fig)
 
 
-def chart_significance(sig: pd.DataFrame, path: Path) -> None:
+def chart_significance(sig: pd.DataFrame, path: Path, n_re: int) -> None:
     plt, fig, ax = _figure(8.5, 3.4)
     _style(ax)
-    rows = sig[~sig.comparison.str.endswith(f"vs {RANDOM}")].iloc[::-1]   # the +53 row would flatten the scale
+    vs_random = sig[sig.comparison.str.endswith(f"vs {RANDOM}")]
+    rows = sig[~sig.comparison.str.endswith(f"vs {RANDOM}")].iloc[::-1]   # the vs-Random rows would flatten the scale
     y = np.arange(len(rows))
     for yi, (_, row) in zip(y, rows.iterrows()):
         lo, hi = row["95% CI (5-min blocks)"]
@@ -352,9 +359,11 @@ def chart_significance(sig: pd.DataFrame, path: Path) -> None:
     ax.axvline(0, color=INK_2, linewidth=1)
     ax.set_yticks(y, rows.comparison, fontsize=8, color=INK)
     ax.set_xlabel("difference in top-1 (percentage points); right of 0 = first method better", fontsize=9, color=INK_2)
+    left_out = "; ".join(f"{r.comparison.split(' vs ')[0]} vs {RANDOM}, {r['difference (points)']:+.0f} points"
+                         for _, r in vs_random.iterrows())
     _title(fig, "Which differences are real?",
-           "Dot: difference in top-1 on the same 13,359 re-entries. Bar: 95% block-bootstrap interval (5-min blocks).\n"
-           "An interval that crosses 0 means no clear difference. (Nearest vs Random, +53 points, is in the table.)")
+           f"Dot: difference in top-1 on the same {n_re:,} re-entries. Bar: 95% block-bootstrap interval (5-min blocks).\n"
+           "An interval that crosses 0 means no clear difference." + (f" ({left_out}, is in the table.)" if left_out else ""))
     fig.tight_layout(rect=(0, 0, 1, 0.78))
     fig.savefig(path, facecolor=SURFACE)
     plt.close(fig)
@@ -433,7 +442,8 @@ def run(match_ids: list[str], export_dir=None, data_dir=None, out_dir: Path | No
     importance = {AI: methods[AI].mean_importance(), HYBRID: methods[HYBRID].mean_importance()}
 
     # Charts.
-    chart_accuracy(acc, figures / "1_accuracy.png")
+    n_re_all = int(((true_scores.kind == "re_entry") & (true_scores.method == HYBRID)).sum())
+    chart_accuracy(acc, figures / "1_accuracy.png", n_re_all, len(builts))
     buckets = pd.DataFrame({b: [tables["buckets"].loc[m, (b, "true")] for m in METHOD_ORDER]
                             for b in BUCKET_ORDER}, index=METHOD_ORDER)
     chart_time_out(buckets, figures / "2_time_out_of_view.png")
@@ -455,7 +465,7 @@ def run(match_ids: list[str], export_dir=None, data_dir=None, out_dir: Path | No
                    figures / "4_true_vs_chained.png", extra=reset_top1, extra_label="chained with half-time reset")
     chart_minutes(tables["by_minute"], figures / "5_chained_by_minute.png")
     chart_importance(importance, figures / "6_feature_importance.png")
-    chart_significance(sig, figures / "7_significance.png")
+    chart_significance(sig, figures / "7_significance.png", n_re_all)
 
     # Stage 7 (computed by `python -m app.reid improve`, read from reports/stage7/).
     from app.reid.improve import STAGE7_DIR, load_results, results_table
@@ -610,11 +620,12 @@ def stage7_section(c: dict) -> list[str]:
     add("")
     add("**Chained (strict) results, pooled over the three test matches**")
     add("")
-    header = ["Method", "Option", "Setting (3812 / 3813 / 3814)", "Top-1 %", "Top-3 %", "Abstain %", "IDF1 %",
+    setting_column = next(col for col in table.columns if col.startswith("setting ("))
+    header = ["Method", "Option", "Setting (" + setting_column[len("setting ("):-1].replace("/", " / ") + ")", "Top-1 %", "Top-3 %", "Abstain %", "IDF1 %",
               "ID switches", "Anchor relabels", "Frame acc. %"]
     rows = []
     for (method, option), r in table.iterrows():
-        rows.append([method, option, r["setting (3812/3813/3814)"], fmt(r["top-1 %"]),
+        rows.append([method, option, r[setting_column], fmt(r["top-1 %"]),
                      "-" if np.isnan(r["top-3 %"]) else fmt(r["top-3 %"]),
                      fmt(r["abstain %"]) if r["abstain %"] > 0 else "-", fmt(r["IDF1 %"]),
                      f"{int(r['ID switches']):,}",
@@ -786,7 +797,9 @@ def write_markdown(c: dict) -> str:
         f"**{best_chained_value:.1f}%** (best method, {best_chained}) - close to random. "
         f"Each individual decision is still mostly sensible "
         f"({tables['propagation'].loc[HYBRID, 're-linked to own previous track %']:.0f}% re-link a player to his own "
-        f"previous track), but a working system needs a way to re-anchor identities (future work).")
+        f"previous track), but a working system needs a way to re-anchor identities"
+        + (" - Stage 7 adds this (next point)." if c.get("stage7_table") is not None and not c["stage7_table"].empty
+           else " (future work)."))
     st7 = c.get("stage7_table")
     if st7 is not None and not st7.empty:
         from app.reid.improve import STEP_LABELS
@@ -1058,7 +1071,8 @@ def write_markdown(c: dict) -> str:
     add("**Why the drop is so large.** Suppose player A is wrongly filed as B. From then on B's ID looks \"in view\" "
         "whenever A is visible, so when the real B comes back his true ID is not even a candidate and he is given some "
         "other free ID. The two names are now swapped for good: every later decision about A and B is \"wrong\" "
-        "against the true IDs, even when the system follows each player perfectly. At roughly 87-89% per decision, "
+        "against the true IDs, even when the system follows each player perfectly. At roughly "
+        f"{min(top(m) for m in (KALMAN, AI, HYBRID)):.0f}-{max(top(m) for m in (KALMAN, AI, HYBRID)):.0f}% per decision, "
         "the first swap comes within the first few dozen re-entries, and after a few minutes the labels are "
         "thoroughly shuffled - accuracy against the true IDs then sits near the 1-in-11 of a random relabelling.")
     add("")
@@ -1139,6 +1153,7 @@ def write_markdown(c: dict) -> str:
         subs = b.entries[b.entries.kind == "sub_first"]
         n_fixed += sum(int(t) in added for t, added in zip(subs.true_real_id, subs.candidates_added_by_departure))
     max_delay = max(sm["sub_first_max_delay_s"] for sm in summaries.values())
+    n_still_missing = n_sub - sum(sm["sub_first_true_in_candidates"] for sm in summaries.values())
     add("* **Who replaced whom** comes from the substitution events in PFF's event data (all "
         f"{sum(len(md.substitutions) for md in c['matches'].values())} substitutions matched a tracked player). These "
         "events are used only to know the right answer, never as an input.")
@@ -1163,8 +1178,9 @@ def write_markdown(c: dict) -> str:
         f"from the candidates. For substitutes' first appearances only, we also allow any team-mate whose tracking ends "
         f"within ±{SUB_DEPARTURE_WINDOW_S:.0f} s (i.e. we wait up to {max_delay:.1f} s to see who walks off). This "
         f"uses tracking only. Without it the right answer was missing in {n_fixed} of the {n_sub} cases; the rule "
-        f"added extra candidates in {n_added} cases and fixed all {n_fixed}, so now the right answer is always a "
-        f"candidate.")
+        f"added extra candidates in {n_added} cases and fixed {'all ' if n_still_missing == 0 else ''}{n_fixed}"
+        + (", so now the right answer is always a candidate." if n_still_missing == 0 else
+           f"; the right answer is still missing in {n_still_missing} of the {n_sub} cases."))
     add("")
     st = c["sub_tables"]["overall"]
     def expected(rows: pd.DataFrame, truth_column: str | None) -> tuple[float, float]:
@@ -1185,7 +1201,8 @@ def write_markdown(c: dict) -> str:
     add(md_table(["Method", "True history", "Chained (strict)"], rows))
     add("")
     add("In chained mode the true ID is often no longer a candidate, and then even random cannot be right; the "
-        "expectation accounts for that. With 25 cases, one case is 4 points, so these numbers are only indicative. The Kalman filter does poorly here "
+        f"expectation accounts for that. With {n_sub} cases, one case is {100 / n_sub:.0f} points, so these numbers are only "
+        "indicative. The Kalman filter does poorly here "
         "for a clear reason: a substitute is a different person coming from the bench, so his position does not "
         "continue the replaced player's movement. (Raising the filter's minimum uncertainty for substitutes did not "
         "fix this and was not adopted.)")

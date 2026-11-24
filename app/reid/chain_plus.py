@@ -10,8 +10,9 @@ online options, alone or together (offline matching is in ``offline.py``):
    stay is labelled *unknown* and we wait. Every 0.5 s (15 frames) we look
    again: any candidate that has meanwhile been seen elsewhere (another stay
    of that label was in view during the wait) is removed, and the margin is
-   recomputed. We decide at the latest after 2 s (60 frames) or when the
-   player leaves the view, whichever comes first.
+   recomputed (if that would cross off every candidate, the set is kept).
+   We decide at the latest after 2 s (60 frames) or when the player leaves
+   the view, whichever comes first.
 2. **Swap repair** (``swap_penalty``): an ID that another player currently in
    view holds (from an earlier *prediction*) is also a candidate, at its cost
    plus a penalty. When it is scored, the holder's current stay is left out
@@ -27,6 +28,8 @@ online options, alone or together (offline matching is in ``offline.py``):
    are permuted.
 
 Labels given for free (kick-off, a starter's first entry) are never changed.
+A continuation stay (see ``chained.py``) takes its previous stay's label when
+it starts, and can then be swapped or re-anchored like any predicted label.
 Every label change is recorded per stay as a timeline, so the identity
 metrics (``id_metrics.py``) see the label each row had at that moment.
 Only in-camera positions are used, as everywhere else.
@@ -184,6 +187,11 @@ class ChainPlus(Chain):
         self._refile(stay, label)
         self.timelines[stay].append((int(frame), int(label)))
 
+    def _give_continuation(self, stay: int, label: int) -> None:
+        self._set(stay, label, int(self.s_start[stay]))
+        if self.continues[stay] in self.predicted_stays:       # a predicted label carried on: still movable
+            self.predicted_stays.add(stay)
+
     # ---- look-ups -----------------------------------------------------------
     def _stays_at(self, team: str, frame: int) -> np.ndarray:
         ids = self.team_stays[team]
@@ -216,7 +224,8 @@ class ChainPlus(Chain):
         for i in indices:
             c = set(self.candidates(i))
             if now > self.first_frame[i]:
-                c -= self._seen_between(team, self.first_frame[i], now - 1, self.entry_stay[i])
+                remaining = c - self._seen_between(team, self.first_frame[i], now - 1, self.entry_stay[i])
+                c = remaining or c          # crossing off everyone would leave nothing to choose: keep the set
             for label, stay in holders.items():
                 if label not in c:
                     c.add(label)
@@ -247,8 +256,10 @@ class ChainPlus(Chain):
             cost[is_held] += opts.swap_penalty
 
         margins = entry_margins(pairs, cost)
+        # The deadline is checked first; an entry without any scored pair (margin unknown) commits too.
         commit = [i for i in indices
-                  if opts.abstain_margin <= 0 or margins[i] >= opts.abstain_margin or now >= self.deadline[i]]
+                  if opts.abstain_margin <= 0 or now >= self.deadline[i]
+                  or margins.get(i, 1.0) >= opts.abstain_margin]
         wait = [i for i in indices if i not in commit]
         if not commit:
             return wait, None, None
@@ -324,6 +335,8 @@ class ChainPlus(Chain):
         heap, order = [], itertools.count()
         for _, rows in self.entries.groupby("group_id", sort=True):
             heapq.heappush(heap, (int(rows.frame_index.iloc[0]), 0, next(order), list(map(int, rows.index))))
+        if self._pending:                                       # continuations: before any decision at that frame
+            heapq.heappush(heap, (int(self.s_start[self._pending[0]]), -1, next(order), "inherit"))
         if math.isfinite(opts.anchor_margin):
             for frame in range(int(self.s_start.min()) + ANCHOR_EVERY_FRAMES, int(self.s_end.max()) + 1,
                                ANCHOR_EVERY_FRAMES):
@@ -331,6 +344,11 @@ class ChainPlus(Chain):
         predictions, views = [], []
         while heap:
             frame, _, _, indices = heapq.heappop(heap)
+            if isinstance(indices, str):
+                self._inherit_until(frame)
+                if self._pending:
+                    heapq.heappush(heap, (int(self.s_start[self._pending[0]]), -1, next(order), "inherit"))
+                continue
             if indices is None:
                 self._anchor(frame, opts)
                 continue

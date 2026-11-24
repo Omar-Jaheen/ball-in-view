@@ -37,6 +37,21 @@ class OfflineTests(unittest.TestCase):
         self.assertEqual(result["scores"].top1.mean(), 1.0)
         self.assertEqual(result["id"]["id_switches"], 0)
 
+    def test_a_stay_with_only_forbidden_links_stays_unknown(self) -> None:
+        # Finding 9: the Hungarian step must not follow a NOT_ALLOWED link.
+        from app.reid.offline import link_costs, solve
+
+        n = 120
+        states = {0: ([1] * 10 + [0] * 10) * 6, 1: ([1] * 5 + [0] * 12 + [1] * 3) * 6}
+        positions = {0: [(-20.0, 0.0)] * n, 1: [(20.0, 5.0)] * n}
+        chain = ChainPlus(build_entries(make_match(states, positions=positions)))
+        costs = link_costs(chain, allowed_links(chain), KalmanParams(), "kalman")
+        target_entry = int(costs.entry_index.iloc[0])
+        target = chain.entry_stay[target_entry]
+        labels, predecessor = solve(chain, costs[costs.entry_index != target_entry])   # no allowed link left
+        self.assertNotIn(target, predecessor)
+        self.assertEqual(int(labels[target]), -1)
+
 
 if __name__ == "__main__":
     unittest.main()

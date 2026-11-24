@@ -17,6 +17,10 @@ Chained mode replays each test match in time order:
   too, so there is no free reset at half-time. They are not scored as
   re-entries (kind ``period_start``). With ``strict=False`` they keep their true
   ID (the "reset" version).
+* A **continuation** (a stay that starts inside a period without an entry,
+  because the in-view run was broken only by an unknown or missing frame)
+  takes the current label of the same player's previous stay when it starts:
+  it never gets the true ID for free.
 * All other stays keep their known ID: the kick-off stays and a starter's
   first entry (his ID does not change there).
 * Everything a later prediction uses is read through these labels: the
@@ -200,8 +204,39 @@ class Chain:
         }
         labels = self.stays.true_real_id.to_numpy().copy()
         labels[list(self.entry_stay.values())] = -1              # filled in by our predictions
+        self.continues = self._find_continuations()
+        labels[list(self.continues)] = -1                        # filled in from the previous stay
+        self._pending = sorted(self.continues, key=lambda stay: (int(self.stays.start_frame.iat[stay]), stay))
         self.history = ChainedHistory(built.history, self.stays, labels)
         self._prepare_candidates()
+
+    def _find_continuations(self) -> dict[int, int]:
+        """``{stay: previous stay of the same slot}`` for stays that start inside a period with no entry.
+
+        Such a break comes only from unknown (-1) or missing frames. Free labels stay free only for the slot's
+        first stay (kick-off, a starter's first entry) and, in reset mode, for period starts.
+        """
+        stays = self.stays
+        predicted = set(self.entry_stay.values())
+        period_firsts = set(self.built.players.groupby("period").frame_index.min().astype(int))
+        out = {}
+        for _, group in stays.groupby("slot", sort=False):
+            order = group.sort_values("start_frame").index.to_numpy()
+            for previous, stay in zip(order[:-1], order[1:]):
+                if int(stay) not in predicted and int(stays.start_frame.iat[stay]) not in period_firsts:
+                    out[int(stay)] = int(previous)
+        return out
+
+    def _inherit_until(self, frame: float) -> None:
+        """Give every continuation that started at or before ``frame`` its previous stay's current label."""
+        while self._pending and self.stays.start_frame.iat[self._pending[0]] <= frame:
+            stay = self._pending.pop(0)
+            label = int(self.history.labels[self.continues[stay]])
+            if label >= 0:
+                self._give_continuation(stay, label)
+
+    def _give_continuation(self, stay: int, label: int) -> None:
+        self.history.set_label(stay, label)
 
     def _with_period_starts(self, entries: pd.DataFrame) -> pd.DataFrame:
         """Add the period-start stays (out of view at the end of a period, in view on the next one's first frame)."""
@@ -265,12 +300,14 @@ class Chain:
             self.departing[index] = leaving
 
     def _slot_label(self, slot: int, before_frame: int) -> int:
-        """Current label of a player's latest stay that started before ``before_frame``."""
+        """Current label of a player's latest *labelled* stay that started before ``before_frame``.
+
+        Only the system's own labels are used; with none, the answer is -1 (unknown), never the true ID.
+        """
         mask = (self.stays.slot.to_numpy() == slot) & (self.stays.start_frame.to_numpy() < before_frame)
-        idx = np.flatnonzero(mask)
-        if idx.size == 0 or self.history.labels[idx[-1]] < 0:
-            return int(self.built.history.by_slot.get(slot, {"real_id": np.array([-1])})["real_id"][0])
-        return int(self.history.labels[idx[-1]])
+        labels = self.history.labels[np.flatnonzero(mask)]
+        labels = labels[labels >= 0]
+        return int(labels[-1]) if labels.size else -1
 
     def candidates(self, index: int) -> tuple[int, ...]:
         in_view = {int(self.history.labels[s]) for s in self.covering[index]}
@@ -283,6 +320,7 @@ class Chain:
         """Predict group by group in time order, filing each answer before the next group."""
         predictions, chained_rows = [], []
         for _, rows in self.entries.groupby("group_id", sort=True):
+            self._inherit_until(int(rows.frame_index.iloc[0]))
             view_entries = rows.copy()
             cands = [self.candidates(i) for i in rows.index]
             view_entries["candidates"] = cands
@@ -299,6 +337,7 @@ class Chain:
                 self.history.set_label(self.entry_stay[int(index)], int(answer))
             predictions.append(result)
             chained_rows.append(view_entries)
+        self._inherit_until(np.inf)
         return pd.concat(predictions, ignore_index=True), pd.concat(chained_rows)
 
 

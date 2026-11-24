@@ -20,7 +20,9 @@ match is over and link all *stays* (continuous times in view) at once:
 * Picking, for every stay, one predecessor so that no stay has two successors
   and the total cost is lowest is one **Hungarian assignment** per team (rows =
   all stays, columns = the stays to predict). Following the links back gives
-  each stay the ID of the chain's first stay.
+  each stay the ID of the chain's first stay. A stay the assignment could only
+  give a forbidden link stays *unknown* (-1). A continuation stay (see
+  ``chained.py``) is linked to the previous stay of the same player.
 
 This uses the whole match, including the future, so it is a reference for how
 far better global decisions could go, not a live method. The XGBoost models are
@@ -134,7 +136,9 @@ def solve(chain: ChainPlus, costs: pd.DataFrame) -> tuple[np.ndarray, dict[int, 
         matrix[np.searchsorted(rows, part.candidate.to_numpy()), np.searchsorted(targets, part.target.to_numpy())] = part.cost
         r, c = linear_sum_assignment(matrix)
         for a, b in zip(r, c):
-            predecessor[int(targets[b])] = int(rows[a])
+            if matrix[a, b] < NOT_ALLOWED:                   # never follow a forbidden link: leave it unknown
+                predecessor[int(targets[b])] = int(rows[a])
+    predecessor.update(chain.continues)                  # an in-view run broken only by unknown/missing frames
     for stay in sorted(predecessor, key=lambda s: chain.s_start[s]):   # predecessors start earlier
         labels[stay] = labels[predecessor[stay]]
     return labels, predecessor

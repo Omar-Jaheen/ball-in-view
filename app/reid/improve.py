@@ -260,7 +260,7 @@ def results_table(results: list[dict]) -> pd.DataFrame:
         counters = pd.DataFrame([r["counters"] for r in part]).sum() if part[0]["counters"] else pd.Series(dtype=float)
         rows.append({
             "method": method, "option": STEP_LABELS[step],
-            "setting (3812/3813/3814)": " / ".join(_fmt_value(r["value"]) for r in sorted(part, key=lambda r: r["match_id"])),
+            setting_header(results): " / ".join(_fmt_value(r["value"]) for r in sorted(part, key=lambda r: r["match_id"])),
             "top-1 %": round(100 * re.top1.mean(), 1),
             "top-3 %": round(100 * re.top3.mean(), 1) if step != "offline" else float("nan"),
             "abstain %": round(100 * re.abstained.mean(), 1),
@@ -274,6 +274,11 @@ def results_table(results: list[dict]) -> pd.DataFrame:
             "n": len(re),
         })
     return pd.DataFrame(rows).set_index(["method", "option"])
+
+
+def setting_header(results: list[dict]) -> str:
+    """Column name for the per-match settings, e.g. ``setting (3812/3813/3814)`` (the test matches, in order)."""
+    return "setting (" + "/".join(str(m) for m in sorted({int(r["match_id"]) for r in results})) + ")"
 
 
 def _fmt_value(value) -> str:
