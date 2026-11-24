@@ -38,8 +38,44 @@ Options:
 python -m unittest discover -s reid/tests -t .
 ```
 
-Requirements: the packages in `requirements-export.txt` (numpy, pyarrow, matplotlib). No new
-dependencies.
+Requirements: the packages in `requirements-export.txt` (numpy, pyarrow, matplotlib). V2 also
+needs scipy, for the Hungarian algorithm: `python -m pip install scipy`.
+
+## V2
+
+[REPORT_V2.md](REPORT_V2.md) compares V1 and V2. V1's code is unchanged and still runs with the
+command above.
+
+**4. Run V2.** It takes about one minute and does three things:
+
+1. Tunes V2 on validation only. Heatmaps come from frames 0–60 % of the half, and the practice
+   re-entries are in frames 60–70 %.
+2. Rebuilds the heatmaps on frames 0–70 % and runs every method once on the test part (the last
+   30 %), in both team settings and both scoring modes.
+3. Re-runs V1 with its own code and checks that V1 gives the same answers.
+
+It writes:
+
+- `reid/results/v2_summary.json`: the key numbers for the presentation.
+- `reid/results/v2_tables.md`: all the tables.
+- `reid/results/v2_tuning_grid.csv`: every validation setting that was tried, with its score.
+- `reid/plots/v2/*.png`: the V2 plots.
+
+```powershell
+python -m reid.v2.evaluate
+```
+
+It takes the same options as the V1 command (`--export-dir`, `--results-dir`, `--plots-dir`,
+`--no-plots`).
+
+| File | What it does |
+| --- | --- |
+| `v2/model.py` | The V2 formulas: closeness, heatmap weight, V2 score, the better quick match, and the group (Hungarian) assignment. |
+| `v2/replay.py` | All methods, including the "one fix at a time" ablations; group entries; independent and chained scoring. |
+| `v2/tune.py` | The validation set and the grid search. It never reads past 70 % of the half. |
+| `v2/evaluate.py` | V1 vs V2 on the test part: tables and `v2_summary.json`. |
+| `v2/plots.py` | The V2 plots. |
+| `tests/test_reid_v2.py` | V2 unit tests. The V1 tests stay in `tests/test_reid.py`. |
 
 ## Files
 
