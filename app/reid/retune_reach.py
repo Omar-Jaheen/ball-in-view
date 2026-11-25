@@ -43,7 +43,8 @@ FS = "ai_only"
 VARIANT = "R2"                  # the AI only winner (rank:ndcg)
 RETUNED = "W+reach retuned"
 WINNER_VARIANT = {"ai_only": "R2", "hybrid": "R1"}
-RETUNE_FS = {"reach": ("ai_only",), "dirrec": ("ai_only", "hybrid")}   # feature sets that kept the block
+RETUNE_FS = {"reach": ("ai_only",), "dirrec": ("ai_only", "hybrid"),
+             "speed": ("ai_only", "hybrid")}       # feature sets that may keep the block (filtered by its decision)
 
 
 def labels(block: str) -> tuple[str, str]:
@@ -69,6 +70,7 @@ def run_outer(k: int, caches: dict, rebuild=None, log=print, block: str = "reach
     out = {"outer": k, "test": test_ids, "chosen": {}, "inner_table": {}, "entries": []}
     for fs in RETUNE_FS[block]:
         base = {f: cf.base_blocks(f, block) for f in cf.FEATURE_SETS}
+        cf.attach_profiles(caches, rebuild, {block, *(b for bs in base.values() for b in bs)}, log)
         if fs == "hybrid":
             needed = {outer_params, *inner_params}
             for m in train_ids + test_ids:

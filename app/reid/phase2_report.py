@@ -568,10 +568,43 @@ def _dirrec_intro(cf, r, add, N) -> None:
     add("")
 
 
+def _speed_intro(cf, r, add, N) -> None:
+    add("Does the candidate move like the player who just entered, and could HE (not an average player) have made "
+        "the trip? Each candidate gets a speed profile from his own in-camera frames before the entry frame: the "
+        "person holding that real ID at the entry, so after a substitution only the sub's frames. Speed between "
+        f"consecutive in-camera frames (exactly 1 frame apart, same period), values above {cf.MAX_SPEED:g} m/s dropped; "
+        f"mean, std (floored at {cf.STD_FLOOR:g} m/s) and 95th percentile ({cf.HIST_BIN:g} m/s histogram); no "
+        f"profile below {cf.MIN_VALUES} values. All fixed in advance. Seven inputs, the same for both feature sets:")
+    add("")
+    add("* `speed_z` = (entering speed - his mean) / his std, with `rank_speed_z` (on |z|, 1 = closest to his usual "
+        "speed) and `gap_speed_z`. The entering speed is the existing `entry_speed` (the 5-frame entry window, the "
+        "decision point);")
+    add("* `req_ratio` = required speed (from reachability) / his 95th percentile, with `rank_req_ratio` (1 = easiest "
+        "trip for him) and `gap_req_ratio`; `n_frames`, the number of speed values behind the profile. These use "
+        "nothing after the entry frame.")
+    add("")
+    base = r["base_blocks"]
+    add("Built on the current models (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "), with the settings chosen in each outer fold carried over (the confirming retunes kept them), so only "
+          "the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.")
+    add("")
+    m = r["check"]["missing_profile"]
+    add(f"**Missing profiles:** {int(m['pairs without a profile'].sum()):,} of {int(m['pairs'].sum()):,} candidate pairs "
+        f"({100 * m['pairs without a profile'].sum() / m['pairs'].sum():.2f}%), {int(m['true players without a profile'].sum())} "
+        f"of {int(m['true players'].sum()):,} true players; median {m['median n_frames'].median():,.0f} speed values "
+        f"per profile, median mean speed {m['median mean speed'].median():.2f} m/s, median 95th percentile "
+        f"{m['median p95'].median():.2f} m/s. Pairs without an entering speed (so no `speed_z`): "
+        f"{int(m['pairs without entering speed'].sum()):,}.")
+    add("")
+
+
 BLOCK_SECTIONS = {
     "reach": ("## Stage 9b-1: reachability inputs", "reachability", _reach_intro, "`python -m app.reid compare-features`"),
     "dirrec": ("## Stage 9b-2: direction and recency inputs", "direction/recency", _dirrec_intro,
                "`python -m app.reid compare-features --block dirrec`"),
+    "speed": ("## Stage 9b-4: player speed profile", "speed profile", _speed_intro,
+              "`python -m app.reid compare-features --block speed`"),
 }
 
 
@@ -587,7 +620,7 @@ def stage9b_block_section(block: str) -> list[str]:
     add = L.append
     N = ranking.FEATURE_SET_NAMES
     WINNER, WITH = cf.LABELS[block]
-    base_name = "winner" if block == "reach" else "9b-1 model"
+    base_name = {"reach": "winner", "dirrec": "9b-1 model"}.get(block, "current model")
     name = {WINNER: base_name, WITH: f"{base_name} + {short}"}
     intro(cf, r, add, N)
     leaks = r["check"]["leak_tests"]
@@ -597,6 +630,10 @@ def stage9b_block_section(block: str) -> list[str]:
         + f"{sum(x['truncation frames'] for x in leaks)} random entry frames, "
         + f"{sum(x['truncation pairs compared'] for x in leaks)} pairs) they are "
         + ("identical" if all(x["truncation identical"] for x in leaks) else "NOT identical")
+        + ("" if "entry-frame cut identical" not in leaks[0] else
+           "; for the profile inputs (everything except `speed_z` and its rank and gap) with every row after the entry "
+           f"FRAME removed ({sum(x['entry-frame cut pairs compared'] for x in leaks)} pairs) they are "
+           + ("identical" if all(x["entry-frame cut identical"] for x in leaks) else "NOT identical"))
         + ". Unit tests: candidate order and every other column have no effect.")
     add("")
     rep = r["reproduced"]
@@ -660,6 +697,12 @@ def stage9b_block_section(block: str) -> list[str]:
     add("Share of the model's total gain importance taken by the new inputs (mean over folds): " + "; ".join(
         f"{N[fs]} " + ", ".join(f"{k} {v:.1f}%" for k, v in imp.items()) for fs, imp in r["importance"].items()) + ".")
     add("")
+    if block == "speed":
+        add("**Does the noisy entering speed carry anything?** Importance of `speed_z` with its rank and gap vs the "
+            "other profile inputs: " + "; ".join(
+                f"{N[fs]} {imp[cf.SPEED_Z].sum():.1f}% vs {imp[cf.PROFILE_INPUTS].sum():.1f}%"
+                for fs, imp in r["importance"].items()) + ".")
+        add("")
     add("**Decision** (same rule as 9a, fixed before the results)")
     add("")
     for fs, d in r["decision"].items():
@@ -809,6 +852,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_retune_section()
     L += stage9b_dirrec_section()
     L += stage9b_dirrec_retune_section()
+    L += stage9b_block_section("speed")
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

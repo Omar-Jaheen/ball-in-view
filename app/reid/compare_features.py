@@ -45,6 +45,25 @@ Built on top of what 9b-1 kept (AI only: + reachability; Hybrid: without it),
 settings carried over; same leak tests, statistics and decision rule.
 
     python -m app.reid compare-features --block dirrec --check | --outer K | --combine
+
+Stage 9b-4, the player speed profile (``--block speed``)
+--------------------------------------------------------
+For each candidate, from the in-camera frames BEFORE the entry frame of the
+person who holds that real ID at the entry (after a substitution: the sub's own
+frames only, never the replaced starter's): speed between consecutive in-camera
+frames (exactly 1 frame apart, same period), values above 12 m/s dropped;
+mean, std (floored at 0.1 m/s) and 95th percentile (0.05 m/s histogram), and
+the number of values (missing profile below 30 values). Pair inputs:
+
+* ``speed_z`` = (entering speed - his mean) / his std, with its rank (on |z|,
+  1 = closest to his usual speed) and gap. The entering speed is ``entry_speed``
+  (the existing 5-frame entry window, the decision point); leak test cut at the
+  end of that window;
+* ``req_ratio`` = required speed (reachability) / his 95th percentile, with its
+  rank (1 = easiest) and gap; ``n_frames``. These use nothing after the entry
+  frame; leak test cut at the entry frame.
+
+    python -m app.reid compare-features --block speed --check | --outer K | --combine
 """
 
 from __future__ import annotations
@@ -72,13 +91,24 @@ BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable",
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
-ORDER = ("reach", "dirrec")    # blocks in the order they are evaluated; each builds on what the earlier ones kept
+ORDER = ("reach", "dirrec", "speed")   # blocks in evaluation order; each builds on what the earlier ones kept
 _DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
 BLOCK_INPUTS = {
     "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
     "dirrec": {"ai_only": _DIR, "hybrid": _DIR + ["rank_mahalanobis", "gap_mahalanobis"]},
 }
-LABELS = {"reach": (WINNER, WITH), "dirrec": ("W9b1", "W9b1+dirrec")}   # (base, base + block)
+LABELS = {"reach": (WINNER, WITH), "dirrec": ("W9b1", "W9b1+dirrec"), "speed": ("W9b2", "W9b2+speed")}
+
+# Stage 9b-4 speed profile, all fixed in advance.
+MAX_SPEED = 12.0               # m/s: frame-to-frame speeds above this are dropped as tracking errors
+MIN_VALUES = 30                # speed values needed for a profile (about 1 s)
+STD_FLOOR = 0.1                # m/s
+HIST_BIN = 0.05                # m/s, histogram used for the 95th percentile
+SPEED_Z = ["speed_z", "rank_speed_z", "gap_speed_z"]          # uses the entry window (decision point)
+PROFILE_INPUTS = ["req_ratio", "rank_req_ratio", "gap_req_ratio", "n_frames"]   # nothing after the entry frame
+PROFILE_COLS = ["prof_mean", "prof_std", "prof_p95", "prof_n"]
+BLOCK_INPUTS["speed"] = {fs: SPEED_Z + PROFILE_INPUTS for fs in FEATURE_SETS}
+EARLY_COLS = {"speed": PROFILE_COLS + PROFILE_INPUTS}         # leak test cut at the entry frame
 
 
 def block_path(outer: int | None = None, block: str = BLOCK):
@@ -126,7 +156,118 @@ def dirrec_block(table: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out, index=table.index)
 
 
-BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block}
+def _slot_speeds(arrays: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Speeds between consecutive in-camera frames of one person (frame of the later row, speed in m/s)."""
+    fi, t, per = arrays["frame_index"], arrays["play_time_s"], arrays["period"]
+    if fi.size < 2:
+        return np.empty(0, np.int64), np.empty(0)
+    dt = np.diff(t)
+    ok = (np.diff(fi) == 1) & (np.diff(per) == 0) & (dt > 0)
+    v = np.hypot(np.diff(arrays["x"]), np.diff(arrays["y"])) / np.where(ok, dt, 1.0)
+    keep = ok & (v <= MAX_SPEED)
+    return fi[1:][keep], v[keep]
+
+
+def speed_profile(built, table: pd.DataFrame) -> pd.DataFrame:
+    """Per (entry, candidate): the speed profile of the person holding that real ID at the entry frame, from his
+    in-camera frames before the entry frame. Columns PROFILE_COLS, indexed like ``table``."""
+    entry_frame = built.entries.frame_index.reindex(table.entry_index.to_numpy()).to_numpy(np.int64)
+    candidate = table.candidate.to_numpy(np.int64)
+    at = built.players[built.players.frame_index.isin(np.unique(entry_frame))]
+    holder = dict(zip(zip(at.frame_index.to_numpy(np.int64), at.real_id.to_numpy(np.int64)),
+                      at.player_slot.to_numpy(np.int64)))
+    slot = np.array([holder.get((f, c), -1) for f, c in zip(entry_frame, candidate)], dtype=np.int64)
+    n = len(table)
+    out = {k: np.full(n, np.nan) for k in PROFILE_COLS}
+    out["prof_n"] = np.zeros(n)
+    n_bins = int(round(MAX_SPEED / HIST_BIN)) + 1
+    for s in np.unique(slot[slot >= 0]):
+        arrays = built.history.by_slot.get(int(s))
+        if arrays is None:
+            continue
+        frames, v = _slot_speeds(arrays)
+        rows = np.flatnonzero(slot == s)
+        counts = np.searchsorted(frames, entry_frame[rows], side="left")   # values strictly before the entry
+        out["prof_n"][rows] = counts
+        c1, c2 = np.concatenate([[0.0], np.cumsum(v)]), np.concatenate([[0.0], np.cumsum(v * v)])
+        bins = np.minimum((v / HIST_BIN).astype(np.int64), n_bins - 1)
+        hist, done = np.zeros(n_bins), 0
+        for r in rows[np.argsort(counts, kind="stable")]:
+            c = int(out["prof_n"][r])
+            if c > done:
+                hist += np.bincount(bins[done:c], minlength=n_bins)
+                done = c
+            if c < MIN_VALUES:
+                continue
+            mean = c1[c] / c
+            out["prof_mean"][r] = mean
+            out["prof_std"][r] = max(np.sqrt(max(c2[c] / c - mean * mean, 0.0)), STD_FLOOR)
+            out["prof_p95"][r] = (int(np.searchsorted(np.cumsum(hist), 0.95 * c)) + 0.5) * HIST_BIN
+    return pd.DataFrame(out, index=table.index)
+
+
+def speed_block(table: pd.DataFrame) -> pd.DataFrame:
+    """Pair inputs from the speed profile (``table`` must carry PROFILE_COLS)."""
+    entry = table.entry_index.to_numpy()
+    z = (table.entry_speed.to_numpy(dtype=float) - table.prof_mean.to_numpy(dtype=float)) \
+        / table.prof_std.to_numpy(dtype=float)
+    seconds = np.maximum(table.time_out_s.to_numpy(dtype=float), MIN_TIME_S)
+    ratio = table.d_last.to_numpy(dtype=float) / seconds / table.prof_p95.to_numpy(dtype=float)
+    az, r = pd.Series(np.abs(z), index=table.index), pd.Series(ratio, index=table.index)
+    return pd.DataFrame({
+        "speed_z": z,
+        "rank_speed_z": az.groupby(entry).rank(method="min"),
+        "gap_speed_z": az - az.groupby(entry).transform("min"),
+        "req_ratio": ratio,
+        "rank_req_ratio": r.groupby(entry).rank(method="min"),
+        "gap_req_ratio": r - r.groupby(entry).transform("min"),
+        "n_frames": table.prof_n.to_numpy(dtype=float),
+    }, index=table.index)
+
+
+BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block}
+NEEDS_PROFILE = {"speed"}
+
+
+def with_profile(cache, table: pd.DataFrame) -> pd.DataFrame:
+    """``table`` with the cached speed profile attached by (entry, candidate)."""
+    prof = cache.profile.reindex(pd.MultiIndex.from_arrays([table.entry_index, table.candidate]))
+    if prof.prof_n.isna().any():
+        raise ValueError(f"match {cache.match_id}: speed profile missing for some pairs")
+    return table.assign(**{k: prof[k].to_numpy() for k in PROFILE_COLS})
+
+
+def attach_profiles(caches: dict, rebuild, blocks, log=print) -> None:
+    """Compute the speed profile once per match (stored on the cache) if any of ``blocks`` needs it."""
+    if not NEEDS_PROFILE & set(blocks):
+        return
+    for m, cache in caches.items():
+        if getattr(cache, "profile", None) is not None:
+            continue
+        table = cache.tables[KalmanParams()]
+        prof = speed_profile(rebuild(m), table)
+        prof.index = pd.MultiIndex.from_arrays([table.entry_index, table.candidate])
+        cache.profile = prof
+    log(f"  speed profiles attached ({len(caches)} matches)")
+
+
+def missing_profile_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
+    """Per match: candidate pairs (and true players of re-entries) without a profile (fewer than MIN_VALUES)."""
+    rows = []
+    for m, cache in caches.items():
+        t = with_profile(cache, cache.tables[key])
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = (t.label == 1) & t.entry_index.isin(re_index)
+        missing = t.prof_mean.isna()
+        rows.append({"match_id": m, "pairs": len(t), "pairs without a profile": int(missing.sum()),
+                     "true players": int(true.sum()), "true players without a profile": int((true & missing).sum()),
+                     "median n_frames": float(t.prof_n.median()), "median mean speed": float(t.prof_mean.median()),
+                     "median p95": float(t.prof_p95.median()),
+                     "pairs without entering speed": int(t.entry_speed.isna().sum())})
+    out = pd.DataFrame(rows)
+    out["missing %"] = 100 * out["pairs without a profile"] / out["pairs"]
+    return out
 
 
 def low_speed_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
@@ -182,8 +323,19 @@ def leak_tests(match_ids, n_frames: int = 8, export_dir=None, data_dir=None, log
 
     def keyed(built, table):
         meta = built.entries.loc[table.entry_index, ["frame_index", "app_player_id"]].reset_index(drop=True)
+        if block in NEEDS_PROFILE:
+            table = table.assign(**speed_profile(built, table))
         values = BLOCK_FUNCS[block](table).reset_index(drop=True)
+        if block in NEEDS_PROFILE:
+            values = pd.concat([values, table[PROFILE_COLS].reset_index(drop=True)], axis=1)
         return pd.concat([meta, table[["candidate"]].reset_index(drop=True), values], axis=1).set_index(key_cols)
+
+    def truncated(match, cut):
+        short = MatchData(match.match_id, match.players[match.players.frame_index <= cut],
+                          match.frames[match.frames.frame_index <= cut], match.slots, match.substitutions,
+                          match.pitch, match.warnings)
+        short_built = build_entries(short)
+        return keyed(short_built, build_features(short_built, KalmanParams()))
 
     for m in match_ids:
         match = load_match(m, export_dir, data_dir)
@@ -196,21 +348,28 @@ def leak_tests(match_ids, n_frames: int = 8, export_dir=None, data_dir=None, log
         predicted = built.entries[built.entries.predicted & (built.entries.kind == "re_entry")]
         picks = rng.choice(predicted.frame_index.unique(), size=n_frames, replace=False)
         trunc_ok, compared = True, 0
+        early_ok, early_compared = True, 0
         for f in picks:
             pos = np.searchsorted(frames, f)
             cut = frames[min(pos + ENTRY_WINDOW, len(frames) - 1)]
-            short = MatchData(match.match_id, match.players[match.players.frame_index <= cut],
-                              match.frames[match.frames.frame_index <= cut], match.slots, match.substitutions,
-                              match.pitch, match.warnings)
-            short_built = build_entries(short)
-            part = keyed(short_built, build_features(short_built, KalmanParams()))
+            part = truncated(match, cut)
             part = part[part.index.get_level_values("frame_index") == f]
             ref = full[full.index.get_level_values("frame_index") == f].reindex(part.index)
             compared += len(part)
             trunc_ok &= bool(np.allclose(part.to_numpy(float), ref.to_numpy(float), equal_nan=True)) and len(part) > 0
+            if block in EARLY_COLS:                    # inputs that may not use the entry window: cut AT the entry
+                cols = EARLY_COLS[block]
+                part = truncated(match, f)
+                part = part[part.index.get_level_values("frame_index") == f][cols]
+                ref = full[full.index.get_level_values("frame_index") == f][cols].reindex(part.index)
+                early_compared += len(part)
+                early_ok &= bool(np.allclose(part.to_numpy(float), ref.to_numpy(float), equal_nan=True)) \
+                    and len(part) > 0
         results.append({"match": m, "pairs": len(full), "blanked identical": blank_ok,
                         "truncation frames": n_frames, "truncation pairs compared": compared,
                         "truncation identical": trunc_ok})
+        if block in EARLY_COLS:
+            results[-1].update({"entry-frame cut pairs compared": early_compared, "entry-frame cut identical": early_ok})
         log(f"  leak test {m}: {results[-1]}")
         del match, built, blanked_built
     return results
@@ -253,13 +412,14 @@ def stored_base_entries(fs: str, block: str) -> pd.DataFrame:
         e = stored_winner_entries(fs)
     else:
         last = kept[-1]
-        if last == "reach":
-            from app.reid import retune_reach as rr
+        from app.reid import retune_reach as rr
 
-            if rr.retune_path().is_file():
-                with open(rr.retune_path(), "rb") as handle:
-                    if pickle.load(handle)["decision"]["keep"] != WITH:
-                        raise NotImplementedError("the re-tuned 9b-1 settings were kept; carry those over instead")
+        if rr.retune_path(block=last).is_file():
+            with open(rr.retune_path(block=last), "rb") as handle:
+                decision = pickle.load(handle)["decision"]
+            decision = decision if last != "reach" else {"ai_only": decision}
+            if fs in decision and decision[fs]["keep"] != LABELS[last][1]:
+                raise NotImplementedError(f"the re-tuned {last} settings were kept for {fs}; carry those over instead")
         with open(block_path(block=last), "rb") as handle:
             e = pickle.load(handle)["entries"]
         e = e[(e.feature_set == fs) & (e.variant == LABELS[last][1])]
@@ -289,7 +449,10 @@ class BlockArrays(Arrays):
         super().__init__(cache, key)
         table = cache.tables[key]
         base = base or {fs: [] for fs in self.X}
-        frames = {b: BLOCK_FUNCS[b](table) for b in {block, *(b for bs in base.values() for b in bs)}}
+        used = {block, *(b for bs in base.values() for b in bs)}
+        if used & NEEDS_PROFILE:
+            table = with_profile(cache, table)
+        frames = {b: BLOCK_FUNCS[b](table) for b in used}
 
         def cols(b, fs):
             return frames[b][BLOCK_INPUTS[b][fs]].to_numpy(np.float32)
@@ -337,6 +500,7 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
             add_tables(caches[m], rebuild(m), [outer_params])
     base_label, with_label = LABELS[block]
     base = {fs: base_blocks(fs, block) for fs in FEATURE_SETS}
+    attach_profiles(caches, rebuild, {block, *(b for bs in base.values() for b in bs)}, log)
     stored = {fs: stored_base_entries(fs, block) for fs in FEATURE_SETS}
     out = {"outer": k, "block": block, "base_blocks": base, "train": train_ids, "test": test_ids, "settings": {}, "entries": [], "reproduced": {},
            "error_types": {}, "importance": {}}
@@ -458,17 +622,24 @@ def main(argv: list[str] | None = None) -> int:
             print(f"TRUE player marked not reachable: {total:.3f}% of {int(share['re-entries'].sum()):,} re-entries")
             check = {"share": share, "total_pct": total}
             ok = total <= MAX_NOT_REACHABLE_PCT
-        else:
+        elif block == "dirrec":
             counts = low_speed_counts(caches)
             print(counts.to_string(index=False))
             check = {"low_speed": counts}
+            ok = True
+        else:
+            attach_profiles(caches, _, {block})
+            counts = missing_profile_counts(caches)
+            print(counts.to_string(index=False))
+            check = {"missing_profile": counts}
             ok = True
         del caches
         leaks = leak_tests((3812, 3813, 3814), export_dir=args.export_dir, data_dir=args.data_dir, block=block)
         check["leak_tests"] = leaks
         with open(check_path(block), "wb") as handle:
             pickle.dump(check, handle)
-        ok = ok and all(r["blanked identical"] and r["truncation identical"] for r in leaks)
+        ok = ok and all(r["blanked identical"] and r["truncation identical"] and r.get("entry-frame cut identical", True)
+                        for r in leaks)
         print("CHECK PASSED" if ok else "CHECK FAILED - stop before evaluating")
         return 0 if ok else 2
     if args.outer is not None:
@@ -476,7 +647,8 @@ def main(argv: list[str] | None = None) -> int:
             check = pickle.load(handle)
         if block == "reach" and check["total_pct"] > MAX_NOT_REACHABLE_PCT:
             raise SystemExit(f"not-reachable share {check['total_pct']:.2f}% > {MAX_NOT_REACHABLE_PCT}%: stopped")
-        if not all(r["blanked identical"] and r["truncation identical"] for r in check["leak_tests"]):
+        if not all(r["blanked identical"] and r["truncation identical"] and r.get("entry-frame cut identical", True)
+                   for r in check["leak_tests"]):
             raise SystemExit("leak test failed: stopped")
         caches, rebuild = build_caches(splits.DEV_MATCHES, args.export_dir, args.data_dir)
         result = run_outer(args.outer, caches, rebuild, block=block)

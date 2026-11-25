@@ -150,7 +150,7 @@ class DirrecBlockTests(unittest.TestCase):
 
     def test_fixed_constants_and_inputs(self) -> None:
         self.assertEqual(cf.LOW_SPEED, 1.0)
-        self.assertEqual(cf.ORDER, ("reach", "dirrec"))
+        self.assertEqual(cf.ORDER[:2], ("reach", "dirrec"))
         self.assertNotIn("rank_mahalanobis", cf.BLOCK_INPUTS["dirrec"]["ai_only"])   # AI only has no Kalman
         self.assertEqual(len(cf.BLOCK_INPUTS["dirrec"]["hybrid"]), 6)
 
@@ -181,6 +181,81 @@ class StackedBlockTests(unittest.TestCase):
         r = cf.BlockArrays(cache, KalmanParams())
         self.assertEqual(r.X_base["hybrid"].shape[1], raw_hy)
         self.assertEqual(r.X["hybrid"].shape[1], raw_hy + 5)
+
+
+def slot_arrays(frames, xs, period=1, fps=30.0):
+    frames = np.asarray(frames, dtype=np.int64)
+    return {"frame_index": frames, "play_time_s": frames / fps, "period": np.full(frames.size, period),
+            "x": np.asarray(xs, dtype=float), "y": np.zeros(frames.size)}
+
+
+def fake_built(by_slot, holders, entry_frames):
+    """holders: list of (frame_index, real_id, player_slot) rows of the roster."""
+    from types import SimpleNamespace
+
+    players = pd.DataFrame(holders, columns=["frame_index", "real_id", "player_slot"])
+    return SimpleNamespace(entries=pd.DataFrame({"frame_index": entry_frames}), players=players,
+                           history=SimpleNamespace(by_slot=by_slot))
+
+
+class SpeedProfileTests(unittest.TestCase):
+    def test_slot_speeds_rules(self) -> None:
+        # 0.1 m per frame at 30 fps = 3 m/s; a 2-frame gap and a 1 m jump (30 m/s) are dropped
+        a = slot_arrays([0, 1, 2, 4, 5, 6], [0.0, 0.1, 0.2, 0.4, 1.4, 1.5])
+        frames, v = cf._slot_speeds(a)
+        self.assertEqual(frames.tolist(), [1, 2, 6])
+        np.testing.assert_allclose(v, [3.0, 3.0, 3.0])
+        a["period"] = np.array([1, 1, 2, 2, 2, 2])                  # no speed across a period change
+        self.assertEqual(cf._slot_speeds(a)[0].tolist(), [1, 6])
+
+    def test_sub_uses_only_his_own_frames(self) -> None:
+        n = 100
+        starter = slot_arrays(np.arange(n), np.arange(n) * 0.2)    # 6 m/s for 99 values
+        sub = slot_arrays(np.arange(200, 200 + 40), np.arange(40) * 0.05)   # 1.5 m/s for 39 values
+        built = fake_built({5: starter, 30: sub}, [(300, 3, 30), (50, 3, 5)], [300, 50])
+        table = pd.DataFrame({"entry_index": [0, 1], "candidate": [3, 3]})
+        prof = cf.speed_profile(built, table)
+        self.assertEqual(prof.prof_n.tolist(), [39.0, 49.0])        # entry 0: the sub; entry 1: the starter before 50
+        np.testing.assert_allclose(prof.prof_mean, [1.5, 6.0])
+        np.testing.assert_allclose(prof.prof_std, [cf.STD_FLOOR, cf.STD_FLOOR])   # constant speed -> floor
+        self.assertAlmostEqual(prof.prof_p95[0], 1.525)             # bin [1.50, 1.55) centre
+        self.assertAlmostEqual(prof.prof_p95[1], 6.025)
+
+    def test_minimum_values_and_entry_frame_excluded(self) -> None:
+        a = slot_arrays(np.arange(40), np.arange(40) * 0.1)
+        built = fake_built({7: a}, [(31, 2, 7), (30, 2, 7), (39, 2, 7)], [31, 30, 39])
+        table = pd.DataFrame({"entry_index": [0, 1, 2], "candidate": [2, 2, 2]})
+        prof = cf.speed_profile(built, table)
+        # speeds at frames 1..k-1 strictly before the entry frame k
+        self.assertEqual(prof.prof_n.tolist(), [30.0, 29.0, 38.0])
+        self.assertFalse(np.isnan(prof.prof_mean[0]))
+        self.assertTrue(np.isnan(prof.prof_mean[1]) and np.isnan(prof.prof_p95[1]))   # 29 < 30 values
+
+    def test_unknown_holder_has_no_profile(self) -> None:
+        built = fake_built({}, [(10, 1, 4)], [10])
+        prof = cf.speed_profile(built, pd.DataFrame({"entry_index": [0], "candidate": [9]}))
+        self.assertEqual(prof.prof_n.tolist(), [0.0])
+        self.assertTrue(np.isnan(prof.prof_mean[0]))
+
+    def test_pair_inputs(self) -> None:
+        t = pd.DataFrame({"entry_index": [0, 0, 0], "candidate": [1, 2, 3], "entry_speed": [4.0] * 3,
+                          "prof_mean": [2.0, 5.0, np.nan], "prof_std": [1.0, 0.5, np.nan],
+                          "prof_p95": [4.0, 8.0, np.nan], "prof_n": [100.0, 50.0, 3.0],
+                          "d_last": [20.0, 20.0, 5.0], "time_out_s": [10.0, 5.0, 1.0]})
+        b = cf.speed_block(t)
+        np.testing.assert_allclose(b.speed_z[:2], [2.0, -2.0])
+        self.assertEqual(b.rank_speed_z[:2].tolist(), [1.0, 1.0])     # ranked on |z|: a tie
+        np.testing.assert_allclose(b.req_ratio[:2], [0.5, 0.5])
+        self.assertTrue(np.isnan(b.speed_z[2]) and np.isnan(b.req_ratio[2]))
+        self.assertEqual(b.n_frames.tolist(), [100.0, 50.0, 3.0])
+        shuffled = t.sample(frac=1.0, random_state=2)
+        pd.testing.assert_frame_equal(b, cf.speed_block(shuffled).loc[t.index])
+
+    def test_fixed_constants(self) -> None:
+        self.assertEqual((cf.MAX_SPEED, cf.MIN_VALUES, cf.STD_FLOOR), (12.0, 30, 0.1))
+        self.assertEqual(len(cf.BLOCK_INPUTS["speed"]["ai_only"]), 7)
+        self.assertEqual(cf.BLOCK_INPUTS["speed"]["ai_only"], cf.BLOCK_INPUTS["speed"]["hybrid"])
+        self.assertFalse(set(cf.SPEED_Z) & set(cf.EARLY_COLS["speed"]))   # speed_z is not held to the entry cut
 
 
 if __name__ == "__main__":

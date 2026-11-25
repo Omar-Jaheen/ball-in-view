@@ -702,3 +702,81 @@ Points per seed: +0.03 / -0.09 / +0.05.
 
 **Decision:** keep **carried-over settings (9b-2)** - gain +0.03 points not clear (95% CI -0.08 to +0.14, Holm p 1); not better in all 3 seeds.
 
+## Stage 9b-4: player speed profile
+
+Does the candidate move like the player who just entered, and could HE (not an average player) have made the trip? Each candidate gets a speed profile from his own in-camera frames before the entry frame: the person holding that real ID at the entry, so after a substitution only the sub's frames. Speed between consecutive in-camera frames (exactly 1 frame apart, same period), values above 12 m/s dropped; mean, std (floored at 0.1 m/s) and 95th percentile (0.05 m/s histogram); no profile below 30 values. All fixed in advance. Seven inputs, the same for both feature sets:
+
+* `speed_z` = (entering speed - his mean) / his std, with `rank_speed_z` (on |z|, 1 = closest to his usual speed) and `gap_speed_z`. The entering speed is the existing `entry_speed` (the 5-frame entry window, the decision point);
+* `req_ratio` = required speed (from reachability) / his 95th percentile, with `rank_req_ratio` (1 = easiest trip for him) and `gap_req_ratio`; `n_frames`, the number of speed values behind the profile. These use nothing after the entry frame.
+
+Built on the current models (AI only: winner + reach + dirrec; Hybrid: winner + dirrec), with the settings chosen in each outer fold carried over (the confirming retunes kept them), so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**Missing profiles:** 1,014 of 294,283 candidate pairs (0.34%), 54 of 57,051 true players; median 40,681 speed values per profile, median mean speed 1.61 m/s, median 95th percentile 4.30 m/s. Pairs without an entering speed (so no `speed_z`): 1,386.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical; for the profile inputs (everything except `speed_z` and its rank and gap) with every row after the entry FRAME removed (121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the current model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs current model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | current model | 57,051 | 90.8 | 98.4 | - | - |
+| AI only | current model + speed profile | 57,051 | 90.9 | 98.4 | **+0.08** (-0.07 to +0.21), Holm p 0.3013 | 847 / 804 |
+| Hybrid | current model | 57,051 | 91.0 | 98.4 | - | - |
+| Hybrid | current model + speed profile | 57,051 | 91.2 | 98.5 | **+0.16** (+0.01 to +0.31), Holm p 0.0638 | 886 / 797 |
+
+Points per seed: AI only +0.08 / +0.12 / +0.01; Hybrid +0.16 / +0.16 / +0.18.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | current model | + speed profile | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | -0.08 to +0.08 | 1.0000 |
+| AI only | 1-5 s | 22,116 | 98.4 | 98.4 | +0.03 | -0.11 to +0.18 | 0.6592 |
+| AI only | 5-10 s | 10,816 | 90.3 | 90.5 | +0.23 | -0.14 to +0.59 | 0.1975 |
+| AI only | 10-30 s | 12,053 | 80.4 | 80.6 | +0.20 | -0.23 to +0.64 | 0.3966 |
+| AI only | 30-60 s | 3,530 | 67.3 | 67.1 | -0.23 | -1.14 to +0.67 | 0.6832 |
+| AI only | 60 s+ | 1,231 | 74.5 | 74.1 | -0.41 | -2.23 to +1.21 | 0.6646 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| Hybrid | 1-5 s | 22,116 | 98.6 | 98.6 | +0.04 | -0.07 to +0.15 | 0.4779 |
+| Hybrid | 5-10 s | 10,816 | 90.8 | 90.8 | +0.00 | -0.34 to +0.33 | 1.0000 |
+| Hybrid | 10-30 s | 12,053 | 80.5 | 81.0 | +0.56 | +0.11 to +1.01 | 0.0196 |
+| Hybrid | 30-60 s | 3,530 | 67.3 | 67.5 | +0.20 | -0.84 to +1.24 | 0.7438 |
+| Hybrid | 60 s+ | 1,231 | 74.7 | 75.1 | +0.49 | -1.31 to +2.22 | 0.6137 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | current model | + speed profile | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 92.2 | 92.3 | +0.07 | -0.05 to +0.19 | 0.2939 |
+| AI only | 2 together | 4,043 | 88.7 | 89.1 | +0.35 | -0.64 to +1.30 | 0.3720 |
+| AI only | 3+ together | 3,138 | 71.5 | 71.3 | -0.22 | -1.47 to +0.99 | 0.7401 |
+| Hybrid | alone | 49,870 | 92.4 | 92.5 | +0.16 | +0.03 to +0.30 | 0.0212 |
+| Hybrid | 2 together | 4,043 | 89.0 | 89.1 | +0.07 | -0.76 to +0.96 | 0.8812 |
+| Hybrid | 3+ together | 3,138 | 71.6 | 71.8 | +0.22 | -1.11 to +1.66 | 0.7509 |
+
+**"Truth ranked 2nd" errors of the current model: how many are fixed?**
+
+| Feature set | Current model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 3,215 | 665 (20.7%) | 847 | 804 | +43 |
+| Hybrid | 3,151 | 683 (21.7%) | 886 | 797 | +89 |
+
+**Error types (Stage 8 rule, seed 1 of 3), current model -> current model + speed profile**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 786 | 785 | -1 | 784 | 789 | +5 |
+| Hungarian override | 46 | 62 | +16 | 60 | 52 | -8 |
+| nearest-position trap | 2,117 | 2,073 | -44 | 2,002 | 1,960 | -42 |
+| long-gap role mix-up | 523 | 508 | -15 | 500 | 495 | -5 |
+| other | 1,765 | 1,766 | +1 | 1,790 | 1,751 | -39 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only speed_z 1.1%, rank_speed_z 0.2%, gap_speed_z 0.8%, req_ratio 4.6%, rank_req_ratio 0.3%, gap_req_ratio 4.6%, n_frames 0.5%; Hybrid speed_z 1.3%, rank_speed_z 0.3%, gap_speed_z 1.3%, req_ratio 1.2%, rank_req_ratio 0.5%, gap_req_ratio 1.5%, n_frames 0.7%.
+
+**Does the noisy entering speed carry anything?** Importance of `speed_z` with its rank and gap vs the other profile inputs: AI only 2.0% vs 10.0%; Hybrid 3.0% vs 3.9%.
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep current model.** gain +0.08 points not clear (95% CI -0.07 to +0.21, Holm p 0.301).
+* **Hybrid: keep current model.** gain +0.16 points not clear (95% CI +0.01 to +0.31, Holm p 0.0638).
+
