@@ -197,3 +197,152 @@ Confidence of the answer (model probability of the chosen pair), median: AI only
 | top-1 %, 2 together | 83.3 | 84.8 | 85.9 | 87.3 |
 | top-1 %, 3+ together | 65.5 | 68.5 | 68.1 | 71.3 |
 
+## Stage 9a: training XGBoost to rank the candidates
+
+Stage 8 showed that when the AI models are wrong, the true player is usually their **2nd** choice. Stage 5's model judges each (entry, candidate) pair on its own ("is this the right player?"). A *ranker* sees all candidates of one entry together and learns to put the true player first. Inputs and rows are exactly those of Stage 5 (no new inputs, so no new leak test); the Hungarian step is kept.
+
+* **B0** binary, Stage 5 settings (current best) · **B1** binary, tuned · **R1** `rank:pairwise`, tuned · **R2** `rank:ndcg`, tuned. B1 separates the effect of *tuning* from the effect of the *objective*.
+* Ranker scores become costs with a softmax within each entry (temperature T): cost = -log(share).
+* **Nested tuning** on the 5 folds: tree depth [4, 6, 8], trees [200, 400, 800], pairs per sample [1, 4] and T [0.5, 1.0, 2.0] (rankers) chosen by top-1 on the 4 inner folds only (Kalman settings re-tuned on each inner training set), then refit and scored once on the outer fold.
+* **Statistics:** paired block bootstrap (5-minute blocks) and exact McNemar; Holm over all 10 comparisons (both feature sets; B1 vs B0 is included because the decision rule needs it). **Clear** = 95% CI above 0 and Holm p < 0.05. Each method is also refit with 3 seeds.
+
+**Top-1 on re-entries (12 development matches, 5 folds)**
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs B0: points (95% CI), Holm p | fixed / broken vs B0 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | B0: binary, Stage 5 settings | 57,051 | 87.6 | 97.8 | - | - |
+| AI only | B1: binary, tuned | 57,051 | 88.7 | 98.0 | **+1.12** (+0.98 to +1.26), Holm p < 0.0001 - clear | 1,225 / 588 |
+| AI only | R1: rank:pairwise, tuned | 57,051 | 89.8 | 98.1 | **+2.24** (+2.02 to +2.47), Holm p < 0.0001 - clear | 2,207 / 928 |
+| AI only | R2: rank:ndcg, tuned | 57,051 | 89.8 | 98.1 | **+2.25** (+2.04 to +2.47), Holm p < 0.0001 - clear | 2,215 / 932 |
+| Hybrid | B0: binary, Stage 5 settings | 57,051 | 89.4 | 98.1 | - | - |
+| Hybrid | B1: binary, tuned | 57,051 | 90.0 | 98.2 | **+0.61** (+0.49 to +0.73), Holm p < 0.0001 - clear | 813 / 467 |
+| Hybrid | R1: rank:pairwise, tuned | 57,051 | 90.5 | 98.3 | **+1.08** (+0.91 to +1.27), Holm p < 0.0001 - clear | 1,517 / 900 |
+| Hybrid | R2: rank:ndcg, tuned | 57,051 | 90.4 | 98.2 | **+1.02** (+0.84 to +1.19), Holm p < 0.0001 - clear | 1,559 / 979 |
+
+**All comparisons**
+
+| Feature set | Comparison | Points | 95% CI | McNemar p | Holm p | Clear gain | Clear loss in | Points per seed |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | R1 vs B0 | +2.24 | +2.02 to +2.47 | < 0.0001 | < 0.0001 | yes | none | +2.24 / +2.26 / +2.11 |
+| AI only | R2 vs B0 | +2.25 | +2.04 to +2.47 | < 0.0001 | < 0.0001 | yes | none | +2.25 / +2.25 / +2.13 |
+| AI only | R1 vs B1 | +1.13 | +0.94 to +1.31 | < 0.0001 | < 0.0001 | yes | none | +1.13 / +1.21 / +1.10 |
+| AI only | R2 vs B1 | +1.13 | +0.94 to +1.33 | < 0.0001 | < 0.0001 | yes | none | +1.13 / +1.20 / +1.13 |
+| AI only | B1 vs B0 | +1.12 | +0.98 to +1.26 | < 0.0001 | < 0.0001 | yes | none | +1.12 / +1.05 / +1.00 |
+| Hybrid | R1 vs B0 | +1.08 | +0.91 to +1.27 | < 0.0001 | < 0.0001 | yes | none | +1.08 / +1.00 / +1.08 |
+| Hybrid | R2 vs B0 | +1.02 | +0.84 to +1.19 | < 0.0001 | < 0.0001 | yes | none | +1.02 / +1.07 / +1.12 |
+| Hybrid | R1 vs B1 | +0.48 | +0.32 to +0.64 | < 0.0001 | < 0.0001 | yes | none | +0.48 / +0.43 / +0.51 |
+| Hybrid | R2 vs B1 | +0.41 | +0.23 to +0.58 | < 0.0001 | < 0.0001 | yes | none | +0.41 / +0.49 / +0.55 |
+| Hybrid | B1 vs B0 | +0.61 | +0.49 to +0.73 | < 0.0001 | < 0.0001 | yes | none | +0.61 / +0.58 / +0.57 |
+
+**Top-1 % by time out of view**
+
+| Feature set | Time out of view | n | B0 | B1 | R1 | R2 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | 100.0 | 100.0 |
+| AI only | 1-5 s | 22,116 | 96.5 | 97.4 | 98.0 | 98.0 |
+| AI only | 5-10 s | 10,816 | 84.6 | 86.5 | 89.3 | 89.1 |
+| AI only | 10-30 s | 12,053 | 75.1 | 76.6 | 78.2 | 78.4 |
+| AI only | 30-60 s | 3,530 | 63.3 | 65.1 | 65.2 | 65.3 |
+| AI only | 60 s+ | 1,231 | 72.9 | 72.4 | 71.6 | 71.1 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | 100.0 | 100.0 |
+| Hybrid | 1-5 s | 22,116 | 97.9 | 98.2 | 98.3 | 98.4 |
+| Hybrid | 5-10 s | 10,816 | 88.5 | 89.6 | 90.3 | 90.2 |
+| Hybrid | 10-30 s | 12,053 | 77.9 | 78.8 | 79.8 | 79.3 |
+| Hybrid | 30-60 s | 3,530 | 62.4 | 64.2 | 65.4 | 65.8 |
+| Hybrid | 60 s+ | 1,231 | 73.1 | 73.1 | 72.9 | 73.4 |
+
+**Top-1 % by group size**
+
+| Feature set | Group size | n | B0 | B1 | R1 | R2 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 89.0 | 90.1 | 91.3 | 91.3 |
+| AI only | 2 together | 4,043 | 84.8 | 86.7 | 87.1 | 87.1 |
+| AI only | 3+ together | 3,138 | 68.5 | 69.0 | 70.1 | 70.5 |
+| Hybrid | alone | 49,870 | 90.7 | 91.4 | 92.0 | 91.9 |
+| Hybrid | 2 together | 4,043 | 87.3 | 87.6 | 88.0 | 87.8 |
+| Hybrid | 3+ together | 3,138 | 71.3 | 71.4 | 70.5 | 70.9 |
+
+**Hard subgroups vs B0** (not Holm-corrected; reported, not used to claim a gain)
+
+| Feature set | Comparison | Subgroup | n | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | R1 vs B0 | 10-30 s | 12,053 | +3.05 | +2.44 to +3.66 | < 0.0001 |
+| AI only | R1 vs B0 | 30-60 s | 3,530 | +1.93 | +0.74 to +3.13 | 0.0011 |
+| AI only | R1 vs B0 | 2 together | 4,043 | +2.33 | +1.31 to +3.26 | < 0.0001 |
+| AI only | R1 vs B0 | 3+ together | 3,138 | +1.56 | +0.00 to +3.08 | 0.0213 |
+| AI only | R2 vs B0 | 10-30 s | 12,053 | +3.33 | +2.73 to +3.95 | < 0.0001 |
+| AI only | R2 vs B0 | 30-60 s | 3,530 | +2.01 | +0.71 to +3.26 | 0.0006 |
+| AI only | R2 vs B0 | 2 together | 4,043 | +2.35 | +1.35 to +3.34 | < 0.0001 |
+| AI only | R2 vs B0 | 3+ together | 3,138 | +1.91 | +0.28 to +3.52 | 0.0045 |
+| AI only | B1 vs B0 | 10-30 s | 12,053 | +1.46 | +0.97 to +1.95 | < 0.0001 |
+| AI only | B1 vs B0 | 30-60 s | 3,530 | +1.78 | +0.86 to +2.72 | 0.0002 |
+| AI only | B1 vs B0 | 2 together | 4,043 | +1.88 | +1.08 to +2.70 | < 0.0001 |
+| AI only | B1 vs B0 | 3+ together | 3,138 | +0.41 | -1.00 to +1.73 | 0.5311 |
+| Hybrid | R1 vs B0 | 10-30 s | 12,053 | +1.89 | +1.35 to +2.47 | < 0.0001 |
+| Hybrid | R1 vs B0 | 30-60 s | 3,530 | +3.06 | +1.83 to +4.29 | < 0.0001 |
+| Hybrid | R1 vs B0 | 2 together | 4,043 | +0.69 | -0.17 to +1.51 | 0.0875 |
+| Hybrid | R1 vs B0 | 3+ together | 3,138 | -0.73 | -2.52 to +0.89 | 0.2848 |
+| Hybrid | R2 vs B0 | 10-30 s | 12,053 | +1.39 | +0.80 to +1.95 | < 0.0001 |
+| Hybrid | R2 vs B0 | 30-60 s | 3,530 | +3.48 | +2.26 to +4.71 | < 0.0001 |
+| Hybrid | R2 vs B0 | 2 together | 4,043 | +0.42 | -0.47 to +1.27 | 0.3164 |
+| Hybrid | R2 vs B0 | 3+ together | 3,138 | -0.35 | -1.92 to +1.20 | 0.6236 |
+| Hybrid | B1 vs B0 | 10-30 s | 12,053 | +0.92 | +0.55 to +1.32 | < 0.0001 |
+| Hybrid | B1 vs B0 | 30-60 s | 3,530 | +1.87 | +0.91 to +2.82 | < 0.0001 |
+| Hybrid | B1 vs B0 | 2 together | 4,043 | +0.22 | -0.43 to +0.84 | 0.4944 |
+| Hybrid | B1 vs B0 | 3+ together | 3,138 | +0.10 | -1.44 to +1.51 | 0.9130 |
+
+**"Truth ranked 2nd" errors of B0: how many are fixed?** (fixed / broken = entries the new method gets right where B0 was wrong / the reverse, over all re-entries)
+
+| Feature set | Method | B0 errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | R1 | 4,302 | 1,758 (40.9%) | 2,207 | 928 | +1,279 |
+| AI only | R2 | 4,302 | 1,780 (41.4%) | 2,215 | 932 | +1,283 |
+| AI only | B1 | 4,302 | 952 (22.1%) | 1,225 | 588 | +637 |
+| Hybrid | R1 | 3,666 | 1,196 (32.6%) | 1,517 | 900 | +617 |
+| Hybrid | R2 | 3,666 | 1,249 (34.1%) | 1,559 | 979 | +580 |
+| Hybrid | B1 | 3,666 | 613 (16.7%) | 813 | 467 | +346 |
+
+<details><summary>Settings chosen by nested tuning in each outer fold</summary>
+
+| Outer test fold | Feature set | Method | Depth | Trees | Pairs | T |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3812, 3835, 3852 | AI only | B1 | 8 | 800 | - | - |
+| 3812, 3835, 3852 | AI only | R1 | 8 | 800 | 4 | 0.5 |
+| 3812, 3835, 3852 | AI only | R2 | 8 | 800 | 1 | 0.5 |
+| 3812, 3835, 3852 | Hybrid | B1 | 8 | 800 | - | - |
+| 3812, 3835, 3852 | Hybrid | R1 | 8 | 800 | 4 | 0.5 |
+| 3812, 3835, 3852 | Hybrid | R2 | 6 | 800 | 1 | 0.5 |
+| 3813, 3836, 3853 | AI only | B1 | 8 | 800 | - | - |
+| 3813, 3836, 3853 | AI only | R1 | 8 | 800 | 4 | 0.5 |
+| 3813, 3836, 3853 | AI only | R2 | 8 | 800 | 4 | 0.5 |
+| 3813, 3836, 3853 | Hybrid | B1 | 8 | 800 | - | - |
+| 3813, 3836, 3853 | Hybrid | R1 | 8 | 800 | 4 | 0.5 |
+| 3813, 3836, 3853 | Hybrid | R2 | 8 | 800 | 1 | 0.5 |
+| 3814, 3839 | AI only | B1 | 8 | 800 | - | - |
+| 3814, 3839 | AI only | R1 | 8 | 800 | 4 | 0.5 |
+| 3814, 3839 | AI only | R2 | 8 | 800 | 4 | 0.5 |
+| 3814, 3839 | Hybrid | B1 | 8 | 800 | - | - |
+| 3814, 3839 | Hybrid | R1 | 8 | 800 | 4 | 0.5 |
+| 3814, 3839 | Hybrid | R2 | 8 | 800 | 4 | 0.5 |
+| 3815, 3848 | AI only | B1 | 8 | 800 | - | - |
+| 3815, 3848 | AI only | R1 | 8 | 800 | 1 | 0.5 |
+| 3815, 3848 | AI only | R2 | 8 | 800 | 1 | 0.5 |
+| 3815, 3848 | Hybrid | B1 | 8 | 800 | - | - |
+| 3815, 3848 | Hybrid | R1 | 8 | 800 | 1 | 0.5 |
+| 3815, 3848 | Hybrid | R2 | 8 | 800 | 1 | 0.5 |
+| 3833, 3849 | AI only | B1 | 8 | 800 | - | - |
+| 3833, 3849 | AI only | R1 | 8 | 800 | 1 | 0.5 |
+| 3833, 3849 | AI only | R2 | 8 | 800 | 4 | 0.5 |
+| 3833, 3849 | Hybrid | B1 | 8 | 800 | - | - |
+| 3833, 3849 | Hybrid | R1 | 8 | 800 | 4 | 0.5 |
+| 3833, 3849 | Hybrid | R2 | 8 | 800 | 4 | 0.5 |
+
+</details>
+
+**Grid edge:** depth = 8 was chosen in 29 of 30 tunings, trees = 800 was chosen in 30 of 30 tunings, T = 0.5 was chosen in 20 of 20 tunings. These are the largest model and the sharpest softmax in the grid, so a larger grid might help a little more (not tested here).
+
+**Decision** (rule fixed before the results: a ranker replaces B0 only with a clear overall gain, no clear loss in any time bucket or group, and a gain in all 3 seeds)
+
+* **AI only: keep R2** (rank:ndcg, tuned). rank:ndcg, tuned clearly beats B0 (+2.25 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+* **Hybrid: keep R1** (rank:pairwise, tuned). rank:pairwise, tuned clearly beats B0 (+1.08 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+

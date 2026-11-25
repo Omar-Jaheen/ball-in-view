@@ -16,7 +16,7 @@ import pandas as pd
 
 from app.reid import splits
 from app.reid.errors import ERROR_TYPES, FINE_BUCKETS, GROUP_LABELS, METHODS, NEAR_TIE, PHASE2_DIR
-from app.reid.report import COLORS, INK, INK_2, REPORT_DIR, SURFACE, _figure, _style, _title, fmt, md_table
+from app.reid.report import COLORS, INK, INK_2, REPORT_DIR, SURFACE, _figure, _style, _title, fmt, fmt_p, md_table
 
 FIGURES = REPORT_DIR / "figures" / "phase2"
 PLAN_TITLES = {
@@ -258,6 +258,137 @@ def recheck_section(small: dict, large: dict) -> list[str]:
     return L
 
 
+def stage9a_section() -> list[str]:
+    """Stage 9a: ranking objective vs the binary model (reads reports/phase2/stage9a.pkl)."""
+    from app.reid import ranking
+
+    L = ["## Stage 9a: training XGBoost to rank the candidates", ""]
+    path = ranking.stage9a_path()
+    if not path.is_file():
+        return L + ["*Not computed yet: `python -m app.reid ranking`.*", ""]
+    with open(path, "rb") as handle:
+        r = pickle.load(handle)
+    add = L.append
+    V, N = ranking.VARIANTS, ranking.FEATURE_SET_NAMES
+    n_cmp = len(r["comparisons"])
+    add("Stage 8 showed that when the AI models are wrong, the true player is usually their **2nd** choice. "
+        "Stage 5's model judges each (entry, candidate) pair on its own (\"is this the right player?\"). A *ranker* "
+        "sees all candidates of one entry together and learns to put the true player first. Inputs and rows are "
+        "exactly those of Stage 5 (no new inputs, so no new leak test); the Hungarian step is kept.")
+    add("")
+    add("* **B0** binary, Stage 5 settings (current best) · **B1** binary, tuned · **R1** `rank:pairwise`, tuned · "
+        "**R2** `rank:ndcg`, tuned. B1 separates the effect of *tuning* from the effect of the *objective*.")
+    add(f"* Ranker scores become costs with a softmax within each entry (temperature T): cost = -log(share).")
+    add(f"* **Nested tuning** on the 5 folds: tree depth {list(ranking.DEPTHS)}, trees {list(ranking.TREES)}, "
+        f"pairs per sample {list(ranking.PAIRS)} and T {list(ranking.TEMPERATURES)} (rankers) chosen by top-1 on the "
+        "4 inner folds only (Kalman settings re-tuned on each inner training set), then refit and scored once on "
+        "the outer fold.")
+    add(f"* **Statistics:** paired block bootstrap (5-minute blocks) and exact McNemar; Holm over all {n_cmp} "
+        "comparisons (both feature sets; B1 vs B0 is included because the decision rule needs it). "
+        f"**Clear** = 95% CI above 0 and Holm p < {ranking.CLEAR_P}. Each method is also refit with "
+        f"{len(ranking.SEEDS)} seeds.")
+    add("")
+
+    acc = r["accuracy"]
+    cmp_ = {(c["feature_set"], c["new"], c["base"]): c for c in r["comparisons"]}
+    rows = []
+    for fs in N:
+        for v in V:
+            a = acc.loc[(fs, v)]
+            c = cmp_.get((fs, v, "B0"))
+            vs = "-" if c is None else (f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}), "
+                                         f"Holm p {fmt_p(c['p_holm'])}{' - clear' if c['clear_gain'] else ''}")
+            fb = "-" if c is None else f"{c['fixed']:,} / {c['broken']:,}"
+            rows.append([N[fs], f"{v}: {V[v]}", f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), vs, fb])
+    add("**Top-1 on re-entries (12 development matches, 5 folds)**")
+    add("")
+    add(md_table(["Feature set", "Method", "Re-entries", "Top-1 %", "Top-3 %",
+                  "vs B0: points (95% CI), Holm p", "fixed / broken vs B0"], rows))
+    add("")
+
+    rows = []
+    for c in r["comparisons"]:
+        rows.append([N[c["feature_set"]], f"{c['new']} vs {c['base']}", f"{c['diff']:+.2f}",
+                     f"{c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}", fmt_p(c["p"]), fmt_p(c["p_holm"]),
+                     "yes" if c["clear_gain"] else "no", ", ".join(c["clear_losses"]) or "none",
+                     " / ".join(f"{d:+.2f}" for d in c["seeds"].values())])
+    add("**All comparisons**")
+    add("")
+    add(md_table(["Feature set", "Comparison", "Points", "95% CI", "McNemar p", "Holm p", "Clear gain",
+                  "Clear loss in", "Points per seed"], rows))
+    add("")
+
+    for title, table, counts, labels in (
+            ("time out of view", r["by_bucket"], r["bucket_n"], [b[2] for b in FINE_BUCKETS]),
+            ("group size", r["by_group"], r["group_n"], list(GROUP_LABELS))):
+        rows = []
+        for fs in N:
+            for label in labels:
+                rows.append([N[fs], label, f"{int(counts.loc[(fs, label)]):,}"]
+                            + [pct(table.loc[(fs, label), v]) for v in V])
+        add(f"**Top-1 % by {title}**")
+        add("")
+        add(md_table(["Feature set", title.capitalize(), "n"] + list(V), rows))
+        add("")
+
+    rows = []
+    for c in r["comparisons"]:
+        if c["base"] != "B0":
+            continue
+        for sub in c["subgroups"]:
+            if sub["subgroup"] in ("10-30 s", "30-60 s", "3+ together", "2 together"):
+                rows.append([N[c["feature_set"]], f"{c['new']} vs B0", sub["subgroup"], f"{sub['n']:,}",
+                             f"{sub['diff']:+.2f}", f"{sub['ci'][0]:+.2f} to {sub['ci'][1]:+.2f}", fmt_p(sub["p"])])
+    add("**Hard subgroups vs B0** (not Holm-corrected; reported, not used to claim a gain)")
+    add("")
+    add(md_table(["Feature set", "Comparison", "Subgroup", "n", "Points", "95% CI", "McNemar p"], rows))
+    add("")
+
+    rows = []
+    for c in r["comparisons"]:
+        if c["base"] != "B0":
+            continue
+        rows.append([N[c["feature_set"]], c["new"], f"{c['rank2_errors']:,}",
+                     f"{c['rank2_fixed']:,} ({100 * c['rank2_fixed'] / max(c['rank2_errors'], 1):.1f}%)",
+                     f"{c['fixed']:,}", f"{c['broken']:,}", f"{c['fixed'] - c['broken']:+,}"])
+    add("**\"Truth ranked 2nd\" errors of B0: how many are fixed?** (fixed / broken = entries the new method gets "
+        "right where B0 was wrong / the reverse, over all re-entries)")
+    add("")
+    add(md_table(["Feature set", "Method", "B0 errors with truth 2nd", "of those fixed", "fixed (all)", "broken (all)",
+                  "net"], rows))
+    add("")
+
+    rows = []
+    for f in r["folds"]:
+        for fs in N:
+            for v in list(V)[1:]:
+                s = f["chosen"][(fs, v)]
+                rows.append([", ".join(map(str, f["test"])), N[fs], v, s["depth"], s["trees"],
+                             "-" if s["pairs"] is None else s["pairs"], "-" if s["temperature"] is None else s["temperature"]])
+    add("<details><summary>Settings chosen by nested tuning in each outer fold</summary>")
+    add("")
+    add(md_table(["Outer test fold", "Feature set", "Method", "Depth", "Trees", "Pairs", "T"], rows))
+    add("")
+    add("</details>")
+    add("")
+    picks = [f["chosen"][(fs, v)] for f in r["folds"] for fs in N for v in list(V)[1:]]
+    edge = {"depth": (max(ranking.DEPTHS), sum(p["depth"] == max(ranking.DEPTHS) for p in picks), len(picks)),
+            "trees": (max(ranking.TREES), sum(p["trees"] == max(ranking.TREES) for p in picks), len(picks))}
+    temps = [p["temperature"] for p in picks if p["temperature"] is not None]
+    edge["T"] = (min(ranking.TEMPERATURES), sum(t == min(ranking.TEMPERATURES) for t in temps), len(temps))
+    add("**Grid edge:** " + ", ".join(f"{k} = {v[0]:g} was chosen in {v[1]} of {v[2]} tunings" for k, v in edge.items())
+        + ". These are the largest model and the sharpest softmax in the grid, so a larger grid might help a "
+        "little more (not tested here).")
+    add("")
+    add("**Decision** (rule fixed before the results: a ranker replaces B0 only with a clear overall gain, no clear "
+        "loss in any time bucket or group, and a gain in all 3 seeds)")
+    add("")
+    for fs, d in r["decision"].items():
+        add(f"* **{N[fs]}: keep {d['keep']}** ({V[d['keep']]}). {d['why']}.")
+    add("")
+    return L
+
+
 def write_report(path: Path | None = None) -> Path:
     path = path or REPORT_DIR / "phase2.md"
     FIGURES.mkdir(parents=True, exist_ok=True)
@@ -280,6 +411,7 @@ def write_report(path: Path | None = None) -> Path:
     small, large = load("lomo3"), load("cv12")
     if small is not None and large is not None:
         L += recheck_section(small, large)
+    L += stage9a_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
