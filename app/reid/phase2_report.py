@@ -845,6 +845,11 @@ def stage9b_block_section(block: str) -> list[str]:
     add("")
     if block == "zone":
         _fallback_table(r, add, N)
+        add("**Note:** zone role: small, consistent but not significant gain for Hybrid, clear only at 30 s+ (subgroup "
+            "tests not Holm-corrected; the overall gain fails the rule fixed in advance, so not kept). Mostly covered by "
+            "the 9b-3 team shape (Pearson r 0.86 between `d_zshape` and `d_shape`), and slightly negative where the "
+            "zone role fell back to the plain slot.")
+        add("")
     if block == "shape":
         _contrib_split(r, add, N)
         add("**Caution (true history):** the visible teammates behind the team shift are identified by their true real "

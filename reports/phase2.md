@@ -1069,6 +1069,8 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 | Hybrid | true player: zone role | 53,551 | 92.6 | 92.8 | +0.15 | -0.01 to +0.32 | 0.0318 |
 | Hybrid | true player: fallback | 3,500 | 91.7 | 91.3 | -0.43 | -0.98 to +0.06 | 0.0912 |
 
+**Note:** zone role: small, consistent but not significant gain for Hybrid, clear only at 30 s+ (subgroup tests not Holm-corrected; the overall gain fails the rule fixed in advance, so not kept). Mostly covered by the 9b-3 team shape (Pearson r 0.86 between `d_zshape` and `d_shape`), and slightly negative where the zone role fell back to the plain slot.
+
 **Decision** (same rule as 9a, fixed before the results)
 
 * **AI only: keep current model.** gain +0.08 points not clear (95% CI -0.05 to +0.21, Holm p 0.243); clear loss in 2 together.
