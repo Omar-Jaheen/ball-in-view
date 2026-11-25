@@ -79,7 +79,14 @@ option and wrote it down here.
 16. **Tour playback:** the tour switches to the "Truth" view so you can watch the player run out
     and back in. You can switch back with the View buttons.
 17. **Speeds:** 0.5×, 1×, 2×, 4× and 8× (0.5× added on request).
-18. **Bookmarks** are stored in the browser's local storage, only on this laptop. If storage is
+18. **Look and wording (changed on request):**
+    - The page has a dark top band with the five headline numbers.
+    - Sections are numbered and sit on alternating backgrounds.
+    - Every plot is a full-width framed figure with a title and a "What this means" line. Click a
+      plot to see it full screen (Esc closes).
+    - All the text was rewritten in plain words: no "top-1", "p-value" or symbols outside the
+      formula box, and every term is explained where it first appears.
+19. **Bookmarks** are stored in the browser's local storage, only on this laptop. If storage is
     blocked, the page still works but bookmarks are not kept.
 
 ## How each highlight was picked (deterministic rules)
