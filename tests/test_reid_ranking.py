@@ -97,3 +97,35 @@ class RankingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RankingExtTests(unittest.TestCase):
+    def test_stop_point_and_refit_cap(self) -> None:
+        from app.reid import ranking_ext as ext
+
+        self.assertEqual(ext.stop_point(built=3200, best_iteration=3000, trees_max=3200), 3200)   # never stopped
+        self.assertEqual(ext.stop_point(built=1000, best_iteration=599, trees_max=3200), 600)     # stopped at 600
+        self.assertEqual(ext.refit_trees(1600, [600, 900, 3200, 3200]), (1600, False))            # median 2050
+        self.assertEqual(ext.refit_trees(3200, [600, 900, 1200, 3200]), (1050, True))
+        self.assertEqual(ext.refit_trees(800, [600, 700, 900]), (700, True))
+
+    def test_fixed_values_and_grid(self) -> None:
+        from app.reid import ranking_ext as ext
+
+        self.assertEqual(ext.LEARNING_RATE, 0.05)
+        self.assertEqual(ext.PAIRS, 4)
+        self.assertEqual(ext.WINNERS, {"ai_only": "R2", "hybrid": "R1"})
+        self.assertEqual(max(ext.TREES), 3200)
+
+    def test_early_stopping_keeps_the_same_trees_up_to_the_stop(self) -> None:
+        from app.reid import ranking_ext as ext
+
+        X, y, entry, cand, truth = synthetic(n_entries=80)
+        qid = ranking.query_ids(np.zeros(len(entry)), entry)
+        Xv, yv, ev, _, _ = synthetic(n_entries=40, seed=3)
+        qv = ranking.query_ids(np.zeros(len(ev)), ev)
+        stopped = ext.fit_ext(X, y, qid, "ndcg", 3, 1, 300, eval_set=(Xv, yv, qv))
+        full = ext.fit_ext(X, y, qid, "ndcg", 3, 1, 300)
+        n = ext.stop_point(stopped.get_booster().num_boosted_rounds(), stopped.best_iteration, 300)
+        np.testing.assert_allclose(ranking.predict_scores(stopped, X, n), ranking.predict_scores(full, X, n),
+                                   rtol=1e-6, atol=1e-6)

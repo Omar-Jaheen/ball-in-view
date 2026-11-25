@@ -346,3 +346,81 @@ Stage 8 showed that when the AI models are wrong, the true player is usually the
 * **AI only: keep R2** (rank:ndcg, tuned). rank:ndcg, tuned clearly beats B0 (+2.25 points), no clear loss in any time bucket or group, gain in all 3 seeds.
 * **Hybrid: keep R1** (rank:pairwise, tuned). rank:pairwise, tuned clearly beats B0 (+1.08 points), no clear loss in any time bucket or group, gain in all 3 seeds.
 
+## Stage 9a-ext: a larger grid for the two winners
+
+Stage 9a picked the largest model and the sharpest softmax in almost every fold, so the two winners (AI only: rank:ndcg; Hybrid: rank:pairwise) are re-tuned on a larger grid with the same nested folds.
+
+* **Grid:** depth [8, 10, 12], min_child_weight [1, 5], trees [800, 1600, 3200], T [0.125, 0.25, 0.5].
+* **Fixed values:** learning rate **0.05** (a higher rate mostly reaches the same models with fewer trees, and the tree range now goes to 3,200); pairs per sample **4** (the value 9a picked most often for both models). Both are choices, not tuned.
+* **Early stopping** on the inner validation fold (full NDCG, 400 rounds patience) only ends fits early; settings are still chosen by pooled top-1 after the Hungarian step. The final refit uses the chosen tree checkpoint, capped at the median inner stopping point; it never sees the outer test fold.
+* Kalman settings: those of Stage 9a for the same folds. Statistics as in 9a, Holm over the 2 comparisons.
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs 9a winner: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 9a winner (rank:ndcg) | 57,051 | 89.8 | 98.1 | - | - |
+| AI only | 9a-ext (larger grid) | 57,051 | 89.9 | 98.1 | **+0.02** (-0.11 to +0.16), Holm p 0.9857 | 626 / 613 |
+| Hybrid | 9a winner (rank:pairwise) | 57,051 | 90.5 | 98.3 | - | - |
+| Hybrid | 9a-ext (larger grid) | 57,051 | 90.5 | 98.3 | **+0.04** (-0.07 to +0.16), Holm p 0.9857 | 526 / 503 |
+
+Points per seed (9a-ext minus 9a winner): AI only +0.02 / -0.02 / +0.10; Hybrid +0.04 / +0.23 / +0.19.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | 9a winner | 9a-ext | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| AI only | 1-5 s | 22,116 | 98.0 | 98.1 | +0.04 | -0.06 to +0.14 | 0.4519 |
+| AI only | 5-10 s | 10,816 | 89.1 | 89.2 | +0.17 | -0.14 to +0.48 | 0.3009 |
+| AI only | 10-30 s | 12,053 | 78.4 | 78.3 | -0.10 | -0.51 to +0.32 | 0.6427 |
+| AI only | 30-60 s | 3,530 | 65.3 | 65.2 | -0.14 | -0.97 to +0.69 | 0.7976 |
+| AI only | 60 s+ | 1,231 | 71.1 | 71.3 | +0.24 | -1.06 to +1.38 | 0.7798 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| Hybrid | 1-5 s | 22,116 | 98.3 | 98.4 | +0.07 | +0.00 to +0.14 | 0.0479 |
+| Hybrid | 5-10 s | 10,816 | 90.3 | 90.5 | +0.25 | -0.01 to +0.51 | 0.0664 |
+| Hybrid | 10-30 s | 12,053 | 79.8 | 79.6 | -0.17 | -0.54 to +0.22 | 0.3818 |
+| Hybrid | 30-60 s | 3,530 | 65.4 | 65.2 | -0.17 | -1.12 to +0.82 | 0.7439 |
+| Hybrid | 60 s+ | 1,231 | 72.9 | 73.4 | +0.49 | -0.89 to +2.06 | 0.5323 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | 9a winner | 9a-ext | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 91.3 | 91.4 | +0.10 | -0.02 to +0.21 | 0.0946 |
+| AI only | 2 together | 4,043 | 87.1 | 87.3 | +0.15 | -0.52 to +0.82 | 0.6981 |
+| AI only | 3+ together | 3,138 | 70.5 | 69.1 | -1.34 | -2.48 to -0.20 | 0.0091 |
+| Hybrid | alone | 49,870 | 92.0 | 92.0 | +0.03 | -0.06 to +0.14 | 0.5374 |
+| Hybrid | 2 together | 4,043 | 88.0 | 88.2 | +0.20 | -0.31 to +0.70 | 0.5047 |
+| Hybrid | 3+ together | 3,138 | 70.5 | 70.5 | -0.06 | -1.29 to +1.14 | 0.9492 |
+
+**"Truth ranked 2nd" errors of the 9a winner: how many are fixed?**
+
+| Feature set | Winner errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 3,482 | 497 (14.3%) | 626 | 613 | +13 |
+| Hybrid | 3,243 | 408 (12.6%) | 526 | 503 | +23 |
+
+**Settings chosen in each outer fold** (inner stopping points per inner fold; refit = trees used in the final refit)
+
+| Outer test fold | Feature set | Depth | Min child weight | Checkpoint | T | Inner stopping points | Refit trees | Capped |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3812, 3835, 3852 | AI only | 10 | 1 | 1,600 | 0.125 | 1,385 / 1,303 / 1,950 / 985 | 1,344 | yes |
+| 3812, 3835, 3852 | Hybrid | 8 | 1 | 3,200 | 0.125 | 1,006 / 1,118 / 1,761 / 2,005 | 1,439 | yes |
+| 3813, 3836, 3853 | AI only | 8 | 1 | 3,200 | 0.125 | 1,897 / 2,691 / 3,200 / 1,576 | 2,294 | yes |
+| 3813, 3836, 3853 | Hybrid | 8 | 1 | 3,200 | 0.125 | 1,854 / 582 / 1,567 / 3,200 | 1,710 | yes |
+| 3814, 3839 | AI only | 8 | 1 | 3,200 | 0.125 | 2,016 / 1,746 / 1,150 / 2,748 | 1,881 | yes |
+| 3814, 3839 | Hybrid | 10 | 5 | 3,200 | 0.125 | 1,310 / 886 / 2,471 / 1,056 | 1,183 | yes |
+| 3815, 3848 | AI only | 8 | 1 | 3,200 | 0.125 | 1,457 / 2,175 / 1,248 / 1,443 | 1,450 | yes |
+| 3815, 3848 | Hybrid | 8 | 5 | 3,200 | 0.125 | 1,381 / 1,875 / 986 / 3,200 | 1,628 | yes |
+| 3833, 3849 | AI only | 8 | 5 | 3,200 | 0.125 | 1,280 / 1,834 / 1,424 / 1,293 | 1,358 | yes |
+| 3833, 3849 | Hybrid | 8 | 5 | 3,200 | 0.125 | 922 / 2,055 / 938 / 2,316 | 1,496 | yes |
+
+**Tree cap:** the final refit's cap (median inner stopping point) was lower than the chosen checkpoint in **10 of 10** refits.
+
+**Grid edge again:** depth: 8 x8, 10 x2; min_child_weight: 1 x6, 5 x4; trees (checkpoint): 1600 x1, 3200 x9; T: 0.125 x10 (of 10 tunings).
+
+At the ends of this grid: depth: 8 at the low end (8), 0 at the high end (12); trees (checkpoint): 0 at the low end (800), 9 at the high end (3200); T: 10 at the low end (0.125), 0 at the high end (0.5). Depth 8 is the low end here but the 9a pick, so depth is bracketed (9a: 8 beat 6; here: 8 beat 10 and 12). The tree checkpoint and T are still at an end, but the refit never used the checkpoint (it was always cut back to the inner stopping point, about 1,200-2,300 trees), so more trees cannot help; only a lower T stays open.
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep 9a winner (rank:ndcg).** gain +0.02 points not clear (95% CI -0.11 to +0.16, Holm p 0.986); clear loss in 3+ together; not better in all 3 seeds.
+* **Hybrid: keep 9a winner (rank:pairwise).** gain +0.04 points not clear (95% CI -0.07 to +0.16, Holm p 0.986).

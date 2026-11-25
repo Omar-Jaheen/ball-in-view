@@ -11,6 +11,7 @@
     python -m app.reid errors     --plan lomo3|cv12   (Phase 2, Stage 8 error analysis, see errors.py)
     python -m app.reid phase2-report                  (reports/phase2.md)
     python -m app.reid ranking    --outer 0-4 | --combine   (Phase 2, Stage 9a, see ranking.py)
+    python -m app.reid ranking-ext --outer 0-4 | --combine  (Phase 2, Stage 9a-ext, see ranking_ext.py)
 """
 
 from __future__ import annotations
@@ -120,6 +121,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.errors import main as errors_main
 
         return errors_main(argv[1:])
+    if argv and argv[0] == "ranking-ext":             # Phase 2, Stage 9a-ext
+        from app.reid.ranking_ext import main as ranking_ext_main
+
+        return ranking_ext_main(argv[1:])
     if argv and argv[0] == "ranking":                 # Phase 2, Stage 9a
         from app.reid.ranking import main as ranking_main
 

@@ -389,6 +389,118 @@ def stage9a_section() -> list[str]:
     return L
 
 
+def stage9a_ext_section() -> list[str]:
+    """Stage 9a-ext: larger grid for the two 9a winners (reads reports/phase2/stage9a_ext.pkl)."""
+    from app.reid import ranking, ranking_ext as ext
+
+    L = ["## Stage 9a-ext: a larger grid for the two winners", ""]
+    if not ext.ext_path().is_file():
+        return L + ["*Not computed yet: `python -m app.reid ranking-ext`.*", ""]
+    with open(ext.ext_path(), "rb") as handle:
+        r = pickle.load(handle)
+    add = L.append
+    N = ranking.FEATURE_SET_NAMES
+    name = {"R1": "9a winner (rank:pairwise)", "R2": "9a winner (rank:ndcg)", ext.EXT: "9a-ext (larger grid)"}
+    add("Stage 9a picked the largest model and the sharpest softmax in almost every fold, so the two winners "
+        "(AI only: rank:ndcg; Hybrid: rank:pairwise) are re-tuned on a larger grid with the same nested folds.")
+    add("")
+    add(f"* **Grid:** depth {list(ext.DEPTHS)}, min_child_weight {list(ext.MIN_CHILD_WEIGHTS)}, trees "
+        f"{list(ext.TREES)}, T {list(ext.TEMPERATURES)}.")
+    add(f"* **Fixed values:** learning rate **{ext.LEARNING_RATE:g}** (a higher rate mostly reaches the same models "
+        f"with fewer trees, and the tree range now goes to {max(ext.TREES):,}); pairs per sample **{ext.PAIRS}** "
+        "(the value 9a picked most often for both models). Both are choices, not tuned.")
+    add(f"* **Early stopping** on the inner validation fold (full NDCG, {ext.PATIENCE} rounds patience) only ends "
+        "fits early; settings are still chosen by pooled top-1 after the Hungarian step. The final refit uses the "
+        "chosen tree checkpoint, capped at the median inner stopping point; it never sees the outer test fold.")
+    add("* Kalman settings: those of Stage 9a for the same folds. Statistics as in 9a, Holm over the 2 comparisons.")
+    add("")
+    acc = r["accuracy"]
+    rows = []
+    for c in r["comparisons"]:
+        fs = c["feature_set"]
+        for v in (c["base"], ext.EXT):
+            a = acc.loc[(fs, v)]
+            vs = "-" if v == c["base"] else (f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}), Holm p "
+                                             f"{fmt_p(c['p_holm'])}{' - clear' if c['clear_gain'] else ''}")
+            fb = "-" if v == c["base"] else f"{c['fixed']:,} / {c['broken']:,}"
+            rows.append([N[fs], name[v], f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), vs, fb])
+    add(md_table(["Feature set", "Method", "Re-entries", "Top-1 %", "Top-3 %", "vs 9a winner: points (95% CI), Holm p",
+                  "fixed / broken"], rows))
+    add("")
+    add("Points per seed (9a-ext minus 9a winner): " + "; ".join(
+        f"{N[c['feature_set']]} " + " / ".join(f"{d:+.2f}" for d in c["seeds"].values()) for c in r["comparisons"]) + ".")
+    add("")
+    for title, table, counts, labels in (
+            ("time out of view", r["by_bucket"], r["bucket_n"], [b[2] for b in FINE_BUCKETS]),
+            ("group size", r["by_group"], r["group_n"], list(GROUP_LABELS))):
+        rows = []
+        for c in r["comparisons"]:
+            fs = c["feature_set"]
+            subs = {x["subgroup"]: x for x in c["subgroups"]}
+            for label in labels:
+                x = subs[label]
+                rows.append([N[fs], label, f"{int(counts.loc[(fs, label)]):,}", pct(table.loc[(fs, label), c["base"]]),
+                             pct(table.loc[(fs, label), ext.EXT]), f"{x['diff']:+.2f}",
+                             f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
+        add(f"**Top-1 % by {title}** (subgroup tests not Holm-corrected)")
+        add("")
+        add(md_table(["Feature set", title.capitalize(), "n", "9a winner", "9a-ext", "Points", "95% CI", "McNemar p"],
+                     rows))
+        add("")
+    rows = [[N[c["feature_set"]], f"{c['rank2_errors']:,}",
+             f"{c['rank2_fixed']:,} ({100 * c['rank2_fixed'] / max(c['rank2_errors'], 1):.1f}%)",
+             f"{c['fixed']:,}", f"{c['broken']:,}", f"{c['fixed'] - c['broken']:+,}"] for c in r["comparisons"]]
+    add("**\"Truth ranked 2nd\" errors of the 9a winner: how many are fixed?**")
+    add("")
+    add(md_table(["Feature set", "Winner errors with truth 2nd", "of those fixed", "fixed (all)", "broken (all)", "net"],
+                 rows))
+    add("")
+    rows, picks = [], []
+    for f in r["folds"]:
+        for fs, s in f["chosen"].items():
+            picks.append(s)
+            rows.append([", ".join(map(str, f["test"])), N[fs], s["depth"], s["min_child_weight"], f"{s['trees']:,}",
+                         s["temperature"], " / ".join(f"{x:,}" for x in s["stops"]), f"{s['refit_trees']:,}",
+                         "yes" if s["capped"] else "no"])
+    add("**Settings chosen in each outer fold** (inner stopping points per inner fold; refit = trees used in the final "
+        "refit)")
+    add("")
+    add(md_table(["Outer test fold", "Feature set", "Depth", "Min child weight", "Checkpoint", "T",
+                  "Inner stopping points", "Refit trees", "Capped"], rows))
+    add("")
+    capped = sum(p["capped"] for p in picks)
+    add(f"**Tree cap:** the final refit's cap (median inner stopping point) was lower than the chosen checkpoint in "
+        f"**{capped} of {len(picks)}** refits.")
+    add("")
+    counts = {
+        "depth": pd.Series([p["depth"] for p in picks]).value_counts().sort_index(),
+        "min_child_weight": pd.Series([p["min_child_weight"] for p in picks]).value_counts().sort_index(),
+        "trees (checkpoint)": pd.Series([p["trees"] for p in picks]).value_counts().sort_index(),
+        "T": pd.Series([p["temperature"] for p in picks]).value_counts().sort_index(),
+    }
+    add("**Grid edge again:** " + "; ".join(f"{k}: " + ", ".join(f"{i:g} x{n}" for i, n in v.items())
+                                            for k, v in counts.items())
+        + f" (of {len(picks)} tunings).")
+    add("")
+    grid = {"depth": ext.DEPTHS, "trees (checkpoint)": ext.TREES, "T": ext.TEMPERATURES}
+    edge = []
+    for k, values in grid.items():
+        v = counts[k]
+        lo, hi = int(v.get(min(values), 0)), int(v.get(max(values), 0))
+        edge.append(f"{k}: {lo} at the low end ({min(values):g}), {hi} at the high end ({max(values):g})")
+    add("At the ends of this grid: " + "; ".join(edge) + ". Depth 8 is the low end here but the 9a pick, so depth "
+        "is bracketed (9a: 8 beat 6; here: 8 beat 10 and 12). The tree checkpoint and T are still at an end, but the "
+        "refit never used the checkpoint (it was always cut back to the inner stopping point, about 1,200-2,300 "
+        "trees), so more trees cannot help; only a lower T stays open.")
+    add("")
+    add("**Decision** (same rule as 9a, fixed before the results)")
+    add("")
+    for fs, d in r["decision"].items():
+        add(f"* **{N[fs]}: keep {name[d['keep']]}.** {d['why']}.")
+    add("")
+    return L
+
+
 def write_report(path: Path | None = None) -> Path:
     path = path or REPORT_DIR / "phase2.md"
     FIGURES.mkdir(parents=True, exist_ok=True)
@@ -412,6 +524,7 @@ def write_report(path: Path | None = None) -> Path:
     if small is not None and large is not None:
         L += recheck_section(small, large)
     L += stage9a_section()
+    L += stage9a_ext_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

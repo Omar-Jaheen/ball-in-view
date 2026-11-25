@@ -213,17 +213,24 @@ def final_predictions(variant: str, fs: str, setting: dict, train: list[Arrays],
     objective = OBJECTIVE[variant]
     X, y, qid = stacked(train, fs)
     model = fit_model(X, y, qid, objective, setting["depth"], setting["trees"], setting["pairs"], seed)
+    return score_entries(model, objective is not None, setting["trees"], setting["temperature"], test, fs, caches,
+                         {"feature_set": fs, "variant": variant, "seed": seed})
+
+
+def score_entries(model, ranker: bool, trees: int, temperature, test: list[Arrays], fs: str, caches: dict,
+                  labels: dict) -> pd.DataFrame:
+    """Answers of a fitted model on the test matches (Hungarian kept); one row per predicted entry."""
     rows = []
     for a in test:
-        scores = predict_scores(model, a.X[fs], setting["trees"])
-        cost = pair_costs(scores, a.entry_index, objective is not None, setting["temperature"])
+        scores = predict_scores(model, a.X[fs], trees)
+        cost = pair_costs(scores, a.entry_index, ranker, temperature)
         pairs = pd.DataFrame({"entry_index": a.entry_index, "group_id": a.group_id, "candidate": a.candidate})
         pred = assign(pairs, cost, a.match_id, hungarian=True).set_index("entry_index")
         entries = caches[a.match_id].entries.loc[pred.index]
         truth = entries.true_real_id.astype(int).to_numpy()
         rank = np.array([r.index(t) + 1 if t in r else 0 for r, t in zip(pred.ranking, truth)])
         rows.append(pd.DataFrame({
-            "feature_set": fs, "variant": variant, "seed": seed, "match_id": a.match_id,
+            **labels, "match_id": a.match_id,
             "entry_index": pred.index.to_numpy(), "kind": entries.kind.to_numpy(),
             "time_out_s": entries.time_out_s.to_numpy(dtype=float), "group_size": entries.group_size.to_numpy(dtype=int),
             "minute": entries.play_time_s.to_numpy(dtype=float) / 60.0,
