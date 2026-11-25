@@ -97,5 +97,103 @@ Confidence of the answer (model probability of the chosen pair), median: AI only
 
 ### All 12 development matches, 5 folds
 
-*Not computed yet: `python -m app.reid errors --plan cv12`.*
+Kalman settings tuned on the training matches of each fold (used by the Hybrid): test 3812+3835+3852: q 2, tau 4, r 0.01; test 3813+3836+3853: q 2, tau 4, r 0.01; test 3814+3839: q 2, tau 4, r 0.01; test 3815+3848: q 2, tau 4, r 0.01; test 3833+3849: q 2, tau 4, r 0.01.
+
+| Method | Re-entries | Top-1 / top-3 % | Errors | 3812 | 3813 | 3814 | 3815 | 3833 | 3835 | 3836 | 3839 | 3848 | 3849 | 3852 | 3853 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only (XGBoost) | 57,051 | **87.6** / 97.8 | 7,078 | 88.0 | 87.8 | 87.5 | 89.5 | 85.3 | 85.8 | 87.1 | 91.8 | 85.5 | 88.3 | 87.8 | 87.1 |
+| Hybrid (XGBoost + Kalman) | 57,051 | **89.4** / 98.1 | 6,033 | 89.2 | 89.7 | 89.9 | 91.3 | 87.7 | 87.2 | 89.5 | 93.2 | 87.6 | 89.9 | 89.7 | 88.4 |
+
+![Error types](figures/phase2/9b_error_types.png)
+
+**Error types** (one per error, checked in this order: group swap, Hungarian override, nearest-position trap, long-gap role mix-up, other). *Near tie* = the model's top two probabilities less than 0.1 apart.
+
+| Error type | AI only (XGBoost): errors | near tie % | Hybrid (XGBoost + Kalman): errors | near tie % |
+| :--- | ---: | ---: | ---: | ---: |
+| group swap | 857 (12.1%) | 42.4 | 797 (13.2%) | 38.3 |
+| Hungarian override | 54 (0.8%) | 38.9 | 48 (0.8%) | 39.6 |
+| nearest-position trap | 4,329 (61.2%) | 22.4 | 2,957 (49.0%) | 15.7 |
+| long-gap role mix-up | 550 (7.8%) | 45.5 | 535 (8.9%) | 35.5 |
+| other | 1,288 (18.2%) | 51.7 | 1,696 (28.1%) | 32.5 |
+| **all** | 7,078 | 32.0 | 6,033 | 25.3 |
+
+**Rank of the true answer in the model's own ranking, when the answer was wrong**
+
+| Rank of the truth | AI only (XGBoost) | Hybrid (XGBoost + Kalman) |
+| :--- | ---: | ---: |
+| 1 (group changed it) | 211 (3.0%) | 200 (3.3%) |
+| 2 | 4,302 (60.8%) | 3,666 (60.8%) |
+| 3 | 1,340 (18.9%) | 1,132 (18.8%) |
+| 4+ | 1,225 (17.3%) | 1,035 (17.2%) |
+| not a candidate | 0 (0.0%) | 0 (0.0%) |
+
+Confidence of the answer (model probability of the chosen pair), median: AI only (XGBoost) right 0.96, wrong 0.51; Hybrid (XGBoost + Kalman) right 0.98, wrong 0.59.
+
+**Most confused pairs** (roster positions of the true and the chosen player; from the match metadata, only to describe errors)
+
+* AI only (XGBoost): same line in 39.3% of errors, same side in 37.9%. By group: CB <-> CM 884 (12%), CB <-> FB 862 (12%), CM <-> FB 632 (9%), CB <-> CB 603 (9%), CF <-> CM 537 (8%), CM <-> CM 489 (7%). Exact positions: CF <-> CM 536, CM <-> CM 473, CM <-> LCB 383, CM <-> RCB 371, LCB <-> RCB 340, CM <-> RB 236.
+* Hybrid (XGBoost + Kalman): same line in 40.6% of errors, same side in 37.0%. By group: CB <-> FB 771 (13%), CB <-> CM 709 (12%), CM <-> FB 596 (10%), CB <-> CB 524 (9%), CF <-> CM 427 (7%), CM <-> CM 424 (7%). Exact positions: CF <-> CM 424, CM <-> CM 411, CM <-> LCB 315, LCB <-> RCB 301, CM <-> RCB 299, CM <-> RB 221.
+*Groups:* CB centre-back, FB full-/wing-back, CM central/defensive midfield, AM attacking midfield, WM wide midfield, W winger, CF centre-forward, GK goalkeeper.
+
+![Time x group](figures/phase2/9b_grid.png)
+
+**Where the errors are: share of all errors (%) and top-1 (%) by time out of view, all group sizes**
+
+| Time out | AI only (XGBoost): n | top-1 % | errors (share) | Hybrid (XGBoost + Kalman): n | top-1 % | errors (share) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| <1 s | 7,305 | 100.0 | 2 (0.0%) | 7,305 | 100.0 | 0 (0.0%) |
+| 1-5 s | 22,116 | 96.5 | 777 (11.0%) | 22,116 | 97.9 | 466 (7.7%) |
+| 5-10 s | 10,816 | 84.6 | 1,670 (23.6%) | 10,816 | 88.5 | 1,242 (20.6%) |
+| 10-30 s | 12,053 | 75.1 | 3,000 (42.4%) | 12,053 | 77.9 | 2,665 (44.2%) |
+| 30-60 s | 3,530 | 63.3 | 1,295 (18.3%) | 3,530 | 62.4 | 1,329 (22.0%) |
+| 60 s+ | 1,231 | 72.9 | 334 (4.7%) | 1,231 | 73.1 | 331 (5.5%) |
+| all | 57,051 | 87.6 | 7,078 (100.0%) | 57,051 | 89.4 | 6,033 (100.0%) |
+
+| Group | AI only (XGBoost): n | top-1 % | errors (share) | Hybrid (XGBoost + Kalman): n | top-1 % | errors (share) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| alone | 49,870 | 89.0 | 5,476 (77.4%) | 49,870 | 90.7 | 4,619 (76.6%) |
+| 2 together | 4,043 | 84.8 | 615 (8.7%) | 4,043 | 87.3 | 512 (8.5%) |
+| 3+ together | 3,138 | 68.5 | 987 (13.9%) | 3,138 | 71.3 | 902 (15.0%) |
+
+**Signals that pointed to the truth but were outvoted** (share of errors where the true player looked better than the chosen one on that input)
+
+| Method | Inputs that favoured the truth most often |
+| :--- | :--- |
+| AI only (XGBoost) | time_out_s 54%, cos_last_velocity_to_entry 52%, d_role 32%, rank_d_role 32%, gap_d_role 32%, d_last 19% |
+| Hybrid (XGBoost + Kalman) | cos_last_velocity_to_entry 45%, time_out_s 41%, d_role 38%, rank_d_role 38%, gap_d_role 38%, mahalanobis 29% |
+
+**What pushed the wrong player above the truth** (XGBoost's per-input contributions, chosen minus truth, in log-odds; larger = pushed the wrong one up more)
+
+| Method | Top inputs |
+| :--- | :--- |
+| AI only (XGBoost) | gap_d_last +1.07 (biggest push in 56%), rank_d_last +0.58 (biggest push in 16%), gap_d_role +0.17 (biggest push in 14%), rank_d_role +0.11 (biggest push in 1%), d_last +0.04 (biggest push in 0%) |
+| Hybrid (XGBoost + Kalman) | gap_kalman_cost +1.31 (biggest push in 69%), rank_kalman_cost +0.56 (biggest push in 8%), gap_d_last +0.09 (biggest push in 2%), gap_d_role +0.07 (biggest push in 14%), rank_d_last +0.05 (biggest push in 1%) |
+
+**Which entries are hard?** (how well one quantity alone tells wrong from right answers: AUC, 0.5 = no signal, 1.0 = perfect; the direction says whether errors come with higher or lower values)
+
+| Method | Quantity: AUC |
+| :--- | :--- |
+| AI only (XGBoost) | model's top-two probability gap: 0.91 (errors when lower), time out of view (s): 0.80 (errors when higher), gap between the two nearest last-seen (m): 0.75 (errors when lower), number of candidates: 0.65 (errors when higher), team-mates entering together: 0.56 (errors when higher) |
+| Hybrid (XGBoost + Kalman) | model's top-two probability gap: 0.92 (errors when lower), time out of view (s): 0.82 (errors when higher), gap between the two nearest last-seen (m): 0.74 (errors when lower), number of candidates: 0.65 (errors when higher), team-mates entering together: 0.56 (errors when higher) |
+
+### Do the findings hold on 12 matches?
+
+| Quantity | AI only (XGBoost): 3 matches | AI only (XGBoost): 12 matches | Hybrid (XGBoost + Kalman): 3 matches | Hybrid (XGBoost + Kalman): 12 matches |
+| :--- | ---: | ---: | ---: | ---: |
+| re-entries | 13,359 | 57,051 | 13,359 | 57,051 |
+| top-1 % | 87.0 | 87.6 | 88.9 | 89.4 |
+| top-3 % | 97.8 | 97.8 | 98.0 | 98.1 |
+| errors with the truth ranked 2nd % | 62.2 | 60.8 | 62.3 | 60.8 |
+| errors with the truth in the top 3 % | 83.3 | 82.7 | 83.3 | 82.8 |
+| group swap % of errors | 11.7 | 12.1 | 12.9 | 13.2 |
+| Hungarian override % of errors | 0.6 | 0.8 | 0.7 | 0.8 |
+| nearest-position trap % of errors | 61.6 | 61.2 | 48.8 | 49.0 |
+| long-gap role mix-up % of errors | 7.2 | 7.8 | 9.2 | 8.9 |
+| other % of errors | 18.8 | 18.2 | 28.3 | 28.1 |
+| top-1 %, 5-10 s out | 84.2 | 84.6 | 87.8 | 88.5 |
+| top-1 %, 10-30 s out | 76.0 | 75.1 | 78.6 | 77.9 |
+| top-1 %, 30-60 s out | 62.2 | 63.3 | 62.5 | 62.4 |
+| top-1 %, 60 s+ out | 68.8 | 72.9 | 69.3 | 73.1 |
+| top-1 %, 2 together | 83.3 | 84.8 | 85.9 | 87.3 |
+| top-1 %, 3+ together | 65.5 | 68.5 | 68.1 | 71.3 |
 

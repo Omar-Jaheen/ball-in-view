@@ -233,6 +233,31 @@ def plan_section(results: dict, figure_prefix: str) -> list[str]:
     return L
 
 
+def recheck_section(small: dict, large: dict) -> list[str]:
+    """Do the 3-match findings hold on all 12 development matches?"""
+    L = ["### Do the findings hold on 12 matches?", ""]
+    header = ["Quantity"] + [f"{n}: {k}" for n in small["methods"] for k in ("3 matches", "12 matches")]
+    def row(label, get):
+        return [label] + sum(([get(small["methods"][n]), get(large["methods"][n])] for n in small["methods"]), [])
+    rows = [
+        row("re-entries", lambda r: f"{r['n']:,}"),
+        row("top-1 %", lambda r: pct(r["top1"])),
+        row("top-3 %", lambda r: pct(r["top3"])),
+        row("errors with the truth ranked 2nd %", lambda r: pct(100 * r["rank_of_truth"]["2"] / r["errors"])),
+        row("errors with the truth in the top 3 %",
+            lambda r: pct(100 * (r["rank_of_truth"][["1 (group changed it)", "2", "3"]].sum()) / r["errors"])),
+    ]
+    rows += [row(f"{t} % of errors", lambda r, t=t: pct(100 * r["error_types"][t] / r["errors"])) for t in ERROR_TYPES]
+    for b in ("5-10 s", "10-30 s", "30-60 s", "60 s+"):
+        rows.append(row(f"top-1 %, {b} out", lambda r, b=b: pct(r["grid"].set_index(["time out", "group"])
+                                                             .loc[(b, "all"), "top-1 %"])))
+    for g in GROUP_LABELS[1:]:
+        rows.append(row(f"top-1 %, {g}", lambda r, g=g: pct(r["grid"].set_index(["time out", "group"])
+                                                           .loc[("all", g), "top-1 %"])))
+    L += [md_table(header, rows), ""]
+    return L
+
+
 def write_report(path: Path | None = None) -> Path:
     path = path or REPORT_DIR / "phase2.md"
     FIGURES.mkdir(parents=True, exist_ok=True)
@@ -252,6 +277,9 @@ def write_report(path: Path | None = None) -> Path:
         chart_error_types(results, FIGURES / f"{prefix}_error_types.png")
         chart_grid(results, FIGURES / f"{prefix}_grid.png")
         L += plan_section(results, prefix)
+    small, large = load("lomo3"), load("cv12")
+    if small is not None and large is not None:
+        L += recheck_section(small, large)
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
