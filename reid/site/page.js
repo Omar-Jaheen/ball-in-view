@@ -47,6 +47,22 @@
   for (const el of document.querySelectorAll("[data-hl]")) {
     const h = SIM.highlights.find((x) => x.cat === Number(el.dataset.hl));
     el.textContent = h && h.narration.length ? h.narration[0] : "(no event in this category)";
+    if (h && h.events.length) addWatch(el, h.cat);
+  }
+  // a "watch it" button that opens the highlights tour on that example
+  function addWatch(el, cat) {
+    const b = document.createElement("button");
+    b.className = "exbtn";
+    b.dataset.open = `sim.html#mode=tour&hl=${cat}`;
+    b.textContent = "▶ Watch this example in the highlights tour";
+    el.appendChild(document.createElement("br"));
+    el.appendChild(b);
+  }
+  // buttons written in the page as <button class="exbtn" data-cat="N">: hide them if that highlight has no event
+  for (const b of document.querySelectorAll(".exbtn[data-cat]")) {
+    const h = SIM.highlights.find((x) => x.cat === Number(b.dataset.cat));
+    if (!h || !h.events.length) b.remove();
+    else b.dataset.open = `sim.html#mode=tour&hl=${b.dataset.cat}`;
   }
 
   // neighbour pairs table

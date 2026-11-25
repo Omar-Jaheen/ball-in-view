@@ -155,3 +155,28 @@ tr.hi3 td { background: #ecebfb; color: #2c2378; font-size: 23px; }
   .gloss { grid-template-columns: 180px 1fr; } #hero h1 { font-size: 46px; } section h2 { font-size: 34px; }
   #toc { margin-left: 0; }
 }
+
+/* ---------------------------------------------------------------- key rules, example buttons */
+section.tint { background: #f6f5fc; }
+.rule { margin-bottom: 20px; }
+.fixlbl.blue { background: var(--last); }
+.mini { width: 100%; display: block; margin: 4px 0 12px; }
+.exbtn { margin-top: 10px; font-size: 16px; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--v3); background: #fff; color: var(--v3); cursor: pointer; }
+.exbtn:hover { background: var(--v3); color: #fff; }
+.card .ex .exbtn { font-size: 15px; }
+table.toy { border-collapse: collapse; margin: 6px 0 10px; font-size: 17px; }
+table.toy caption { caption-side: top; text-align: left; font-size: 14px; color: var(--ink-3); padding-bottom: 4px; }
+table.toy th, table.toy td { border: 1px solid var(--line); padding: 5px 14px; text-align: center; }
+table.toy th { background: var(--panel); font-size: 15px; }
+
+@media (max-width: 720px) {
+  .wrap { padding: 0 16px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .statcard .num { font-size: 34px; }
+  #hero h1 { font-size: 34px; } section h2 { font-size: 28px; }
+  .grid3 { grid-template-columns: 1fr; }
+  table.res { font-size: 16px; } table.res th, table.res td { white-space: normal; padding: 6px 8px; }
+  tr.hi3 td { font-size: 17px; }
+  .gloss { grid-template-columns: 1fr; } .gloss dd { margin-bottom: 8px; }
+  .vnum .num { font-size: 44px; }
+}

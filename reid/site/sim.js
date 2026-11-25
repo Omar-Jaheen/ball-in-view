@@ -604,8 +604,20 @@
   };
 
   // ------------------------------------------------------------------ start
-  const m = /mode=(\w+)/.exec(location.hash);
+  // #mode=tour&hl=6 opens the tour on highlight category 6 (used by the page's "watch" buttons)
+  function applyHash() {
+    const m = /mode=(\w+)/.exec(location.hash), h = /hl=(\d+)/.exec(location.hash);
+    if (m && m[1] === "tour") {
+      if (h) {
+        buildTour();
+        const i = st.tourItems.findIndex((it) => it.h && it.h.cat === Number(h[1]) && it.id != null);
+        st.tour = Math.max(0, i);
+      }
+      setMode("tour");
+    } else setMode("full");
+  }
   syncButtons(); refilter(); resize(); explain();
-  setMode(m && m[1] === "tour" ? "tour" : "full");
+  applyHash();
+  window.addEventListener("hashchange", applyHash);
   requestAnimationFrame(tick);
 })();
