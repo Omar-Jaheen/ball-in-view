@@ -773,6 +773,8 @@ Points per seed: AI only +0.08 / +0.12 / +0.01; Hybrid +0.16 / +0.16 / +0.18.
 
 Share of the model's total gain importance taken by the new inputs (mean over folds): AI only speed_z 1.1%, rank_speed_z 0.2%, gap_speed_z 0.8%, req_ratio 4.6%, rank_req_ratio 0.3%, gap_req_ratio 4.6%, n_frames 0.5%; Hybrid speed_z 1.3%, rank_speed_z 0.3%, gap_speed_z 1.3%, req_ratio 1.2%, rank_req_ratio 0.5%, gap_req_ratio 1.5%, n_frames 0.7%.
 
+**Note:** speed profile: small, consistent but not significant gain for Hybrid (positive in all 3 seeds, largest at 10-30 s, but Holm p above 0.05, so not kept under the rule fixed in advance).
+
 **Does the noisy entering speed carry anything?** Importance of `speed_z` with its rank and gap vs the other profile inputs: AI only 2.0% vs 10.0%; Hybrid 3.0% vs 3.9%.
 
 **Decision** (same rule as 9a, fixed before the results)

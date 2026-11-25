@@ -698,6 +698,9 @@ def stage9b_block_section(block: str) -> list[str]:
         f"{N[fs]} " + ", ".join(f"{k} {v:.1f}%" for k, v in imp.items()) for fs, imp in r["importance"].items()) + ".")
     add("")
     if block == "speed":
+        add("**Note:** speed profile: small, consistent but not significant gain for Hybrid (positive in all 3 seeds, "
+            "largest at 10-30 s, but Holm p above 0.05, so not kept under the rule fixed in advance).")
+        add("")
         add("**Does the noisy entering speed carry anything?** Importance of `speed_z` with its rank and gap vs the "
             "other profile inputs: " + "; ".join(
                 f"{N[fs]} {imp[cf.SPEED_Z].sum():.1f}% vs {imp[cf.PROFILE_INPUTS].sum():.1f}%"
