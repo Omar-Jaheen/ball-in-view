@@ -258,5 +258,89 @@ class SpeedProfileTests(unittest.TestCase):
         self.assertFalse(set(cf.SPEED_Z) & set(cf.EARLY_COLS["speed"]))   # speed_z is not held to the entry cut
 
 
+def shape_built(roles, visible, entering_slots, frame=100, period=1):
+    """roles: real_id -> (x, y, n) usual slot (odd-period coordinates); visible: list of (slot, real_id, x, y)
+    in view at ``frame``; entering_slots: slots entering at ``frame`` (one entry row each, the first predicted)."""
+    from types import SimpleNamespace
+
+    players = pd.DataFrame([{"frame_index": frame, "team": "home", "player_slot": sl, "real_id": r, "x": x, "y": y,
+                             "in_synthetic_cam": 1} for sl, r, x, y in visible])
+    entries = pd.DataFrame([{"frame_index": frame, "period": period, "team": "home", "player_slot": sl}
+                            for sl in entering_slots])
+    frames = pd.DataFrame({"frame_index": [frame], "cam_tip_x": [0.0], "cam_tip_y": [0.0], "cam_left_x": [40.0],
+                           "cam_left_y": [-20.0], "cam_right_x": [40.0], "cam_right_y": [20.0]})
+    history = SimpleNamespace(role_mean=lambda r, f: roles.get(int(r), (np.nan, np.nan, 0)))
+    return SimpleNamespace(entries=entries, players=players, frames=frames, history=history)
+
+
+class ShapeTests(unittest.TestCase):
+    def test_in_triangle(self) -> None:
+        frames = shape_built({}, [], [1]).frames
+        got = cf._in_triangle(np.array([20.0, 50.0, np.nan]), np.array([0.0, 0.0, 1.0]), frames, [100, 100, 100])
+        self.assertEqual(got[:2].tolist(), [1.0, 0.0])
+        self.assertTrue(np.isnan(got[2]))
+
+    def test_shift_slot_and_holes(self) -> None:
+        # teammates 2, 3, 4 visible, each 5 m up from his usual slot -> shift (0, 5); teammate 4 has too few
+        # role frames (still an occupant, not in the shift). Slot 9 enters at this frame (excluded everywhere).
+        roles = {2: (10.0, 0.0, 100), 3: (20.0, 0.0, 100), 4: (30.0, 0.0, 5), 7: (25.0, -10.0, 100),
+                 8: (60.0, 0.0, 100), 9: (0.0, 0.0, 100)}
+        visible = [(12, 2, 10.0, 5.0), (13, 3, 20.0, 5.0), (14, 4, 30.0, 99.0), (19, 9, 21.0, 5.0)]
+        built = shape_built(roles, visible, [19])
+        table = pd.DataFrame({"entry_index": [0, 0], "candidate": [7, 8], "entry_x": [25.0, 25.0],
+                              "entry_y": [-5.0, -5.0]})
+        prof = cf.shape_profile(built, table)
+        self.assertEqual(prof.shape_n.tolist(), [2.0, 2.0])                      # teammate 4 and the entering 9 left out
+        np.testing.assert_allclose(prof.d_shape, [0.0, np.hypot(35.0, 10.0)])    # slots (25, -5) and (60, 5)
+        np.testing.assert_allclose(prof.slot_open[0], np.hypot(5.0, 10.0))       # nearest occupant: teammate 3 at (20, 5)
+        self.assertEqual(prof.slot_in_view.tolist(), [1.0, 0.0])                 # (60, 5) is beyond the base at x = 40
+        self.assertLess(prof.slot_to_edge[0], 0)
+        self.assertAlmostEqual(prof.slot_to_edge[1], 20.0)
+
+    def test_shift_missing_below_two(self) -> None:
+        roles = {2: (10.0, 0.0, 100), 7: (25.0, -10.0, 100)}
+        built = shape_built(roles, [(12, 2, 10.0, 5.0)], [19])
+        prof = cf.shape_profile(built, pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [25.0],
+                                                     "entry_y": [-5.0]}))
+        self.assertEqual(prof.shape_n.tolist(), [1.0])
+        self.assertTrue(np.isnan(prof.d_shape[0]) and np.isnan(prof.slot_in_view[0]))
+
+    def test_median_not_mean(self) -> None:
+        roles = {2: (0.0, 0.0, 100), 3: (0.0, 0.0, 100), 5: (0.0, 0.0, 100), 7: (20.0, 0.0, 100)}
+        visible = [(12, 2, 0.0, 1.0), (13, 3, 0.0, 2.0), (15, 5, 0.0, 30.0)]    # one outlier
+        built = shape_built(roles, visible, [19])
+        prof = cf.shape_profile(built, pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [20.0],
+                                                     "entry_y": [0.0]}))
+        self.assertAlmostEqual(prof.d_shape[0], 2.0)                           # median shift (0, 2)
+
+    def test_even_period_is_mirrored(self) -> None:
+        roles = {2: (-10.0, 0.0, 100), 3: (-20.0, 0.0, 100), 7: (-25.0, 10.0, 100)}
+        visible = [(12, 2, 10.0, 5.0), (13, 3, 20.0, 5.0)]                       # raw coordinates, mirrored half
+        built = shape_built(roles, visible, [19], period=2)
+        prof = cf.shape_profile(built, pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [25.0],
+                                                     "entry_y": [-5.0]}))
+        self.assertAlmostEqual(prof.d_shape[0], 0.0)
+
+    def test_block_inputs(self) -> None:
+        t = pd.DataFrame({"entry_index": [0, 0, 0], "candidate": [1, 2, 3], "d_shape": [2.0, 10.0, np.nan],
+                          "slot_open": [8.0, 12.0, np.nan], "slot_in_view": [1.0, 0.0, np.nan],
+                          "slot_to_edge": [-3.0, 4.0, np.nan], "shape_n": [5.0, 5.0, 5.0]})
+        b = cf.shape_block(t)
+        self.assertEqual(b.rank_d_shape[:2].tolist(), [1.0, 2.0])
+        self.assertEqual(b.rank_slot_open[:2].tolist(), [2.0, 1.0])            # most open = 1
+        np.testing.assert_allclose(b.hole_score[:2], [6.0, 2.0])
+        self.assertEqual(b.rank_hole_score[:2].tolist(), [1.0, 2.0])
+        np.testing.assert_allclose(b.gap_hole_score[:2], [0.0, 4.0])
+        self.assertTrue(b.iloc[2][["d_shape", "hole_score", "rank_hole_score"]].isna().all())
+        shuffled = t.sample(frac=1.0, random_state=4)
+        pd.testing.assert_frame_equal(b, cf.shape_block(shuffled).loc[t.index])
+        self.assertEqual(list(b.columns), cf.SHAPE_INPUTS)
+
+    def test_fixed_constants(self) -> None:
+        self.assertEqual((cf.MIN_ROLE_FRAMES, cf.MIN_SHIFT_TEAMMATES), (30, 2))
+        self.assertEqual(len(cf.SHAPE_INPUTS), 11)
+        self.assertEqual(cf.EARLY_COLS["shape"], cf.SHAPE_INPUTS)               # all held to the entry-frame cut
+
+
 if __name__ == "__main__":
     unittest.main()

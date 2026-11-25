@@ -599,12 +599,91 @@ def _speed_intro(cf, r, add, N) -> None:
     add("")
 
 
+def _shape_intro(cf, r, add, N) -> None:
+    add("Where does the candidate belong in his team's shape right now? `d_role` is each player's usual area in pitch "
+        "coordinates and ignores that the whole team moves with play. Here his usual slot (average in-camera "
+        "position before the entry, mirrored to the entry's half) is moved by the team's current shift: the median, "
+        "over teammates visible at the entry frame, of (position now - his usual slot). Players entering at that "
+        f"frame are left out; a teammate needs at least {cf.MIN_ROLE_FRAMES} role frames; the shift is missing with "
+        f"fewer than {cf.MIN_SHIFT_TEAMMATES} of them. The median, not the visible centroid, because the camera chooses "
+        "which teammates are visible. Eleven inputs, the same for both feature sets, all fixed in advance:")
+    add("")
+    add("* `d_shape`: entry point to his expected slot now, with rank (1 = closest) and gap;")
+    add("* `slot_open`: his expected slot to the nearest visible teammate (large = an empty slot), with rank "
+        "(1 = most open);")
+    add("* `hole_score` = slot_open - d_shape (a big empty slot close to the entry point), with rank and gap;")
+    add("* `shape_n`: visible teammates behind the shift;")
+    add("* `slot_in_view` (1 if his expected slot is inside the camera triangle at the entry frame) and "
+        "`slot_to_edge` (signed distance to the nearest camera edge, negative inside): a slot outside the view always "
+        "looks open because nobody there is visible, so these separate real holes from off-camera slots.")
+    add("")
+    base = r["base_blocks"]
+    add("Built on the current models (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "; the 9b-4 speed profile was not kept), with the settings chosen in each outer fold carried over, so only "
+          "the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.")
+    add("")
+    c = r["check"]["shape"]
+    add(f"**Coverage:** {int(c['pairs without a slot'].sum()):,} of {int(c['pairs'].sum()):,} candidate pairs have no "
+        f"expected slot ({100 * c['pairs without a slot'].sum() / c['pairs'].sum():.1f}%; no shift or never seen); "
+        f"slot in view for {int(c['pairs with slot in view'].sum()):,} pairs "
+        f"({100 * c['pairs with slot in view'].sum() / c['pairs'].sum():.1f}%). True players of re-entries: "
+        f"{int(c['true players without a slot'].sum()):,} of {int(c['true players'].sum()):,} without a slot, "
+        f"{100 * c['true players with slot in view'].sum() / c['true players'].sum():.1f}% with the slot in view. "
+        f"Median {c['median shape_n'].median():g} visible teammates behind the shift.")
+    add("")
+
+
+def _focus_table(r, add, N, name, WINNER, WITH) -> None:
+    """The weakest groups first: 30-60 s, 60 s+, 30 s+ combined, 3+ together."""
+    rows = []
+    for cmp_ in r["comparisons"]:
+        fs = cmp_["feature_set"]
+        subs = {x["subgroup"]: x for x in cmp_["subgroups"]}
+        long = cmp_["focus"]["30 s+"]
+        for label, x in (("30-60 s", subs["30-60 s"]), ("60 s+", subs["60 s+"]), ("30 s+ (both)", long),
+                         ("3+ together", subs["3+ together"])):
+            rows.append([N[fs], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]), f"{x['diff']:+.2f}",
+                         f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"]), f"{x['fixed']:,} / {x['broken']:,}"])
+    add("**The weakest groups first** (subgroup tests not Holm-corrected)")
+    add("")
+    add(md_table(["Feature set", "Group", "n", name[WINNER], name[WITH], "Points", "95% CI", "McNemar p",
+                  "fixed / broken"], rows))
+    add("")
+
+
+def _contrib_split(r, add, N) -> None:
+    split = r.get("contrib_split")
+    if not split:
+        return
+    rows = []
+    for fs, d in split.items():
+        for feat in ("slot_open", "rank_slot_open", "hole_score"):
+            row = [N[fs], f"`{feat}`"]
+            for label in ("in view", "out of view", "no slot"):
+                total, count = d[(feat, label)]
+                scale_total, _ = d[("all inputs", label)]
+                row += [f"{total / count:.3f}" if count else "-",
+                        f"{100 * total / scale_total:.1f}%" if scale_total else "-"]
+            rows.append(row)
+        rows.append([N[fs], "pairs", *sum(([f"{d[('all inputs', lab)][1]:,}", ""] for lab in
+                                           ("in view", "out of view", "no slot")), [])])
+    add("**Does the holes signal come from in-view slots?** Mean absolute SHAP contribution per pair (seed 1, outer "
+        "test folds) and its share of all inputs' contributions, split by `slot_in_view`:")
+    add("")
+    add(md_table(["Feature set", "Input", "slot in view: mean abs", "share", "slot out of view: mean abs", "share",
+                  "no slot: mean abs", "share"], rows))
+    add("")
+
+
 BLOCK_SECTIONS = {
     "reach": ("## Stage 9b-1: reachability inputs", "reachability", _reach_intro, "`python -m app.reid compare-features`"),
     "dirrec": ("## Stage 9b-2: direction and recency inputs", "direction/recency", _dirrec_intro,
                "`python -m app.reid compare-features --block dirrec`"),
     "speed": ("## Stage 9b-4: player speed profile", "speed profile", _speed_intro,
               "`python -m app.reid compare-features --block speed`"),
+    "shape": ("## Stage 9b-3: team shape and holes in the visible formation", "team shape", _shape_intro,
+              "`python -m app.reid compare-features --block shape`"),
 }
 
 
@@ -631,7 +710,8 @@ def stage9b_block_section(block: str) -> list[str]:
         + f"{sum(x['truncation pairs compared'] for x in leaks)} pairs) they are "
         + ("identical" if all(x["truncation identical"] for x in leaks) else "NOT identical")
         + ("" if "entry-frame cut identical" not in leaks[0] else
-           "; for the profile inputs (everything except `speed_z` and its rank and gap) with every row after the entry "
+           ("; for the profile inputs (everything except `speed_z` and its rank and gap)" if block == "speed" else
+            "; for all of them") + " with every row after the entry "
            f"FRAME removed ({sum(x['entry-frame cut pairs compared'] for x in leaks)} pairs) they are "
            + ("identical" if all(x["entry-frame cut identical"] for x in leaks) else "NOT identical"))
         + ". Unit tests: candidate order and every other column have no effect.")
@@ -640,6 +720,8 @@ def stage9b_block_section(block: str) -> list[str]:
     add(f"**Baseline reproduced:** refitting the {base_name} without the new inputs gave the stored answers in "
         f"{sum(rep.values())} of {len(rep)} (fold, feature set) refits.")
     add("")
+    if block == "shape":
+        _focus_table(r, add, N, name, WINNER, WITH)
     acc = r["accuracy"]
     rows = []
     for cmp_ in r["comparisons"]:
@@ -697,6 +779,8 @@ def stage9b_block_section(block: str) -> list[str]:
     add("Share of the model's total gain importance taken by the new inputs (mean over folds): " + "; ".join(
         f"{N[fs]} " + ", ".join(f"{k} {v:.1f}%" for k, v in imp.items()) for fs, imp in r["importance"].items()) + ".")
     add("")
+    if block == "shape":
+        _contrib_split(r, add, N)
     if block == "speed":
         add("**Note:** speed profile: small, consistent but not significant gain for Hybrid (positive in all 3 seeds, "
             "largest at 10-30 s, but Holm p above 0.05, so not kept under the rule fixed in advance).")
@@ -856,6 +940,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_dirrec_section()
     L += stage9b_dirrec_retune_section()
     L += stage9b_block_section("speed")
+    L += stage9b_block_section("shape")
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

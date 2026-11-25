@@ -782,3 +782,108 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 * **AI only: keep current model.** gain +0.08 points not clear (95% CI -0.07 to +0.21, Holm p 0.301).
 * **Hybrid: keep current model.** gain +0.16 points not clear (95% CI +0.01 to +0.31, Holm p 0.0638).
 
+## Stage 9b-3: team shape and holes in the visible formation
+
+Where does the candidate belong in his team's shape right now? `d_role` is each player's usual area in pitch coordinates and ignores that the whole team moves with play. Here his usual slot (average in-camera position before the entry, mirrored to the entry's half) is moved by the team's current shift: the median, over teammates visible at the entry frame, of (position now - his usual slot). Players entering at that frame are left out; a teammate needs at least 30 role frames; the shift is missing with fewer than 2 of them. The median, not the visible centroid, because the camera chooses which teammates are visible. Eleven inputs, the same for both feature sets, all fixed in advance:
+
+* `d_shape`: entry point to his expected slot now, with rank (1 = closest) and gap;
+* `slot_open`: his expected slot to the nearest visible teammate (large = an empty slot), with rank (1 = most open);
+* `hole_score` = slot_open - d_shape (a big empty slot close to the entry point), with rank and gap;
+* `shape_n`: visible teammates behind the shift;
+* `slot_in_view` (1 if his expected slot is inside the camera triangle at the entry frame) and `slot_to_edge` (signed distance to the nearest camera edge, negative inside): a slot outside the view always looks open because nobody there is visible, so these separate real holes from off-camera slots.
+
+Built on the current models (AI only: winner + reach + dirrec; Hybrid: winner + dirrec; the 9b-4 speed profile was not kept), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**Coverage:** 34,966 of 294,283 candidate pairs have no expected slot (11.9%; no shift or never seen); slot in view for 91,440 pairs (31.1%). True players of re-entries: 3,470 of 57,051 without a slot, 60.3% with the slot in view. Median 5 visible teammates behind the shift.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical; for all of them with every row after the entry FRAME removed (121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the current model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+**The weakest groups first** (subgroup tests not Holm-corrected)
+
+| Feature set | Group | n | current model | current model + team shape | Points | 95% CI | McNemar p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 30-60 s | 3,530 | 67.3 | 75.6 | +8.36 | +6.61 to +9.98 | < 0.0001 | 468 / 173 |
+| AI only | 60 s+ | 1,231 | 74.5 | 78.8 | +4.31 | +1.97 to +6.63 | < 0.0001 | 103 / 50 |
+| AI only | 30 s+ (both) | 4,761 | 69.1 | 76.5 | +7.31 | +5.97 to +8.66 | < 0.0001 | 571 / 223 |
+| AI only | 3+ together | 3,138 | 71.5 | 73.1 | +1.59 | +0.13 to +3.12 | 0.0178 | 239 / 189 |
+| Hybrid | 30-60 s | 3,530 | 67.3 | 75.9 | +8.61 | +6.80 to +10.40 | < 0.0001 | 479 / 175 |
+| Hybrid | 60 s+ | 1,231 | 74.7 | 78.3 | +3.66 | +1.38 to +5.99 | 0.0004 | 101 / 56 |
+| Hybrid | 30 s+ (both) | 4,761 | 69.2 | 76.5 | +7.33 | +5.93 to +8.74 | < 0.0001 | 580 / 231 |
+| Hybrid | 3+ together | 3,138 | 71.6 | 73.0 | +1.37 | -0.31 to +3.00 | 0.0454 | 242 / 199 |
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs current model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | current model | 57,051 | 90.8 | 98.4 | - | - |
+| AI only | current model + team shape | 57,051 | 92.5 | 98.8 | **+1.68** (+1.45 to +1.91), Holm p < 0.0001 - clear | 2,030 / 1,071 |
+| Hybrid | current model | 57,051 | 91.0 | 98.4 | - | - |
+| Hybrid | current model + team shape | 57,051 | 92.6 | 98.8 | **+1.57** (+1.34 to +1.82), Holm p < 0.0001 - clear | 1,931 / 1,034 |
+
+Points per seed: AI only +1.68 / +1.73 / +1.60; Hybrid +1.57 / +1.62 / +1.68.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | current model | + team shape | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | -0.08 to +0.08 | 1.0000 |
+| AI only | 1-5 s | 22,116 | 98.4 | 98.4 | +0.03 | -0.12 to +0.19 | 0.7027 |
+| AI only | 5-10 s | 10,816 | 90.3 | 91.3 | +1.02 | +0.50 to +1.51 | < 0.0001 |
+| AI only | 10-30 s | 12,053 | 80.4 | 84.5 | +4.10 | +3.48 to +4.74 | < 0.0001 |
+| AI only | 30-60 s | 3,530 | 67.3 | 75.6 | +8.36 | +6.61 to +9.98 | < 0.0001 |
+| AI only | 60 s+ | 1,231 | 74.5 | 78.8 | +4.31 | +1.97 to +6.63 | < 0.0001 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | -0.03 | -0.08 to +0.00 | 0.5000 |
+| Hybrid | 1-5 s | 22,116 | 98.6 | 98.4 | -0.11 | -0.25 to +0.04 | 0.1123 |
+| Hybrid | 5-10 s | 10,816 | 90.8 | 91.8 | +0.96 | +0.46 to +1.46 | < 0.0001 |
+| Hybrid | 10-30 s | 12,053 | 80.5 | 84.4 | +3.90 | +3.28 to +4.53 | < 0.0001 |
+| Hybrid | 30-60 s | 3,530 | 67.3 | 75.9 | +8.61 | +6.80 to +10.40 | < 0.0001 |
+| Hybrid | 60 s+ | 1,231 | 74.7 | 78.3 | +3.66 | +1.38 to +5.99 | 0.0004 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | current model | + team shape | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 92.2 | 93.8 | +1.63 | +1.41 to +1.85 | < 0.0001 |
+| AI only | 2 together | 4,043 | 88.7 | 91.1 | +2.40 | +1.33 to +3.44 | < 0.0001 |
+| AI only | 3+ together | 3,138 | 71.5 | 73.1 | +1.59 | +0.13 to +3.12 | 0.0178 |
+| Hybrid | alone | 49,870 | 92.4 | 94.0 | +1.61 | +1.39 to +1.84 | < 0.0001 |
+| Hybrid | 2 together | 4,043 | 89.0 | 90.3 | +1.26 | +0.23 to +2.30 | 0.0029 |
+| Hybrid | 3+ together | 3,138 | 71.6 | 73.0 | +1.37 | -0.31 to +3.00 | 0.0454 |
+
+**"Truth ranked 2nd" errors of the current model: how many are fixed?**
+
+| Feature set | Current model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 3,215 | 1,487 (46.3%) | 2,030 | 1,071 | +959 |
+| Hybrid | 3,151 | 1,423 (45.2%) | 1,931 | 1,034 | +897 |
+
+**Error types (Stage 8 rule, seed 1 of 3), current model -> current model + team shape**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 786 | 725 | -61 | 784 | 730 | -54 |
+| Hungarian override | 46 | 46 | +0 | 60 | 49 | -11 |
+| nearest-position trap | 2,117 | 1,634 | -483 | 2,002 | 1,569 | -433 |
+| long-gap role mix-up | 523 | 314 | -209 | 500 | 332 | -168 |
+| other | 1,765 | 1,559 | -206 | 1,790 | 1,559 | -231 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only d_shape 1.9%, rank_d_shape 1.3%, gap_d_shape 6.8%, slot_open 0.5%, rank_slot_open 0.6%, hole_score 0.4%, rank_hole_score 0.1%, gap_hole_score 0.3%, shape_n 0.1%, slot_in_view 0.4%, slot_to_edge 3.3%; Hybrid d_shape 0.9%, rank_d_shape 1.0%, gap_d_shape 5.0%, slot_open 0.6%, rank_slot_open 0.6%, hole_score 0.5%, rank_hole_score 0.2%, gap_hole_score 0.4%, shape_n 0.2%, slot_in_view 0.3%, slot_to_edge 4.7%.
+
+**Does the holes signal come from in-view slots?** Mean absolute SHAP contribution per pair (seed 1, outer test folds) and its share of all inputs' contributions, split by `slot_in_view`:
+
+| Feature set | Input | slot in view: mean abs | share | slot out of view: mean abs | share | no slot: mean abs | share |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | `slot_open` | 0.044 | 0.7% | 0.070 | 1.0% | 0.040 | 0.7% |
+| AI only | `rank_slot_open` | 0.041 | 0.7% | 0.062 | 0.9% | 0.015 | 0.3% |
+| AI only | `hole_score` | 0.075 | 1.3% | 0.067 | 1.0% | 0.018 | 0.3% |
+| AI only | pairs | 91,440 |  | 167,877 |  | 34,966 |  |
+| Hybrid | `slot_open` | 0.059 | 1.1% | 0.106 | 1.6% | 0.034 | 0.7% |
+| Hybrid | `rank_slot_open` | 0.043 | 0.8% | 0.084 | 1.3% | 0.016 | 0.3% |
+| Hybrid | `hole_score` | 0.080 | 1.5% | 0.069 | 1.1% | 0.020 | 0.4% |
+| Hybrid | pairs | 91,440 |  | 167,877 |  | 34,966 |  |
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep current model + team shape.** clear gain (+1.68 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+* **Hybrid: keep current model + team shape.** clear gain (+1.57 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+

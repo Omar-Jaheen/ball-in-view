@@ -64,6 +64,29 @@ the number of values (missing profile below 30 values). Pair inputs:
   frame; leak test cut at the entry frame.
 
     python -m app.reid compare-features --block speed --check | --outer K | --combine
+
+Stage 9b-3, team shape and holes (``--block shape``)
+----------------------------------------------------
+Where does the candidate belong in his team's shape right now? His usual slot
+is his average in-camera position before the entry (``role_mean``, mirrored to
+the entry's half). The team's current shift is the median, over teammates
+visible at the entry frame (players entering at that frame excluded, at least
+30 role frames each, at least 2 of them), of (position now - his usual slot).
+Expected slot now = usual slot + shift. Inputs (all fixed in advance):
+
+* ``d_shape`` (entry point to expected slot) with rank and gap;
+* ``slot_open``: expected slot to the nearest visible teammate (large = hole),
+  with rank (1 = most open);
+* ``hole_score`` = slot_open - d_shape (big hole close to the entry) with rank and gap;
+* ``shape_n``: visible teammates behind the shift;
+* ``slot_in_view`` (expected slot inside the camera triangle at the entry frame)
+  and ``slot_to_edge`` (signed distance to the nearest edge, negative inside):
+  a slot outside the view always looks open, these separate real holes.
+
+Everything uses frames before the entry plus visible positions and the camera
+triangle AT the entry frame; leak test cut at the entry frame.
+
+    python -m app.reid compare-features --block shape --check | --outer K | --combine
 """
 
 from __future__ import annotations
@@ -91,7 +114,7 @@ BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable",
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
-ORDER = ("reach", "dirrec", "speed")   # blocks in evaluation order; each builds on what the earlier ones kept
+ORDER = ("reach", "dirrec", "speed", "shape")   # evaluation order; each builds on what the earlier ones kept
 _DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
 BLOCK_INPUTS = {
     "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
@@ -225,37 +248,155 @@ def speed_block(table: pd.DataFrame) -> pd.DataFrame:
     }, index=table.index)
 
 
-BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block}
-NEEDS_PROFILE = {"speed"}
+MIN_ROLE_FRAMES = 30           # a visible teammate needs this many role frames to count for the shift
+MIN_SHIFT_TEAMMATES = 2        # shift missing below this
+SHAPE_COLS = ["d_shape", "slot_open", "slot_in_view", "slot_to_edge", "shape_n"]     # precomputed per pair
+SHAPE_INPUTS = ["d_shape", "rank_d_shape", "gap_d_shape", "slot_open", "rank_slot_open", "hole_score",
+                "rank_hole_score", "gap_hole_score", "shape_n", "slot_in_view", "slot_to_edge"]
+BLOCK_INPUTS["shape"] = {fs: SHAPE_INPUTS for fs in FEATURE_SETS}
+LABELS["shape"] = ("W9b2", "W9b2+shape")
+EARLY_COLS["shape"] = SHAPE_INPUTS                           # everything: cut at the entry frame
 
 
-def with_profile(cache, table: pd.DataFrame) -> pd.DataFrame:
-    """``table`` with the cached speed profile attached by (entry, candidate)."""
-    prof = cache.profile.reindex(pd.MultiIndex.from_arrays([table.entry_index, table.candidate]))
-    if prof.prof_n.isna().any():
-        raise ValueError(f"match {cache.match_id}: speed profile missing for some pairs")
-    return table.assign(**{k: prof[k].to_numpy() for k in PROFILE_COLS})
+def _in_triangle(px, py, frames: pd.DataFrame, frame_index) -> np.ndarray:
+    """1.0 if the point is inside that frame's camera triangle, 0.0 outside, NaN for a missing point."""
+    f = frames.set_index("frame_index").reindex(np.asarray(frame_index))
+    ax, ay = f.cam_tip_x.to_numpy(float), f.cam_tip_y.to_numpy(float)
+    bx, by = f.cam_left_x.to_numpy(float), f.cam_left_y.to_numpy(float)
+    cx, cy = f.cam_right_x.to_numpy(float), f.cam_right_y.to_numpy(float)
+    d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by)
+    d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy)
+    d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay)
+    inside = ~(((d1 < 0) | (d2 < 0) | (d3 < 0)) & ((d1 > 0) | (d2 > 0) | (d3 > 0)))
+    return np.where(np.isnan(px) | np.isnan(py) | np.isnan(ax), np.nan, inside.astype(float))
+
+
+def shape_profile(built, table: pd.DataFrame) -> pd.DataFrame:
+    """Per (entry, candidate): expected slot given the team's current shift, and its holes/camera inputs."""
+    from app.reid.features import edge_distances
+
+    entries = built.entries
+    rows = entries.loc[table.entry_index.to_numpy()]
+    frame = rows.frame_index.to_numpy(np.int64)
+    sign = np.where(rows.period.to_numpy() % 2 == 1, 1.0, -1.0)
+    team = rows.team.to_numpy()
+    p = built.players
+    vis = p[(p.in_synthetic_cam == 1) & p.frame_index.isin(np.unique(frame))]
+    entering = set(zip(entries.frame_index.to_numpy(np.int64), entries.player_slot.to_numpy(np.int64)))
+    keep = np.array([(f, s) not in entering for f, s in zip(vis.frame_index.to_numpy(np.int64),
+                                                             vis.player_slot.to_numpy(np.int64))], dtype=bool)
+    vis = vis[keep]
+    visible = {k: (g.real_id.to_numpy(np.int64), g.x.to_numpy(float), g.y.to_numpy(float))
+               for k, g in vis.groupby(["frame_index", "team"], observed=True)}
+    per_entry = {}
+    for i, f, t, sg in zip(table.entry_index.to_numpy(), frame, team, sign):
+        if i in per_entry:
+            continue
+        rid, x, y = visible.get((int(f), t), (np.empty(0, np.int64), np.empty(0), np.empty(0)))
+        dx, dy = [], []
+        for r, px, py in zip(rid, x, y):
+            rx, ry, n = built.history.role_mean(int(r), int(f))
+            if n >= MIN_ROLE_FRAMES:
+                dx.append(px - rx * sg)
+                dy.append(py - ry * sg)
+        shift = (np.median(dx), np.median(dy)) if len(dx) >= MIN_SHIFT_TEAMMATES else (np.nan, np.nan)
+        per_entry[i] = (shift, len(dx), x, y)
+    n = len(table)
+    sx, sy, slot_x, slot_y, open_, count = (np.full(n, np.nan) for _ in range(6))
+    for j, (i, c, f, sg) in enumerate(zip(table.entry_index.to_numpy(), table.candidate.to_numpy(), frame, sign)):
+        (shx, shy), k, x, y = per_entry[i]
+        count[j] = k
+        rx, ry, m = built.history.role_mean(int(c), int(f))
+        if m == 0 or np.isnan(shx):
+            continue
+        slot_x[j], slot_y[j] = rx * sg + shx, ry * sg + shy
+        if x.size:
+            open_[j] = float(np.min(np.hypot(x - slot_x[j], y - slot_y[j])))
+    d_shape = np.hypot(table.entry_x.to_numpy(float) - slot_x, table.entry_y.to_numpy(float) - slot_y)
+    in_view = _in_triangle(slot_x, slot_y, built.frames, frame)
+    edge = edge_distances(np.nan_to_num(slot_x), np.nan_to_num(slot_y), built.frames, frame).min(axis=1)
+    to_edge = np.where(np.isnan(in_view), np.nan, np.where(in_view == 1, -edge, edge))
+    return pd.DataFrame({"d_shape": d_shape, "slot_open": open_, "slot_in_view": in_view, "slot_to_edge": to_edge,
+                         "shape_n": count}, index=table.index)
+
+
+def shape_block(table: pd.DataFrame) -> pd.DataFrame:
+    """Pair inputs from the shape profile (``table`` must carry SHAPE_COLS)."""
+    entry = table.entry_index.to_numpy()
+    d = pd.Series(table.d_shape.to_numpy(float), index=table.index)
+    o = pd.Series(table.slot_open.to_numpy(float), index=table.index)
+    h = o - d
+    return pd.DataFrame({
+        "d_shape": d, "rank_d_shape": d.groupby(entry).rank(method="min"),
+        "gap_d_shape": d - d.groupby(entry).transform("min"),
+        "slot_open": o, "rank_slot_open": o.groupby(entry).rank(method="min", ascending=False),
+        "hole_score": h, "rank_hole_score": h.groupby(entry).rank(method="min", ascending=False),
+        "gap_hole_score": h.groupby(entry).transform("max") - h,
+        "shape_n": table.shape_n.to_numpy(float), "slot_in_view": table.slot_in_view.to_numpy(float),
+        "slot_to_edge": table.slot_to_edge.to_numpy(float),
+    }, index=table.index)
+
+
+BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block, "shape": shape_block}
+PRECOMPUTE = {"speed": (speed_profile, PROFILE_COLS, "prof_n"), "shape": (shape_profile, SHAPE_COLS, "shape_n")}
+NEEDS_PROFILE = set(PRECOMPUTE)
+
+
+def with_profile(cache, table: pd.DataFrame, blocks=("speed",)) -> pd.DataFrame:
+    """``table`` with the cached per-pair precomputed columns of ``blocks`` attached by (entry, candidate)."""
+    index = pd.MultiIndex.from_arrays([table.entry_index, table.candidate])
+    for b in blocks:
+        func, cols, always = PRECOMPUTE[b]
+        extra = cache.extras[b].reindex(index)
+        if extra[always].isna().any():
+            raise ValueError(f"match {cache.match_id}: {b} precompute missing for some pairs")
+        table = table.assign(**{k: extra[k].to_numpy() for k in cols})
+    return table
 
 
 def attach_profiles(caches: dict, rebuild, blocks, log=print) -> None:
-    """Compute the speed profile once per match (stored on the cache) if any of ``blocks`` needs it."""
-    if not NEEDS_PROFILE & set(blocks):
+    """Compute each needed per-match precompute (speed profile, team shape) once, stored on the cache."""
+    need = [b for b in PRECOMPUTE if b in set(blocks)]
+    if not need:
         return
     for m, cache in caches.items():
-        if getattr(cache, "profile", None) is not None:
-            continue
-        table = cache.tables[KalmanParams()]
-        prof = speed_profile(rebuild(m), table)
-        prof.index = pd.MultiIndex.from_arrays([table.entry_index, table.candidate])
-        cache.profile = prof
-    log(f"  speed profiles attached ({len(caches)} matches)")
+        extras = getattr(cache, "extras", None) or {}
+        missing = [b for b in need if b not in extras]
+        if missing:
+            built = rebuild(m)
+            table = cache.tables[KalmanParams()]
+            for b in missing:
+                extra = PRECOMPUTE[b][0](built, table)
+                extra.index = pd.MultiIndex.from_arrays([table.entry_index, table.candidate])
+                extras[b] = extra
+            del built
+        cache.extras = extras
+    log(f"  precomputed {need} ({len(caches)} matches)")
+
+
+def shape_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
+    """Per match: pairs without a shift / expected slot, slots in view, visible teammates behind the shift."""
+    rows = []
+    for m, cache in caches.items():
+        t = with_profile(cache, cache.tables[key], ["shape"])
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = (t.label == 1) & t.entry_index.isin(re_index)
+        rows.append({"match_id": m, "pairs": len(t), "pairs without a slot": int(t.d_shape.isna().sum()),
+                     "pairs with slot in view": int((t.slot_in_view == 1).sum()),
+                     "true players": int(true.sum()), "true players without a slot": int((true & t.d_shape.isna()).sum()),
+                     "true players with slot in view": int((true & (t.slot_in_view == 1)).sum()),
+                     "median shape_n": float(t.shape_n.median())})
+    out = pd.DataFrame(rows)
+    out["missing %"] = 100 * out["pairs without a slot"] / out["pairs"]
+    return out
 
 
 def missing_profile_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
     """Per match: candidate pairs (and true players of re-entries) without a profile (fewer than MIN_VALUES)."""
     rows = []
     for m, cache in caches.items():
-        t = with_profile(cache, cache.tables[key])
+        t = with_profile(cache, cache.tables[key], ["speed"])
         entries = cache.entries
         re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
         true = (t.label == 1) & t.entry_index.isin(re_index)
@@ -323,11 +464,12 @@ def leak_tests(match_ids, n_frames: int = 8, export_dir=None, data_dir=None, log
 
     def keyed(built, table):
         meta = built.entries.loc[table.entry_index, ["frame_index", "app_player_id"]].reset_index(drop=True)
-        if block in NEEDS_PROFILE:
-            table = table.assign(**speed_profile(built, table))
+        if block in PRECOMPUTE:
+            table = table.assign(**PRECOMPUTE[block][0](built, table))
         values = BLOCK_FUNCS[block](table).reset_index(drop=True)
-        if block in NEEDS_PROFILE:
-            values = pd.concat([values, table[PROFILE_COLS].reset_index(drop=True)], axis=1)
+        if block in PRECOMPUTE:
+            extra = [c for c in PRECOMPUTE[block][1] if c not in values.columns]
+            values = pd.concat([values, table[extra].reset_index(drop=True)], axis=1)
         return pd.concat([meta, table[["candidate"]].reset_index(drop=True), values], axis=1).set_index(key_cols)
 
     def truncated(match, cut):
@@ -451,7 +593,7 @@ class BlockArrays(Arrays):
         base = base or {fs: [] for fs in self.X}
         used = {block, *(b for bs in base.values() for b in bs)}
         if used & NEEDS_PROFILE:
-            table = with_profile(cache, table)
+            table = with_profile(cache, table, sorted(used & NEEDS_PROFILE))
         frames = {b: BLOCK_FUNCS[b](table) for b in used}
 
         def cols(b, fs):
@@ -487,6 +629,32 @@ def importance_share(model, n_base: int, names: list[str]) -> dict:
     gain = model.get_booster().get_score(importance_type="total_gain")
     total = sum(gain.values()) or 1.0
     return {name: 100 * gain.get(f"f{n_base + j}", 0.0) / total for j, name in enumerate(names)}
+
+
+SPLIT_FEATURES = {"shape": ("slot_in_view", ("slot_open", "rank_slot_open", "hole_score"))}
+
+
+def contribution_split(model, s: dict, test: list, fs: str, n_base: int, names: list[str], split: str,
+                       features) -> dict:
+    """Sum and count of |SHAP contribution| per new input, split by the value of ``split`` (1 / 0 / missing);
+    'all inputs' = sum over every input (bias excluded), for scale."""
+    import xgboost as xgb
+
+    booster = model.get_booster()
+    j_split = n_base + names.index(split)
+    out: dict = {}
+    for a in test:
+        X = a.X[fs]
+        c = booster.predict(xgb.DMatrix(X), pred_contribs=True, iteration_range=(0, int(s["trees"])))
+        flag = X[:, j_split]
+        masks = (("in view", flag == 1), ("out of view", flag == 0), ("no slot", np.isnan(flag)))
+        for name in (*features, "all inputs"):
+            values = np.abs(c[:, :-1]).sum(axis=1) if name == "all inputs" else np.abs(c[:, n_base + names.index(name)])
+            for label, mask in masks:
+                acc = out.setdefault((name, label), [0.0, 0])
+                acc[0] += float(values[mask].sum())
+                acc[1] += int(mask.sum())
+    return out
 
 
 def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> dict:
@@ -533,6 +701,10 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
             if seed == SEED:
                 after = error_types(model, s, test, fs, caches, use_block=True)
                 out["importance"][fs] = importance_share(model, X_base.shape[1], BLOCK_INPUTS[block][fs])
+                if block in SPLIT_FEATURES:
+                    split, feats = SPLIT_FEATURES[block]
+                    out.setdefault("contrib_split", {})[fs] = contribution_split(
+                        model, s, test, fs, X_base.shape[1], BLOCK_INPUTS[block][fs], split, feats)
         out["error_types"][fs] = {"before": before, "after": after}
         log(f"outer {k}: {fs} reproduced={out['reproduced'][fs]}, {time.perf_counter() - started:.0f} s")
     out["entries"] = pd.concat(out["entries"], ignore_index=True)
@@ -566,6 +738,9 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
                         for fs in FEATURE_SETS},
         "importance": {fs: pd.DataFrame([o["importance"][fs] for o in outers]).mean() for fs in FEATURE_SETS},
     }
+    if all("contrib_split" in o for o in outers):
+        results["contrib_split"] = {fs: {key: [sum(o["contrib_split"][fs][key][i] for o in outers) for i in (0, 1)]
+                                         for key in outers[0]["contrib_split"][fs]} for fs in FEATURE_SETS}
     comparisons = []
     for fs in FEATURE_SETS:
         both = paired(entries, fs, WITH, WINNER)
@@ -574,6 +749,8 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
         row.update(rank2_errors=len(rank2), rank2_fixed=int(rank2.new.sum()))
         row["seeds"] = {seed: 100 * (lambda p: p.new.mean() - p.base.mean())(paired(entries, fs, WITH, WINNER, seed))
                         for seed in SEEDS}
+        long = both[both.time_out_s >= 30]
+        row["focus"] = {"30 s+": {**compare(long), "n": len(long)}}
         comparisons.append(row)
     for row, adjusted in zip(comparisons, holm([r["p"] for r in comparisons])):
         row["p_holm"] = adjusted
@@ -627,11 +804,17 @@ def main(argv: list[str] | None = None) -> int:
             print(counts.to_string(index=False))
             check = {"low_speed": counts}
             ok = True
-        else:
+        elif block == "speed":
             attach_profiles(caches, _, {block})
             counts = missing_profile_counts(caches)
             print(counts.to_string(index=False))
             check = {"missing_profile": counts}
+            ok = True
+        else:
+            attach_profiles(caches, _, {block})
+            counts = shape_counts(caches)
+            print(counts.to_string(index=False))
+            check = {"shape": counts}
             ok = True
         del caches
         leaks = leak_tests((3812, 3813, 3814), export_dir=args.export_dir, data_dir=args.data_dir, block=block)
