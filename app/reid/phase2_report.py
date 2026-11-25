@@ -671,7 +671,6 @@ def stage9b_block_section(block: str) -> list[str]:
 def stage9b_retune_section() -> list[str]:
     """Stage 9b-1 confirming retune (reads reports/phase2/stage9b_reach_retune.pkl)."""
     from app.reid import compare_features as cf, retune_reach as rr
-    from app.reid.errors import fine_bucket, group_label
 
     L = ["### Stage 9b-1, confirming retune: AI only + reachability", ""]
     if not rr.retune_path().is_file():
@@ -687,20 +686,59 @@ def stage9b_retune_section() -> list[str]:
         f"T {list(g['temperature'])}, pooled inner top-1 after the Hungarian step, same inner folds and 3 seeds. "
         "One comparison (Holm changes nothing); same decision rule.")
     add("")
-    c = r["comparison"]
+    _retune_body(add, r["comparison"], r["accuracy"], r["entries"], r["chosen"], r["carried"], r["tests"], g,
+                 r["decision"], cf.WITH, rr.RETUNED, name, "AI only + reachability", "p")
+    return L
+
+
+def stage9b_dirrec_retune_section() -> list[str]:
+    """Stage 9b-2 confirming retune (reads reports/phase2/stage9b_dirrec_retune.pkl)."""
+    from app.reid import ranking, retune_reach as rr
+
+    L = ["### Stage 9b-2, confirming retune: both feature sets with direction/recency", ""]
+    path = rr.retune_path(block="dirrec")
+    if not path.is_file():
+        return L + ["*Not computed yet: `python -m app.reid retune-reach --block dirrec`.*", ""]
+    with open(path, "rb") as handle:
+        r = pickle.load(handle)
+    add = L.append
+    carried, retuned = r["labels"]
+    name = {carried: "carried-over settings (9b-2)", retuned: "re-tuned with the block"}
+    g = r["grid"]
+    N = ranking.FEATURE_SET_NAMES
+    add("Both feature sets kept the block with the Stage 9a settings of each fold carried over. Here each model "
+        "(AI only: rank:ndcg with reachability + direction/recency; Hybrid: rank:pairwise with direction/recency) is "
+        "re-tuned with all its inputs present, by exactly the Stage 9a nested search: "
+        f"depth {list(g['depth'])}, pairs per sample {list(g['pairs'])}, tree checkpoint {list(g['trees'])}, "
+        f"T {list(g['temperature'])}, pooled inner top-1 after the Hungarian step, same inner folds (Hybrid: the "
+        "Kalman settings 9a stored for each fold) and 3 seeds. Holm over the 2 comparisons; same decision rule.")
+    add("")
+    title = {"ai_only": "AI only + reach + dir/rec", "hybrid": "Hybrid + dir/rec"}
+    for fs in r["feature_sets"]:
+        add(f"**{N[fs]}**")
+        add("")
+        e = r["entries"]
+        _retune_body(add, r["comparisons"][fs], r["accuracy"].loc[fs], e[e.feature_set == fs], r["chosen"][fs],
+                     r["carried"][fs], r["tests"], g, r["decision"][fs], carried, retuned, name, title[fs], "Holm p")
+    return L
+
+
+def _retune_body(add, c, accuracy, e, chosen, carried_settings, tests, g, d, carried, retuned, name, title,
+                 p_label) -> None:
+    from app.reid.errors import fine_bucket, group_label
+
     rows = []
-    for v in (cf.WITH, rr.RETUNED):
-        a = r["accuracy"].loc[v]
-        vs = "-" if v == cf.WITH else (f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}), "
-                                       f"p {fmt_p(c['p_holm'])}{' - clear' if c['clear_gain'] else ''}")
-        fb = "-" if v == cf.WITH else f"{c['fixed']:,} / {c['broken']:,}"
+    for v in (carried, retuned):
+        a = accuracy.loc[v]
+        vs = "-" if v == carried else (f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}), "
+                                       f"{p_label} {fmt_p(c['p_holm'])}{' - clear' if c['clear_gain'] else ''}")
+        fb = "-" if v == carried else f"{c['fixed']:,} / {c['broken']:,}"
         rows.append([name[v], f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), vs, fb])
-    add(md_table(["AI only + reachability", "Re-entries", "Top-1 %", "Top-3 %", "vs carried-over: points (95% CI), p",
+    add(md_table([title, "Re-entries", "Top-1 %", "Top-3 %", f"vs carried-over: points (95% CI), {p_label}",
                   "fixed / broken"], rows))
     add("")
-    add("Points per seed: " + " / ".join(f"{d:+.2f}" for d in c["seeds"].values()) + ".")
+    add("Points per seed: " + " / ".join(f"{x:+.2f}" for x in c["seeds"].values()) + ".")
     add("")
-    e = r["entries"]
     re = e[(e.kind == "re_entry") & (e.seed == e.seed.min())]
     re = re.assign(bucket=fine_bucket(re.time_out_s), group=group_label(re.group_size))
     subs = {x["subgroup"]: x for x in c["subgroups"]}
@@ -709,9 +747,9 @@ def stage9b_retune_section() -> list[str]:
         for label in labels:
             part = re[re[col] == label]
             x = subs[label]
-            rows.append([label, f"{(part.variant == rr.RETUNED).sum():,}",
-                         pct(100 * part[part.variant == cf.WITH].correct.mean()),
-                         pct(100 * part[part.variant == rr.RETUNED].correct.mean()), f"{x['diff']:+.2f}",
+            rows.append([label, f"{(part.variant == retuned).sum():,}",
+                         pct(100 * part[part.variant == carried].correct.mean()),
+                         pct(100 * part[part.variant == retuned].correct.mean()), f"{x['diff']:+.2f}",
                          f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
     add("**Top-1 % by time out of view and group size** (subgroup tests not corrected)")
     add("")
@@ -721,9 +759,9 @@ def stage9b_retune_section() -> list[str]:
         f"{c['rank2_fixed']:,} fixed by the re-tuned one.")
     add("")
     rows = []
-    for k in sorted(r["chosen"]):
-        new, old = r["chosen"][k], r["carried"][k]
-        rows.append([", ".join(map(str, r["tests"][k])),
+    for k in sorted(chosen):
+        new, old = chosen[k], carried_settings[k]
+        rows.append([", ".join(map(str, tests[k])),
                      f"{old['depth']} / {old['pairs']} / {old['trees']:,} / {old['temperature']:g}",
                      f"{new['depth']} / {new['pairs']} / {new['trees']:,} / {new['temperature']:g}",
                      "same" if all(new[x] == old[x] for x in ("depth", "pairs", "trees", "temperature")) else "changed"])
@@ -731,7 +769,7 @@ def stage9b_retune_section() -> list[str]:
     add("")
     add(md_table(["Outer test fold", "carried over (9a)", "re-tuned with the block", ""], rows))
     add("")
-    picks = list(r["chosen"].values())
+    picks = list(chosen.values())
     edge = []
     for k, label in (("depth", "depth"), ("trees", "trees"), ("temperature", "T")):
         vals = g[k]
@@ -739,10 +777,8 @@ def stage9b_retune_section() -> list[str]:
                     f"bottom end ({min(vals):g}) {sum(p[k] == min(vals) for p in picks)}x")
     add("**Grid edge:** " + "; ".join(edge) + f" (of {len(picks)} folds).")
     add("")
-    d = r["decision"]
     add(f"**Decision:** keep **{name[d['keep']]}** - {d['why']}.")
     add("")
-    return L
 
 
 def write_report(path: Path | None = None) -> Path:
@@ -772,6 +808,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_reach_section()
     L += stage9b_retune_section()
     L += stage9b_dirrec_section()
+    L += stage9b_dirrec_retune_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

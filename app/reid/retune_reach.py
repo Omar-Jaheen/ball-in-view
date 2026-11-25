@@ -1,20 +1,26 @@
-"""Phase 2, Stage 9b-1 confirming retune: AI only + reachability, re-tuned on the 9a grid.
+"""Phase 2, Stage 9b confirming retunes: a kept block, re-tuned on the 9a grid.
 
-Stage 9b-1 kept the reachability block for AI only with the Stage 9a settings
-carried over (not re-tuned). Here the same model (rank:ndcg, the 9a winner) is
-re-tuned with the block present, by exactly the Stage 9a nested search
+When a Stage 9b block is kept, it was evaluated with the Stage 9a settings of
+each fold carried over (chosen without the block). Here the same model (the 9a
+winner of the feature set: AI only rank:ndcg, Hybrid rank:pairwise) is re-tuned
+with the block present, by exactly the Stage 9a nested search
 (``ranking.inner_search``: depth, pairs per sample, tree checkpoint and T on the
-9a grid, pooled inner top-1 after the Hungarian step), on the same 5 outer folds
-and their inner folds, then refit with the same 3 seeds.
+9a grid, pooled inner top-1 after the Hungarian step), on the same 5 outer
+folds and inner folds (Hybrid: the Kalman settings 9a stored for each of them),
+then refit with the same 3 seeds.
 
-Compared against AI only + reachability with carried-over settings (stored in
-stage9b_reach.pkl). Same statistics and decision rule as Stage 9a (one
-comparison, so Holm changes nothing): the retuned settings are kept only with a
-clear gain, no clear loss in any time bucket or group, and a gain in all 3
-seeds; otherwise the carried-over settings stay.
+Compared against the same inputs with carried-over settings. Same statistics
+and decision rule as Stage 9a (Holm over the feature sets re-tuned): the
+retuned settings are kept only with a clear gain, no clear loss in any time
+bucket or group, and a gain in all 3 seeds; otherwise the carried-over
+settings stay.
 
-    python -m app.reid retune-reach --outer 0        (one outer fold; 0-4)
-    python -m app.reid retune-reach --combine
+* 9b-1 (``--block reach``, the default): AI only + reachability.
+* 9b-2 (``--block dirrec``): AI only + reachability + direction/recency;
+  Hybrid + direction/recency.
+
+    python -m app.reid retune-reach [--block dirrec] --outer 0        (one outer fold; 0-4)
+    python -m app.reid retune-reach [--block dirrec] --combine
 """
 
 from __future__ import annotations
@@ -26,105 +32,174 @@ import time
 import pandas as pd
 
 from app.reid import SEED, splits
+from app.reid import compare_features as cf
 from app.reid.compare_features import WITH, BlockArrays, block_path
-from app.reid.errors import PHASE2_DIR, build_caches
+from app.reid.errors import PHASE2_DIR, add_tables, build_caches
 from app.reid.kalman import KalmanParams
 from app.reid.ranking import (CLEAR_P, DEPTHS, OBJECTIVE, PAIRS, SEEDS, TEMPERATURES, TREES, compare, fit_model,
-                              inner_search, paired, score_entries, stacked, subgroups)
+                              inner_search, paired, score_entries, stacked, stage9a_path, subgroups)
 
 FS = "ai_only"
 VARIANT = "R2"                  # the AI only winner (rank:ndcg)
 RETUNED = "W+reach retuned"
+WINNER_VARIANT = {"ai_only": "R2", "hybrid": "R1"}
+RETUNE_FS = {"reach": ("ai_only",), "dirrec": ("ai_only", "hybrid")}   # feature sets that kept the block
 
 
-def retune_path(outer: int | None = None):
-    return PHASE2_DIR / ("stage9b_reach_retune.pkl" if outer is None else f"stage9b_reach_retune_outer{outer}.pkl")
+def labels(block: str) -> tuple[str, str]:
+    """(carried-over label, retuned label)."""
+    carried = cf.LABELS[block][1]
+    return carried, f"{carried} retuned"
 
 
-def run_outer(k: int, caches: dict, log=print) -> dict:
+def retune_path(outer: int | None = None, block: str = "reach"):
+    stem = "stage9b_reach_retune" if block == "reach" else f"stage9b_{block}_retune"
+    return PHASE2_DIR / (f"{stem}.pkl" if outer is None else f"{stem}_outer{outer}.pkl")
+
+
+def run_outer(k: int, caches: dict, rebuild=None, log=print, block: str = "reach") -> dict:
     started = time.perf_counter()
     train_ids, test_ids = splits.train_and_test(k)
-    key = KalmanParams()        # AI only has no Kalman inputs
-    arrays = {m: BlockArrays(caches[m], key) for m in train_ids + test_ids}
-    inner = [([arrays[m] for m in it], [arrays[m] for m in iv]) for it, iv in splits.inner_folds(k)]
-    setting, table = inner_search(VARIANT, FS, inner)
-    log(f"outer {k}: chosen {setting}, {time.perf_counter() - started:.0f} s")
-    X, y, qid = stacked([arrays[m] for m in train_ids], FS)
-    test = [arrays[m] for m in test_ids]
-    entries = []
-    for seed in SEEDS:
-        model = fit_model(X, y, qid, OBJECTIVE[VARIANT], setting["depth"], setting["trees"], setting["pairs"], seed)
-        entries.append(score_entries(model, True, setting["trees"], setting["temperature"], test, FS, caches,
-                                     {"feature_set": FS, "variant": RETUNED, "seed": seed}))
-    return {"outer": k, "test": test_ids, "chosen": setting, "inner_table": table,
-            "entries": pd.concat(entries, ignore_index=True), "runtime_s": time.perf_counter() - started}
+    inner_ids = splits.inner_folds(k)
+    _, retuned_label = labels(block)
+    with open(stage9a_path(k), "rb") as handle:
+        stored = pickle.load(handle)
+    outer_params = KalmanParams(**stored["kalman_outer"])
+    inner_params = [KalmanParams(**p) for p in stored["kalman_inner"]]
+    out = {"outer": k, "test": test_ids, "chosen": {}, "inner_table": {}, "entries": []}
+    for fs in RETUNE_FS[block]:
+        base = {f: cf.base_blocks(f, block) for f in cf.FEATURE_SETS}
+        if fs == "hybrid":
+            needed = {outer_params, *inner_params}
+            for m in train_ids + test_ids:
+                if any(p not in caches[m].tables for p in needed):
+                    add_tables(caches[m], rebuild(m), needed)
+        arrays: dict = {}
+
+        def get(m, key):
+            if (m, key) not in arrays:
+                arrays[(m, key)] = BlockArrays(caches[m], key, block, base)
+            return arrays[(m, key)]
+
+        outer_key = outer_params if fs == "hybrid" else KalmanParams()
+        inner = []
+        for (it, iv), p in zip(inner_ids, inner_params):
+            key = p if fs == "hybrid" else KalmanParams()
+            inner.append(([get(m, key) for m in it], [get(m, key) for m in iv]))
+        variant = WINNER_VARIANT[fs]
+        setting, table = inner_search(variant, fs, inner)
+        log(f"outer {k}: {fs} chosen {setting}, {time.perf_counter() - started:.0f} s")
+        X, y, qid = stacked([get(m, outer_key) for m in train_ids], fs)
+        test = [get(m, outer_key) for m in test_ids]
+        for seed in SEEDS:
+            model = fit_model(X, y, qid, OBJECTIVE[variant], setting["depth"], setting["trees"], setting["pairs"], seed)
+            out["entries"].append(score_entries(model, True, setting["trees"], setting["temperature"], test, fs, caches,
+                                                {"feature_set": fs, "variant": retuned_label, "seed": seed}))
+        out["chosen"][fs], out["inner_table"][fs] = setting, table
+        del arrays
+    if block == "reach":                                   # 9b-1 layout, as stored before
+        out["chosen"], out["inner_table"] = out["chosen"][FS], out["inner_table"][FS]
+    out["entries"] = pd.concat(out["entries"], ignore_index=True)
+    out["runtime_s"] = time.perf_counter() - started
+    return out
 
 
-def combine(outers: list[dict]) -> dict:
-    with open(block_path(), "rb") as handle:
-        reach = pickle.load(handle)
-    carried = reach["entries"]
-    carried = carried[(carried.feature_set == FS) & (carried.variant == WITH)]
-    entries = pd.concat([carried] + [o["entries"] for o in outers], ignore_index=True)
-    both = paired(entries, FS, RETUNED, WITH)
+def _compare(entries: pd.DataFrame, fs: str, new: str, base: str) -> dict:
+    both = paired(entries, fs, new, base)
     row = {**compare(both), "subgroups": subgroups(both)}
     rank2 = both[(both.base == 0) & (both.base_rank == 2)]
     row.update(rank2_errors=len(rank2), rank2_fixed=int(rank2.new.sum()))
-    row["seeds"] = {s: 100 * (lambda p: p.new.mean() - p.base.mean())(paired(entries, FS, RETUNED, WITH, s))
+    row["seeds"] = {s: 100 * (lambda p: p.new.mean() - p.base.mean())(paired(entries, fs, new, base, s))
                     for s in SEEDS}
-    row["p_holm"] = row["p"]                                   # one comparison
+    return row
+
+
+def _decide(row: dict, carried: str, retuned: str, p_label: str) -> dict:
     row["clear_gain"] = row["ci"][0] > 0 and row["p_holm"] < CLEAR_P
     row["clear_losses"] = [s["subgroup"] for s in row["subgroups"] if s["ci"][1] < 0 and s["p"] < CLEAR_P]
     row["all_seeds_up"] = all(v > 0 for v in row["seeds"].values())
     if row["clear_gain"] and not row["clear_losses"] and row["all_seeds_up"]:
-        decision = {"keep": RETUNED, "why": f"clear gain ({row['diff']:+.2f} points), no clear loss in any time "
-                                            "bucket or group, gain in all 3 seeds"}
-    else:
-        why = []
-        if not row["clear_gain"]:
-            why.append(f"gain {row['diff']:+.2f} points not clear (95% CI {row['ci'][0]:+.2f} to "
-                       f"{row['ci'][1]:+.2f}, p {row['p_holm']:.3g})")
-        if row["clear_losses"]:
-            why.append("clear loss in " + ", ".join(row["clear_losses"]))
-        if not row["all_seeds_up"]:
-            why.append("not better in all 3 seeds")
-        decision = {"keep": WITH, "why": "; ".join(why)}
+        return {"keep": retuned, "why": f"clear gain ({row['diff']:+.2f} points), no clear loss in any time "
+                                        "bucket or group, gain in all 3 seeds"}
+    why = []
+    if not row["clear_gain"]:
+        why.append(f"gain {row['diff']:+.2f} points not clear (95% CI {row['ci'][0]:+.2f} to "
+                   f"{row['ci'][1]:+.2f}, {p_label} {row['p_holm']:.3g})")
+    if row["clear_losses"]:
+        why.append("clear loss in " + ", ".join(row["clear_losses"]))
+    if not row["all_seeds_up"]:
+        why.append("not better in all 3 seeds")
+    return {"keep": carried, "why": "; ".join(why)}
+
+
+def combine(outers: list[dict], block: str = "reach") -> dict:
+    from app.reid.report import holm
+
+    carried_label, retuned_label = labels(block)
+    with open(block_path(block=block), "rb") as handle:
+        stored = pickle.load(handle)
+    carried = stored["entries"]
+    fss = RETUNE_FS[block]
+    carried = carried[carried.feature_set.isin(fss) & (carried.variant == carried_label)]
+    entries = pd.concat([carried] + [o["entries"] for o in outers], ignore_index=True)
+    rows = {fs: _compare(entries, fs, retuned_label, carried_label) for fs in fss}
+    for fs, adjusted in zip(fss, holm([rows[fs]["p"] for fs in fss]) if len(fss) > 1 else [rows[fss[0]]["p"]]):
+        rows[fs]["p_holm"] = adjusted
+    p_label = "p" if len(fss) == 1 else "Holm p"
+    decisions = {fs: _decide(rows[fs], carried_label, retuned_label, p_label) for fs in fss}
     re = entries[(entries.kind == "re_entry") & (entries.seed == SEED)]
-    return {"comparison": row, "decision": decision,
-            "accuracy": re.groupby("variant").agg(n=("correct", "size"), top1=("correct", "mean"),
-                                                  top3=("top3", "mean")).mul([1, 100, 100]),
-            "chosen": {o["outer"]: o["chosen"] for o in outers},
-            "carried": {k: s for (k, fs), s in reach["settings"].items() if fs == FS},
-            "tests": {o["outer"]: o["test"] for o in outers},
-            "grid": {"depth": DEPTHS, "pairs": PAIRS, "trees": TREES, "temperature": TEMPERATURES},
-            "runtime_s": sum(o["runtime_s"] for o in outers), "entries": entries}
+    grid = {"depth": DEPTHS, "pairs": PAIRS, "trees": TREES, "temperature": TEMPERATURES}
+    tests = {o["outer"]: o["test"] for o in outers}
+    runtime = sum(o["runtime_s"] for o in outers)
+
+    def carried_settings(fs):
+        return {k: s for (k, f), s in stored["settings"].items() if f == fs}
+
+    if block == "reach":                                   # 9b-1 layout, as stored before
+        return {"comparison": rows[FS], "decision": decisions[FS],
+                "accuracy": re.groupby("variant").agg(n=("correct", "size"), top1=("correct", "mean"),
+                                                      top3=("top3", "mean")).mul([1, 100, 100]),
+                "chosen": {o["outer"]: o["chosen"] for o in outers}, "carried": carried_settings(FS),
+                "tests": tests, "grid": grid, "runtime_s": runtime, "entries": entries}
+    return {"block": block, "labels": (carried_label, retuned_label), "feature_sets": fss,
+            "comparisons": rows, "decision": decisions,
+            "accuracy": re.groupby(["feature_set", "variant"]).agg(n=("correct", "size"), top1=("correct", "mean"),
+                                                                   top3=("top3", "mean")).mul([1, 100, 100]),
+            "chosen": {fs: {o["outer"]: o["chosen"][fs] for o in outers} for fs in fss},
+            "carried": {fs: carried_settings(fs) for fs in fss},
+            "tests": tests, "grid": grid, "runtime_s": runtime, "entries": entries}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.reid retune-reach",
-                                     description="Stage 9b-1 confirming retune (AI only + reachability).")
+                                     description="Stage 9b confirming retunes of kept blocks.")
+    parser.add_argument("--block", choices=tuple(RETUNE_FS), default="reach")
     parser.add_argument("--outer", type=int, choices=range(splits.N_FOLDS))
     parser.add_argument("--combine", action="store_true")
     parser.add_argument("--export-dir")
     parser.add_argument("--data-dir")
     args = parser.parse_args(argv)
+    block = args.block
     splits.check_allowed(splits.DEV_MATCHES)
     if args.outer is not None:
-        caches, _ = build_caches(splits.DEV_MATCHES, args.export_dir, args.data_dir)
-        result = run_outer(args.outer, caches)
-        with open(retune_path(args.outer), "wb") as handle:
+        caches, rebuild = build_caches(splits.DEV_MATCHES, args.export_dir, args.data_dir)
+        result = run_outer(args.outer, caches, rebuild, block=block)
+        with open(retune_path(args.outer, block), "wb") as handle:
             pickle.dump(result, handle)
-        print(f"saved {retune_path(args.outer)} ({result['runtime_s']:.0f} s)")
+        print(f"saved {retune_path(args.outer, block)} ({result['runtime_s']:.0f} s)")
     if args.combine:
         parts = []
         for k in range(splits.N_FOLDS):
-            with open(retune_path(k), "rb") as handle:
+            with open(retune_path(k, block), "rb") as handle:
                 parts.append(pickle.load(handle))
-        results = combine(parts)
-        with open(retune_path(), "wb") as handle:
+        results = combine(parts, block)
+        with open(retune_path(block=block), "wb") as handle:
             pickle.dump(results, handle)
-        results["entries"].to_csv(PHASE2_DIR / "stage9b_reach_retune_entries.csv", index=False)
-        print(f"ai_only: keep {results['decision']['keep']} - {results['decision']['why']}")
+        stem = "stage9b_reach_retune" if block == "reach" else f"stage9b_{block}_retune"
+        results["entries"].to_csv(PHASE2_DIR / f"{stem}_entries.csv", index=False)
+        decisions = results["decision"] if block != "reach" else {FS: results["decision"]}
+        for fs, d in decisions.items():
+            print(f"{fs}: keep {d['keep']} - {d['why']}")
         from app.reid.phase2_report import write_report
 
         print(f"wrote {write_report()}")

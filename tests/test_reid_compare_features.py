@@ -98,6 +98,15 @@ class RetuneReachTests(unittest.TestCase):
     def test_identical_answers_keep_carried_over(self) -> None:
         self.assertEqual(self._decide(better=False), cf.WITH)
 
+    def test_dirrec_retune_labels_and_models(self) -> None:
+        from app.reid import retune_reach as rr
+
+        self.assertEqual(rr.labels("reach"), (cf.WITH, rr.RETUNED))               # 9b-1 labels unchanged
+        self.assertEqual(rr.labels("dirrec"), ("W9b1+dirrec", "W9b1+dirrec retuned"))
+        self.assertEqual(rr.RETUNE_FS["dirrec"], ("ai_only", "hybrid"))
+        self.assertEqual(rr.WINNER_VARIANT, {"ai_only": "R2", "hybrid": "R1"})
+        self.assertEqual(rr.retune_path().name, "stage9b_reach_retune.pkl")
+
     def test_clear_win_keeps_retuned(self) -> None:
         from app.reid import retune_reach as rr
 
