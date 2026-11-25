@@ -424,3 +424,81 @@ At the ends of this grid: depth: 8 at the low end (8), 0 at the high end (12); t
 
 * **AI only: keep 9a winner (rank:ndcg).** gain +0.02 points not clear (95% CI -0.11 to +0.16, Holm p 0.986); clear loss in 3+ together; not better in all 3 seeds.
 * **Hybrid: keep 9a winner (rank:pairwise).** gain +0.04 points not clear (95% CI -0.07 to +0.16, Holm p 0.986).
+
+## Stage 9b-1: reachability inputs
+
+Could the candidate have got from where the camera last saw him to the entry point in the time he was out of view? Five new inputs, all computed from two existing inputs of the same entry's candidates (distance from the last-seen position to the entry, and time out of view):
+
+* `req_speed`: distance / time out (time floored at one frame), the average speed needed;
+* `rank_req_speed`, `gap_req_speed`: its rank and its gap to the easiest candidate of the same entry;
+* `reachable`: required speed <= 9 m/s (a sprint limit fixed in advance, not tuned); `n_reachable`: how many candidates of the entry are reachable.
+
+Built on the winner of each feature set (AI only: Stage 9a settings; Hybrid: Stage 9a settings), with the settings chosen in each outer fold carried over (not re-tuned), so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**Check before evaluating:** the TRUE player is marked "not reachable" in **0.056%** of 57,051 re-entries (32 cases; highest match 3835 with 0.24%; limit 1%). These are short gaps (median 1.8 s) where the required speed is just above the limit, most likely position noise at the camera edge.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the winner without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs winner: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | winner | 57,051 | 89.8 | 98.1 | - | - |
+| AI only | winner + reachability | 57,051 | 90.2 | 98.3 | **+0.32** (+0.16 to +0.48), Holm p < 0.0001 - clear | 999 / 819 |
+| Hybrid | winner | 57,051 | 90.5 | 98.3 | - | - |
+| Hybrid | winner + reachability | 57,051 | 90.6 | 98.3 | **+0.06** (-0.09 to +0.21), Holm p 0.4322 | 795 / 763 |
+
+Points per seed: AI only +0.32 / +0.34 / +0.33; Hybrid +0.06 / +0.23 / +0.20.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | winner | + reachability | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| AI only | 1-5 s | 22,116 | 98.0 | 98.3 | +0.29 | +0.14 to +0.44 | < 0.0001 |
+| AI only | 5-10 s | 10,816 | 89.1 | 89.9 | +0.79 | +0.41 to +1.16 | < 0.0001 |
+| AI only | 10-30 s | 12,053 | 78.4 | 78.5 | +0.11 | -0.36 to +0.57 | 0.6704 |
+| AI only | 30-60 s | 3,530 | 65.3 | 65.2 | -0.08 | -1.16 to +0.98 | 0.9130 |
+| AI only | 60 s+ | 1,231 | 71.1 | 72.7 | +1.62 | -0.22 to +3.56 | 0.0594 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| Hybrid | 1-5 s | 22,116 | 98.3 | 98.5 | +0.14 | +0.03 to +0.25 | 0.0075 |
+| Hybrid | 5-10 s | 10,816 | 90.3 | 90.5 | +0.21 | -0.11 to +0.54 | 0.2017 |
+| Hybrid | 10-30 s | 12,053 | 79.8 | 79.2 | -0.55 | -0.99 to -0.11 | 0.0165 |
+| Hybrid | 30-60 s | 3,530 | 65.4 | 66.7 | +1.27 | +0.19 to +2.31 | 0.0119 |
+| Hybrid | 60 s+ | 1,231 | 72.9 | 72.9 | -0.08 | -1.64 to +1.34 | 1.0000 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | winner | + reachability | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 91.3 | 91.6 | +0.31 | +0.18 to +0.44 | < 0.0001 |
+| AI only | 2 together | 4,043 | 87.1 | 88.2 | +1.06 | +0.26 to +1.90 | 0.0037 |
+| AI only | 3+ together | 3,138 | 70.5 | 69.9 | -0.54 | -1.98 to +0.77 | 0.3945 |
+| Hybrid | alone | 49,870 | 92.0 | 92.0 | +0.00 | -0.13 to +0.13 | 1.0000 |
+| Hybrid | 2 together | 4,043 | 88.0 | 88.6 | +0.59 | -0.14 to +1.34 | 0.0879 |
+| Hybrid | 3+ together | 3,138 | 70.5 | 70.7 | +0.22 | -1.30 to +1.72 | 0.7438 |
+
+**"Truth ranked 2nd" errors of the winner: how many are fixed?**
+
+| Feature set | Winner errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 3,482 | 777 (22.3%) | 999 | 819 | +180 |
+| Hybrid | 3,243 | 579 (17.9%) | 795 | 763 | +32 |
+
+**Error types (Stage 8 rule, seed 1 of 3), winner -> winner + reachability**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 815 | 820 | +5 | 823 | 798 | -25 |
+| Hungarian override | 65 | 50 | -15 | 56 | 53 | -3 |
+| nearest-position trap | 2,433 | 2,290 | -143 | 2,149 | 2,161 | +12 |
+| long-gap role mix-up | 556 | 557 | +1 | 539 | 519 | -20 |
+| other | 1,926 | 1,898 | -28 | 1,849 | 1,853 | +4 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only req_speed 6.6%, rank_req_speed 0.6%, gap_req_speed 2.9%, reachable 0.0%, n_reachable 0.6%; Hybrid req_speed 0.9%, rank_req_speed 0.7%, gap_req_speed 1.3%, reachable 0.0%, n_reachable 0.4%.
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep winner + reachability.** clear gain (+0.32 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+* **Hybrid: keep winner.** gain +0.06 points not clear (95% CI -0.09 to +0.21, Holm p 0.432); clear loss in 10-30 s.
+
