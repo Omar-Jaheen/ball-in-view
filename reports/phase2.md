@@ -887,3 +887,85 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 * **AI only: keep current model + team shape.** clear gain (+1.68 points), no clear loss in any time bucket or group, gain in all 3 seeds.
 * **Hybrid: keep current model + team shape.** clear gain (+1.57 points), no clear loss in any time bucket or group, gain in all 3 seeds.
 
+### Stage 9b-3, confirming retune: both feature sets with team shape
+
+Both feature sets kept the block with the Stage 9a settings of each fold carried over. Here each model (AI only: rank:ndcg with reachability + direction/recency + team shape; Hybrid: rank:pairwise with direction/recency + team shape) is re-tuned with all its inputs present, by exactly the Stage 9a nested search: depth [4, 6, 8], pairs per sample [1, 4], tree checkpoint [200, 400, 800], T [0.5, 1.0, 2.0], pooled inner top-1 after the Hungarian step, same inner folds (Hybrid: the Kalman settings 9a stored for each fold) and 3 seeds. Holm over the 2 comparisons; same decision rule.
+
+**AI only**
+
+| AI only + reach + dir/rec + shape | Re-entries | Top-1 % | Top-3 % | vs carried-over: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| carried-over settings (9b-3) | 57,051 | 92.5 | 98.8 | - | - |
+| re-tuned with the block | 57,051 | 92.5 | 98.7 | **-0.04** (-0.10 to +0.03), Holm p 0.6990 | 218 / 239 |
+
+Points per seed: -0.04 / -0.04 / +0.01.
+
+**Top-1 % by time out of view and group size** (subgroup tests not corrected)
+
+| Subgroup | n | carried-over | re-tuned | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| 1-5 s | 22,116 | 98.4 | 98.4 | -0.02 | -0.08 to +0.04 | 0.5601 |
+| 5-10 s | 10,816 | 91.3 | 91.2 | -0.07 | -0.25 to +0.08 | 0.4841 |
+| 10-30 s | 12,053 | 84.5 | 84.5 | +0.02 | -0.18 to +0.21 | 0.9406 |
+| 30-60 s | 3,530 | 75.6 | 75.6 | -0.06 | -0.56 to +0.50 | 0.9219 |
+| 60 s+ | 1,231 | 78.8 | 78.1 | -0.65 | -1.48 to +0.16 | 0.1686 |
+| alone | 49,870 | 93.8 | 93.8 | +0.01 | -0.04 to +0.06 | 0.8067 |
+| 2 together | 4,043 | 91.1 | 90.7 | -0.45 | -0.83 to -0.05 | 0.0222 |
+| 3+ together | 3,138 | 73.1 | 72.8 | -0.25 | -1.01 to +0.55 | 0.5455 |
+
+"Truth ranked 2nd" errors of the carried-over model: 2,681, of which 169 fixed by the re-tuned one.
+
+**Settings per outer fold** (depth / pairs / trees / T)
+
+| Outer test fold | carried over (9a) | re-tuned with the block |  |
+| :--- | ---: | ---: | ---: |
+| 3812, 3835, 3852 | 8 / 1 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | same |
+| 3813, 3836, 3853 | 8 / 4 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | changed |
+| 3814, 3839 | 8 / 4 / 800 / 0.5 | 8 / 4 / 800 / 0.5 | same |
+| 3815, 3848 | 8 / 1 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | same |
+| 3833, 3849 | 8 / 4 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | changed |
+
+**Grid edge:** depth at the top end (8) 5x, at the bottom end (4) 0x; trees at the top end (800) 5x, at the bottom end (200) 0x; T at the top end (2) 0x, at the bottom end (0.5) 5x (of 5 folds).
+
+**Decision:** keep **carried-over settings (9b-3)** - gain -0.04 points not clear (95% CI -0.10 to +0.03, Holm p 0.699); clear loss in 2 together; not better in all 3 seeds.
+
+**Hybrid**
+
+| Hybrid + dir/rec + shape | Re-entries | Top-1 % | Top-3 % | vs carried-over: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| carried-over settings (9b-3) | 57,051 | 92.6 | 98.8 | - | - |
+| re-tuned with the block | 57,051 | 92.5 | 98.7 | **-0.04** (-0.15 to +0.07), Holm p 0.6990 | 408 / 431 |
+
+Points per seed: -0.04 / -0.02 / +0.03.
+
+**Top-1 % by time out of view and group size** (subgroup tests not corrected)
+
+| Subgroup | n | carried-over | re-tuned | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| 1-5 s | 22,116 | 98.4 | 98.4 | -0.03 | -0.16 to +0.09 | 0.6137 |
+| 5-10 s | 10,816 | 91.8 | 91.7 | -0.06 | -0.29 to +0.19 | 0.7197 |
+| 10-30 s | 12,053 | 84.4 | 84.4 | +0.03 | -0.31 to +0.36 | 0.8730 |
+| 30-60 s | 3,530 | 75.9 | 75.6 | -0.28 | -1.02 to +0.45 | 0.4502 |
+| 60 s+ | 1,231 | 78.3 | 77.9 | -0.41 | -1.43 to +0.70 | 0.5831 |
+| alone | 49,870 | 94.0 | 94.0 | -0.03 | -0.10 to +0.05 | 0.5634 |
+| 2 together | 4,043 | 90.3 | 90.2 | -0.05 | -0.71 to +0.65 | 0.9285 |
+| 3+ together | 3,138 | 73.0 | 72.8 | -0.22 | -1.39 to +0.91 | 0.6782 |
+
+"Truth ranked 2nd" errors of the carried-over model: 2,657, of which 312 fixed by the re-tuned one.
+
+**Settings per outer fold** (depth / pairs / trees / T)
+
+| Outer test fold | carried over (9a) | re-tuned with the block |  |
+| :--- | ---: | ---: | ---: |
+| 3812, 3835, 3852 | 8 / 4 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | changed |
+| 3813, 3836, 3853 | 8 / 4 / 800 / 0.5 | 8 / 4 / 800 / 0.5 | same |
+| 3814, 3839 | 8 / 4 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | changed |
+| 3815, 3848 | 8 / 1 / 800 / 0.5 | 8 / 4 / 800 / 0.5 | changed |
+| 3833, 3849 | 8 / 4 / 800 / 0.5 | 8 / 1 / 800 / 0.5 | changed |
+
+**Grid edge:** depth at the top end (8) 5x, at the bottom end (4) 0x; trees at the top end (800) 5x, at the bottom end (200) 0x; T at the top end (2) 0x, at the bottom end (0.5) 5x (of 5 folds).
+
+**Decision:** keep **carried-over settings (9b-3)** - gain -0.04 points not clear (95% CI -0.15 to +0.07, Holm p 0.699); not better in all 3 seeds.
+

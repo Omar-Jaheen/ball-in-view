@@ -823,27 +823,44 @@ def stage9b_retune_section() -> list[str]:
 
 def stage9b_dirrec_retune_section() -> list[str]:
     """Stage 9b-2 confirming retune (reads reports/phase2/stage9b_dirrec_retune.pkl)."""
+    return stage9b_block_retune_section(
+        "dirrec", "### Stage 9b-2, confirming retune: both feature sets with direction/recency",
+        "Both feature sets kept the block with the Stage 9a settings of each fold carried over. Here each model "
+        "(AI only: rank:ndcg with reachability + direction/recency; Hybrid: rank:pairwise with direction/recency) is "
+        "re-tuned with all its inputs present",
+        "carried-over settings (9b-2)", {"ai_only": "AI only + reach + dir/rec", "hybrid": "Hybrid + dir/rec"})
+
+
+def stage9b_shape_retune_section() -> list[str]:
+    """Stage 9b-3 confirming retune (reads reports/phase2/stage9b_shape_retune.pkl)."""
+    return stage9b_block_retune_section(
+        "shape", "### Stage 9b-3, confirming retune: both feature sets with team shape",
+        "Both feature sets kept the block with the Stage 9a settings of each fold carried over. Here each model "
+        "(AI only: rank:ndcg with reachability + direction/recency + team shape; Hybrid: rank:pairwise with "
+        "direction/recency + team shape) is re-tuned with all its inputs present",
+        "carried-over settings (9b-3)",
+        {"ai_only": "AI only + reach + dir/rec + shape", "hybrid": "Hybrid + dir/rec + shape"})
+
+
+def stage9b_block_retune_section(block: str, heading: str, lead: str, carried_name: str, title: dict) -> list[str]:
     from app.reid import ranking, retune_reach as rr
 
-    L = ["### Stage 9b-2, confirming retune: both feature sets with direction/recency", ""]
-    path = rr.retune_path(block="dirrec")
+    L = [heading, ""]
+    path = rr.retune_path(block=block)
     if not path.is_file():
-        return L + ["*Not computed yet: `python -m app.reid retune-reach --block dirrec`.*", ""]
+        return L + [f"*Not computed yet: `python -m app.reid retune-reach --block {block}`.*", ""]
     with open(path, "rb") as handle:
         r = pickle.load(handle)
     add = L.append
     carried, retuned = r["labels"]
-    name = {carried: "carried-over settings (9b-2)", retuned: "re-tuned with the block"}
+    name = {carried: carried_name, retuned: "re-tuned with the block"}
     g = r["grid"]
     N = ranking.FEATURE_SET_NAMES
-    add("Both feature sets kept the block with the Stage 9a settings of each fold carried over. Here each model "
-        "(AI only: rank:ndcg with reachability + direction/recency; Hybrid: rank:pairwise with direction/recency) is "
-        "re-tuned with all its inputs present, by exactly the Stage 9a nested search: "
+    add(lead + ", by exactly the Stage 9a nested search: "
         f"depth {list(g['depth'])}, pairs per sample {list(g['pairs'])}, tree checkpoint {list(g['trees'])}, "
         f"T {list(g['temperature'])}, pooled inner top-1 after the Hungarian step, same inner folds (Hybrid: the "
         "Kalman settings 9a stored for each fold) and 3 seeds. Holm over the 2 comparisons; same decision rule.")
     add("")
-    title = {"ai_only": "AI only + reach + dir/rec", "hybrid": "Hybrid + dir/rec"}
     for fs in r["feature_sets"]:
         add(f"**{N[fs]}**")
         add("")
@@ -941,6 +958,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_dirrec_retune_section()
     L += stage9b_block_section("speed")
     L += stage9b_block_section("shape")
+    L += stage9b_shape_retune_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
