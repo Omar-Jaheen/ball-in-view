@@ -46,3 +46,63 @@ class ReachBlockTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RetuneReachTests(unittest.TestCase):
+    """Confirming retune: same 9a grid and model; the decision rule keeps the carried-over settings unless the
+    retuned ones clearly win."""
+
+    def test_same_grid_and_model_as_9a(self) -> None:
+        from app.reid import ranking, retune_reach as rr
+
+        self.assertEqual(rr.VARIANT, "R2")
+        self.assertEqual(ranking.OBJECTIVE[rr.VARIANT], "ndcg")
+        self.assertEqual(rr.FS, "ai_only")
+
+    def _entries(self, better: bool) -> pd.DataFrame:
+        from app.reid import ranking, retune_reach as rr
+
+        rng = np.random.default_rng(0)
+        times = [0.5, 3.0, 7.0, 20.0, 45.0, 90.0]
+        rows = []
+        for seed in ranking.SEEDS:
+            i = 0
+            for m in (1, 2):
+                for t in times:
+                    for g in (1, 2, 3):
+                        for _ in range(400):
+                            base = int(rng.random() < 0.8)
+                            new = 1 if (better and t > 1) else base
+                            for variant, ok in ((cf.WITH, base), (rr.RETUNED, new)):
+                                rows.append({"feature_set": "ai_only", "variant": variant, "seed": seed,
+                                             "match_id": m, "entry_index": i, "kind": "re_entry",
+                                             "time_out_s": t, "group_size": g, "minute": (i % 900) / 10,
+                                             "correct": ok, "top3": 1, "rank_truth": 1 if ok else 2})
+                            i += 1
+        return pd.DataFrame(rows)
+
+    def _decide(self, better: bool) -> str:
+        import pickle
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        from app.reid import retune_reach as rr
+
+        e = self._entries(better)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "reach.pkl"
+            with open(path, "wb") as handle:
+                pickle.dump({"entries": e[e.variant == cf.WITH], "settings": {}}, handle)
+            outer = {"outer": 0, "test": [1, 2], "chosen": {}, "runtime_s": 0.0,
+                     "entries": e[e.variant == rr.RETUNED]}
+            with mock.patch.object(rr, "block_path", return_value=path):
+                return rr.combine([outer])["decision"]["keep"]
+
+    def test_identical_answers_keep_carried_over(self) -> None:
+        self.assertEqual(self._decide(better=False), cf.WITH)
+
+    def test_clear_win_keeps_retuned(self) -> None:
+        from app.reid import retune_reach as rr
+
+        self.assertEqual(self._decide(better=True), rr.RETUNED)
