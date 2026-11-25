@@ -1,0 +1,26 @@
+:root {
+  --surface: #fcfcfb;
+  --panel: #f3f2ef;
+  --line: #e4e3df;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #8a8984;
+  --home: #2a78d6;
+  --away: #eb6834;
+  --v1: #eb6834;
+  --v2: #1baf7a;
+  --v3: #6250d6;
+  --last: #2a78d6;
+  --random: #9a9893;
+  --good: #0ca30c;
+  --bad: #d03b3b;
+  --cam: #eda100;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--surface); color: var(--ink); font-family: var(--font); }
+button, select, input { font-family: inherit; }
+.ok { color: var(--good); }
+.bad { color: var(--bad); }
+.muted { color: var(--ink-2); }
+.v1c { color: var(--v1); } .v2c { color: var(--v2); } .v3c { color: var(--v3); }
