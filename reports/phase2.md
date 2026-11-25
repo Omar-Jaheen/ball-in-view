@@ -882,6 +882,8 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 | Hybrid | `hole_score` | 0.080 | 1.5% | 0.069 | 1.1% | 0.020 | 0.4% |
 | Hybrid | pairs | 91,440 |  | 167,877 |  | 34,966 |  |
 
+**Caution (true history):** the visible teammates behind the team shift are identified by their true real IDs, like every other per-decision input in this mode. In live (chained) use some of those IDs would be the model's own earlier answers, so the gain there may be somewhat smaller. The locked final test uses the same true-history mode, so this concerns how the result carries over to live use, not the test numbers.
+
 **Decision** (same rule as 9a, fixed before the results)
 
 * **AI only: keep current model + team shape.** clear gain (+1.68 points), no clear loss in any time bucket or group, gain in all 3 seeds.

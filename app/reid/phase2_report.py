@@ -781,6 +781,11 @@ def stage9b_block_section(block: str) -> list[str]:
     add("")
     if block == "shape":
         _contrib_split(r, add, N)
+        add("**Caution (true history):** the visible teammates behind the team shift are identified by their true real "
+            "IDs, like every other per-decision input in this mode. In live (chained) use some of those IDs would be "
+            "the model's own earlier answers, so the gain there may be somewhat smaller. The locked final test uses the "
+            "same true-history mode, so this concerns how the result carries over to live use, not the test numbers.")
+        add("")
     if block == "speed":
         add("**Note:** speed profile: small, consistent but not significant gain for Hybrid (positive in all 3 seeds, "
             "largest at 10-30 s, but Holm p above 0.05, so not kept under the rule fixed in advance).")
