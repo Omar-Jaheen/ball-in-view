@@ -634,6 +634,68 @@ def _shape_intro(cf, r, add, N) -> None:
     add("")
 
 
+OVERLAP_CLOSE = 0.95           # Pearson r above this: "very close" to 9b-3 (fixed before the results)
+
+
+def _zone_intro(cf, r, add, N) -> None:
+    add("The 9b-3 shift moves every teammate's slot by the same amount: right when the whole team moves up or down, "
+        "but a player's place WITHIN the team also changes with the ball. Full-backs push up and wide when the ball "
+        "is in the opponents' third while centre-backs stay; a winger drops back when it is in his own third, and "
+        "tucks in when it is on the far side. Two players with similar usual slots can then be told apart by where "
+        "each usually stands when the ball is where it is now. There is no possession data (Event Data is not an "
+        "input), so the ball's third along the pitch stands in for attacking vs defending.")
+    add("")
+    add(f"Ball zones (fixed in advance): thirds of the length x thirds of the width = {cf.N_THIRDS ** 2} zones, from "
+        "the camera's ball position mirrored to odd-period coordinates like the usual slot, so each team's zones "
+        "mean the same in both halves. Zone role = the candidate's average in-camera position before the entry frame "
+        "over the frames with the ball in the entry frame's zone; with fewer than "
+        f"{cf.MIN_ZONE_FRAMES} such frames, his plain usual slot (fallback). The team shift is redone with the "
+        "visible teammates' zone roles (same median rule as 9b-3). Eight inputs, the same for both feature sets:")
+    add("")
+    add("* `d_zrole`, `rank_d_zrole`, `gap_d_zrole`: entry point to his zone role (no shift);")
+    add("* `d_zshape`, `rank_d_zshape`, `gap_d_zshape`: entry point to his zone role + the zone-based shift;")
+    add("* `zone_n`: his frames in that zone (0 = fallback); `zone_move`: zone role to plain slot (how much his role "
+        "changes with the ball).")
+    add("")
+    base = r["base_blocks"]
+    add("Built on the current models (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, "
+          "3 seeds and statistics; Holm over the 2 comparisons.")
+    add("")
+    c, o = r["check"]["zone"], r["check"]["overlap"]
+    add(f"**Coverage:** fallback to the plain slot for {int(c['pairs with fallback'].sum()):,} of "
+        f"{int(c['pairs'].sum()):,} candidate pairs ({100 * c['pairs with fallback'].sum() / c['pairs'].sum():.1f}%) "
+        f"and {int(c['true players with fallback'].sum()):,} of {int(c['true players'].sum()):,} true players "
+        f"({100 * c['true players with fallback'].sum() / c['true players'].sum():.1f}%); median "
+        f"{c['median zone_n (zone roles)'].median():,.0f} frames behind a zone role; median `zone_move` "
+        f"{c['median zone_move (m)'].median():.1f} m.")
+    add("")
+    close = o["pearson"] > OVERLAP_CLOSE
+    add(f"**Overlap with 9b-3:** over {o['pairs']:,} pairs with both, `d_zshape` and 9b-3's `d_shape` have Pearson r "
+        f"**{o['pearson']:.3f}** (Spearman {o['spearman']:.3f}; {o['pearson (real zone roles)']:.3f} where a real zone "
+        f"role is used); median absolute difference {o['median abs diff (m)']:.1f} m "
+        f"({o['median abs diff, real zone roles (m)']:.1f} m with real zone roles), within 1 m for "
+        f"{o['share within 1 m %']:.0f}% of pairs. "
+        + (f"**These are very close (r above {OVERLAP_CLOSE}): the zone role mostly repeats the 9b-3 team shape.**"
+           if close else f"Below the {OVERLAP_CLOSE} mark fixed in advance, so the zone role is not just a copy of "
+                         "the 9b-3 team shape."))
+    add("")
+
+
+def _fallback_table(r, add, N) -> None:
+    rows = []
+    for cmp_ in r["comparisons"]:
+        for label, x in cmp_.get("by_fallback", {}).items():
+            rows.append([N[cmp_["feature_set"]], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]),
+                         f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
+    if rows:
+        add("**Gain by whether the TRUE player had a real zone role or the fallback** (not Holm-corrected)")
+        add("")
+        add(md_table(["Feature set", "True player", "n", "before", "after", "Points", "95% CI", "McNemar p"], rows))
+        add("")
+
+
 def _focus_table(r, add, N, name, WINNER, WITH) -> None:
     """The weakest groups first: 30-60 s, 60 s+, 30 s+ combined, 3+ together."""
     rows = []
@@ -684,6 +746,8 @@ BLOCK_SECTIONS = {
               "`python -m app.reid compare-features --block speed`"),
     "shape": ("## Stage 9b-3: team shape and holes in the visible formation", "team shape", _shape_intro,
               "`python -m app.reid compare-features --block shape`"),
+    "zone": ("## Stage 9b-5: role by game phase (ball zone)", "zone role", _zone_intro,
+             "`python -m app.reid compare-features --block zone`"),
 }
 
 
@@ -720,7 +784,7 @@ def stage9b_block_section(block: str) -> list[str]:
     add(f"**Baseline reproduced:** refitting the {base_name} without the new inputs gave the stored answers in "
         f"{sum(rep.values())} of {len(rep)} (fold, feature set) refits.")
     add("")
-    if block == "shape":
+    if block in ("shape", "zone"):
         _focus_table(r, add, N, name, WINNER, WITH)
     acc = r["accuracy"]
     rows = []
@@ -779,6 +843,8 @@ def stage9b_block_section(block: str) -> list[str]:
     add("Share of the model's total gain importance taken by the new inputs (mean over folds): " + "; ".join(
         f"{N[fs]} " + ", ".join(f"{k} {v:.1f}%" for k, v in imp.items()) for fs, imp in r["importance"].items()) + ".")
     add("")
+    if block == "zone":
+        _fallback_table(r, add, N)
     if block == "shape":
         _contrib_split(r, add, N)
         add("**Caution (true history):** the visible teammates behind the team shift are identified by their true real "
@@ -845,6 +911,21 @@ def stage9b_shape_retune_section() -> list[str]:
         "direction/recency + team shape) is re-tuned with all its inputs present",
         "carried-over settings (9b-3)",
         {"ai_only": "AI only + reach + dir/rec + shape", "hybrid": "Hybrid + dir/rec + shape"})
+
+
+def stage9b_zone_retune_section() -> list[str]:
+    """Stage 9b-5 confirming retune (reads reports/phase2/stage9b_zone_retune.pkl); only shown once run."""
+    from app.reid import retune_reach as rr
+
+    if not rr.retune_path(block="zone").is_file():
+        return []
+    return stage9b_block_retune_section(
+        "zone", "### Stage 9b-5, confirming retune: both feature sets with the zone role",
+        "The kept feature sets used the Stage 9a settings of each fold carried over. Here each model (AI only: "
+        "rank:ndcg with reachability + direction/recency + team shape + zone role; Hybrid: rank:pairwise with "
+        "direction/recency + team shape + zone role) is re-tuned with all its inputs present",
+        "carried-over settings (9b-5)",
+        {"ai_only": "AI only + ... + shape + zone", "hybrid": "Hybrid + ... + shape + zone"})
 
 
 def stage9b_block_retune_section(block: str, heading: str, lead: str, carried_name: str, title: dict) -> list[str]:
@@ -964,6 +1045,8 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_block_section("speed")
     L += stage9b_block_section("shape")
     L += stage9b_shape_retune_section()
+    L += stage9b_block_section("zone")
+    L += stage9b_zone_retune_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

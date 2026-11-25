@@ -87,6 +87,22 @@ Everything uses frames before the entry plus visible positions and the camera
 triangle AT the entry frame; leak test cut at the entry frame.
 
     python -m app.reid compare-features --block shape --check | --outer K | --combine
+
+Stage 9b-5, role by game phase (``--block zone``)
+-------------------------------------------------
+The 9b-3 shift moves every slot by the same amount; a player's place WITHIN the
+team also changes with the ball (full-backs push up when the ball is in the
+opponents' third, a winger tucks in when it is on the far side). Ball zones:
+thirds of the length x thirds of the width = 9 zones, from the camera's ball
+position mirrored to odd-period coordinates like ``role_mean``. Zone role = the
+candidate's average in-camera position before the entry, over frames with the
+ball in the entry frame's zone; at least 300 such frames, else his plain usual
+slot (fallback). The team shift is redone with the visible teammates' zone
+roles (same median rule as 9b-3). Inputs: ``d_zrole`` and ``d_zshape`` (zone
+role without / with the zone-based shift), each with rank and gap; ``zone_n``
+(0 = fallback); ``zone_move`` (zone role to plain slot).
+
+    python -m app.reid compare-features --block zone --check | --outer K | --combine
 """
 
 from __future__ import annotations
@@ -114,7 +130,7 @@ BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable",
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
-ORDER = ("reach", "dirrec", "speed", "shape")   # evaluation order; each builds on what the earlier ones kept
+ORDER = ("reach", "dirrec", "speed", "shape", "zone")   # evaluation order; each builds on the earlier kept ones
 _DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
 BLOCK_INPUTS = {
     "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
@@ -337,8 +353,129 @@ def shape_block(table: pd.DataFrame) -> pd.DataFrame:
     }, index=table.index)
 
 
-BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block, "shape": shape_block}
-PRECOMPUTE = {"speed": (speed_profile, PROFILE_COLS, "prof_n"), "shape": (shape_profile, SHAPE_COLS, "shape_n")}
+MIN_ZONE_FRAMES = 300          # frames in the entry's ball zone needed for a zone role (else the plain slot)
+N_THIRDS = 3                   # zones: thirds of the length x thirds of the width
+ZONE_COLS = ["d_zrole", "d_zshape", "zone_n", "zone_move", "zshape_n"]
+ZONE_INPUTS = ["d_zrole", "rank_d_zrole", "gap_d_zrole", "d_zshape", "rank_d_zshape", "gap_d_zshape", "zone_n",
+               "zone_move"]
+BLOCK_INPUTS["zone"] = {fs: ZONE_INPUTS for fs in FEATURE_SETS}
+LABELS["zone"] = ("W9b3", "W9b3+zone")
+EARLY_COLS["zone"] = ZONE_INPUTS                             # everything: cut at the entry frame
+
+
+def ball_zone(bx, by, pitch: dict) -> np.ndarray:
+    """Zone 0-8 (x third * 3 + y third) of a ball position already mirrored to odd-period coordinates."""
+    length, width = float(pitch["length"]), float(pitch["width"])
+    zx = np.clip(np.floor((np.asarray(bx, float) + length / 2) / (length / N_THIRDS)), 0, N_THIRDS - 1)
+    zy = np.clip(np.floor((np.asarray(by, float) + width / 2) / (width / N_THIRDS)), 0, N_THIRDS - 1)
+    return np.where(np.isnan(zx) | np.isnan(zy), -1, zx * N_THIRDS + zy).astype(np.int64)
+
+
+class ZoneRoles:
+    """Per real ID: cumulative in-camera position sums per ball zone (odd-period coordinates)."""
+
+    def __init__(self, built):
+        balls = built.frames.set_index("frame_index")[["camera_ball_x", "camera_ball_y"]]
+        self.built, self.balls = built, balls
+        self.sums = {}
+        for rid, a in built.history.by_real_id.items():
+            sign = np.where(a["period"] % 2 == 1, 1.0, -1.0)
+            b = balls.reindex(a["frame_index"])
+            zone = ball_zone(b.camera_ball_x.to_numpy() * sign, b.camera_ball_y.to_numpy() * sign, built.pitch)
+            one = np.zeros((zone.size, N_THIRDS ** 2))
+            one[np.arange(zone.size)[zone >= 0], zone[zone >= 0]] = 1.0
+            pad = np.zeros((1, N_THIRDS ** 2))
+            self.sums[int(rid)] = (a["frame_index"],
+                                   np.vstack([pad, np.cumsum(one, axis=0)]),
+                                   np.vstack([pad, np.cumsum(one * (a["x"] * sign)[:, None], axis=0)]),
+                                   np.vstack([pad, np.cumsum(one * (a["y"] * sign)[:, None], axis=0)]))
+
+    def entry_zone(self, frame: int, period: int) -> int:
+        sign = 1.0 if period % 2 == 1 else -1.0
+        b = self.balls.loc[int(frame)]
+        return int(ball_zone(b.camera_ball_x * sign, b.camera_ball_y * sign, self.built.pitch))
+
+    def role(self, rid: int, frame: int, zone: int) -> tuple[float, float, int, float, float, int]:
+        """(zone x, zone y, zone frames or 0 if fallback, plain x, plain y, plain frames); odd-period coordinates."""
+        px, py, pn = self.built.history.role_mean(int(rid), int(frame))
+        data = self.sums.get(int(rid))
+        if data is None or zone < 0:
+            return px, py, 0, px, py, pn
+        frames, count, sx, sy = data
+        k = int(np.searchsorted(frames, frame, side="left"))
+        n = int(count[k, zone])
+        if n < MIN_ZONE_FRAMES:
+            return px, py, 0, px, py, pn
+        return sx[k, zone] / n, sy[k, zone] / n, n, px, py, pn
+
+
+def zone_profile(built, table: pd.DataFrame) -> pd.DataFrame:
+    """Per (entry, candidate): zone role without / with the zone-based team shift."""
+    zr = ZoneRoles(built)
+    entries = built.entries
+    rows = entries.loc[table.entry_index.to_numpy()]
+    frame = rows.frame_index.to_numpy(np.int64)
+    period = rows.period.to_numpy()
+    sign = np.where(period % 2 == 1, 1.0, -1.0)
+    team = rows.team.to_numpy()
+    p = built.players
+    vis = p[(p.in_synthetic_cam == 1) & p.frame_index.isin(np.unique(frame))]
+    entering = set(zip(entries.frame_index.to_numpy(np.int64), entries.player_slot.to_numpy(np.int64)))
+    keep = np.array([(f, s) not in entering for f, s in zip(vis.frame_index.to_numpy(np.int64),
+                                                             vis.player_slot.to_numpy(np.int64))], dtype=bool)
+    vis = vis[keep]
+    visible = {k: (g.real_id.to_numpy(np.int64), g.x.to_numpy(float), g.y.to_numpy(float))
+               for k, g in vis.groupby(["frame_index", "team"], observed=True)}
+    per_entry = {}
+    for i, f, t, sg, per in zip(table.entry_index.to_numpy(), frame, team, sign, period):
+        if i in per_entry:
+            continue
+        zone = zr.entry_zone(f, per)
+        rid, x, y = visible.get((int(f), t), (np.empty(0, np.int64), np.empty(0), np.empty(0)))
+        dx, dy = [], []
+        for r, px, py in zip(rid, x, y):
+            zx, zy, _, _, _, pn = zr.role(int(r), int(f), zone)
+            if pn >= MIN_ROLE_FRAMES:
+                dx.append(px - zx * sg)
+                dy.append(py - zy * sg)
+        shift = (np.median(dx), np.median(dy)) if len(dx) >= MIN_SHIFT_TEAMMATES else (np.nan, np.nan)
+        per_entry[i] = (zone, shift, len(dx))
+    n = len(table)
+    d_zrole, d_zshape, zone_n, zone_move, zshape_n = (np.full(n, np.nan) for _ in range(5))
+    ex, ey = table.entry_x.to_numpy(float), table.entry_y.to_numpy(float)
+    for j, (i, c, f, sg) in enumerate(zip(table.entry_index.to_numpy(), table.candidate.to_numpy(), frame, sign)):
+        zone, (shx, shy), k = per_entry[i]
+        zshape_n[j] = k
+        zx, zy, zn, px, py, pn = zr.role(int(c), int(f), zone)
+        zone_n[j] = zn
+        if pn == 0:
+            continue
+        zone_move[j] = float(np.hypot(zx - px, zy - py))
+        d_zrole[j] = float(np.hypot(ex[j] - zx * sg, ey[j] - zy * sg))
+        if not np.isnan(shx):
+            d_zshape[j] = float(np.hypot(ex[j] - (zx * sg + shx), ey[j] - (zy * sg + shy)))
+    return pd.DataFrame({"d_zrole": d_zrole, "d_zshape": d_zshape, "zone_n": zone_n, "zone_move": zone_move,
+                         "zshape_n": zshape_n}, index=table.index)
+
+
+def zone_block(table: pd.DataFrame) -> pd.DataFrame:
+    """Pair inputs from the zone profile (``table`` must carry ZONE_COLS)."""
+    entry = table.entry_index.to_numpy()
+    out = {}
+    for name in ("d_zrole", "d_zshape"):
+        d = pd.Series(table[name].to_numpy(float), index=table.index)
+        out[name] = d
+        out[f"rank_{name}"] = d.groupby(entry).rank(method="min")
+        out[f"gap_{name}"] = d - d.groupby(entry).transform("min")
+    out["zone_n"] = table.zone_n.to_numpy(float)
+    out["zone_move"] = table.zone_move.to_numpy(float)
+    return pd.DataFrame(out, index=table.index)[ZONE_INPUTS]
+
+
+BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block, "shape": shape_block,
+               "zone": zone_block}
+PRECOMPUTE = {"speed": (speed_profile, PROFILE_COLS, "prof_n"), "shape": (shape_profile, SHAPE_COLS, "shape_n"),
+              "zone": (zone_profile, ZONE_COLS, "zshape_n")}
 NEEDS_PROFILE = set(PRECOMPUTE)
 
 
@@ -372,6 +509,33 @@ def attach_profiles(caches: dict, rebuild, blocks, log=print) -> None:
             del built
         cache.extras = extras
     log(f"  precomputed {need} ({len(caches)} matches)")
+
+
+def zone_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict]:
+    """Per match: fallback shares; plus how close d_zshape is to 9b-3's d_shape (overlap)."""
+    rows, both = [], []
+    for m, cache in caches.items():
+        t = with_profile(cache, cache.tables[key], ["shape", "zone"])
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = (t.label == 1) & t.entry_index.isin(re_index)
+        fallback = t.zone_n == 0
+        rows.append({"match_id": m, "pairs": len(t), "pairs with fallback": int(fallback.sum()),
+                     "true players": int(true.sum()), "true players with fallback": int((true & fallback).sum()),
+                     "median zone_n (zone roles)": float(t.zone_n[~fallback].median()),
+                     "median zone_move (m)": float(t.zone_move.median())})
+        both.append(t[["d_shape", "d_zshape", "zone_n"]].dropna())
+    out = pd.DataFrame(rows)
+    out["fallback %"] = 100 * out["pairs with fallback"] / out["pairs"]
+    b = pd.concat(both, ignore_index=True)
+    real = b[b.zone_n > 0]
+    diff = (b.d_zshape - b.d_shape).abs()
+    overlap = {"pairs": len(b), "pearson": float(b.d_shape.corr(b.d_zshape)),
+               "spearman": float(b.d_shape.corr(b.d_zshape, method="spearman")),
+               "pearson (real zone roles)": float(real.d_shape.corr(real.d_zshape)),
+               "median abs diff (m)": float(diff.median()), "share within 1 m %": float(100 * (diff < 1).mean()),
+               "median abs diff, real zone roles (m)": float((real.d_zshape - real.d_shape).abs().median())}
+    return out, overlap
 
 
 def shape_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
@@ -693,6 +857,11 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
         out["reproduced"][fs] = bool(again.correct.reset_index(drop=True).equals(ref.correct)
                                      and again.entry_index.reset_index(drop=True).equals(ref.entry_index))
         before = error_types(model, s, test, fs, caches, use_block=False)
+        if block == "zone":                            # was the TRUE player's zone role a fallback?
+            for a in test:
+                t = a.table[a.table.label == 1]
+                out.setdefault("true_fallback", {}).update(
+                    {(fs, a.match_id, int(i)): bool(z == 0) for i, z in zip(t.entry_index, t.zone_n)})
         # 2) the winner with the block, 3 seeds.
         for seed in SEEDS:
             model = fit_winner(X, y, qid, s, seed)
@@ -751,6 +920,11 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
                         for seed in SEEDS}
         long = both[both.time_out_s >= 30]
         row["focus"] = {"30 s+": {**compare(long), "n": len(long)}}
+        if all("true_fallback" in o for o in outers):
+            flags = {k: v for o in outers for k, v in o["true_fallback"].items()}
+            fb = np.array([flags.get((fs, m, int(i)), False) for m, i in zip(both.match_id, both.entry_index)])
+            row["by_fallback"] = {"true player: zone role": {**compare(both[~fb]), "n": int((~fb).sum())},
+                                  "true player: fallback": {**compare(both[fb]), "n": int(fb.sum())}}
         comparisons.append(row)
     for row, adjusted in zip(comparisons, holm([r["p"] for r in comparisons])):
         row["p_holm"] = adjusted
@@ -810,11 +984,18 @@ def main(argv: list[str] | None = None) -> int:
             print(counts.to_string(index=False))
             check = {"missing_profile": counts}
             ok = True
-        else:
+        elif block == "shape":
             attach_profiles(caches, _, {block})
             counts = shape_counts(caches)
             print(counts.to_string(index=False))
             check = {"shape": counts}
+            ok = True
+        else:
+            attach_profiles(caches, _, {"shape", block})
+            counts, overlap = zone_counts(caches)
+            print(counts.to_string(index=False))
+            print("overlap with 9b-3 d_shape:", overlap)
+            check = {"zone": counts, "overlap": overlap}
             ok = True
         del caches
         leaks = leak_tests((3812, 3813, 3814), export_dir=args.export_dir, data_dir=args.data_dir, block=block)

@@ -342,5 +342,108 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(cf.EARLY_COLS["shape"], cf.SHAPE_INPUTS)               # all held to the entry-frame cut
 
 
+PITCH = {"length": 105.0, "width": 68.0}
+
+
+def zone_built(players_hist, balls, visible=(), entering_slots=(19,), frame=1000, period=1):
+    """players_hist: real_id -> (frames, x, y, period); balls: frame -> (bx, by) raw; visible at ``frame``."""
+    from types import SimpleNamespace
+
+    by_real_id = {}
+    for rid, (f, x, y, per) in players_hist.items():
+        f = np.asarray(f, dtype=np.int64)
+        by_real_id[rid] = {"frame_index": f, "period": np.full(f.size, per), "x": np.asarray(x, float),
+                           "y": np.asarray(y, float)}
+
+    def role_mean(rid, before):
+        a = by_real_id.get(int(rid))
+        if a is None:
+            return np.nan, np.nan, 0
+        k = int(np.searchsorted(a["frame_index"], before, side="left"))
+        if k == 0:
+            return np.nan, np.nan, 0
+        sg = np.where(a["period"][:k] % 2 == 1, 1.0, -1.0)
+        return float(np.mean(a["x"][:k] * sg)), float(np.mean(a["y"][:k] * sg)), k
+
+    frames = pd.DataFrame([{"frame_index": f, "camera_ball_x": bx, "camera_ball_y": by} for f, (bx, by) in balls.items()])
+    players = pd.DataFrame([{"frame_index": frame, "team": "home", "player_slot": sl, "real_id": r, "x": x, "y": y,
+                             "in_synthetic_cam": 1} for sl, r, x, y in visible],
+                           columns=["frame_index", "team", "player_slot", "real_id", "x", "y", "in_synthetic_cam"])
+    entries = pd.DataFrame([{"frame_index": frame, "period": period, "team": "home", "player_slot": sl}
+                            for sl in entering_slots])
+    history = SimpleNamespace(by_real_id=by_real_id, role_mean=role_mean)
+    return SimpleNamespace(entries=entries, players=players, frames=frames, history=history, pitch=PITCH)
+
+
+class ZoneTests(unittest.TestCase):
+    def test_zone_edges_and_mirroring(self) -> None:
+        z = cf.ball_zone([-52.5, 0.0, 52.5, -17.5 - 1e-9, -17.5], [-34.0, 0.0, 34.0, 0.0, 0.0], PITCH)
+        self.assertEqual(z.tolist(), [0, 4, 8, 1, 4])                   # x third * 3 + y third
+        self.assertEqual(cf.ball_zone([np.nan], [0.0], PITCH).tolist(), [-1])
+
+    def _hist(self):
+        # player 7: 400 frames with the ball in the opponents' third (zone 7) standing at x=30,
+        # then 100 frames with the ball in his own third (zone 1) at x=-10; frames 0..499.
+        frames = np.arange(500)
+        x = np.where(frames < 400, 30.0, -10.0)
+        balls = {f: ((40.0 if f < 400 else -40.0), 0.0) for f in range(0, 1001)}
+        return {7: (frames, x, np.zeros(500), 1)}, balls
+
+    def test_zone_role_and_fallback(self) -> None:
+        hist, balls = self._hist()
+        zr = cf.ZoneRoles(zone_built(hist, balls))
+        zx, zy, zn, px, py, pn = zr.role(7, 1000, 7)
+        self.assertEqual((zx, zn, pn), (30.0, 400, 500))
+        self.assertAlmostEqual(px, (400 * 30 - 100 * 10) / 500)
+        zx, _, zn, px, _, _ = zr.role(7, 1000, 1)                         # 100 < 300 frames: fallback
+        self.assertEqual(zn, 0)
+        self.assertEqual(zx, px)
+
+    def test_frames_at_or_after_the_entry_are_not_counted(self) -> None:
+        hist, balls = self._hist()
+        zr = cf.ZoneRoles(zone_built(hist, balls))
+        self.assertEqual(zr.role(7, 300, 7)[2], 300)                       # frames 0..299 only
+        self.assertEqual(zr.role(7, 299, 7)[2], 0)                         # 299 < 300: fallback
+
+    def test_even_period_mirrors_ball_and_positions(self) -> None:
+        frames = np.arange(400)
+        hist = {7: (frames, np.full(400, -30.0), np.zeros(400), 2)}       # raw, mirrored half
+        balls = {f: (-40.0, 0.0) for f in range(0, 1001)}                # raw; mirrored -> opponents' third
+        zr = cf.ZoneRoles(zone_built(hist, balls, period=2))
+        self.assertEqual(zr.entry_zone(1000, 2), 7)
+        self.assertEqual(zr.role(7, 1000, 7)[:3], (30.0, 0.0, 400))
+
+    def test_profile_uses_zone_shift(self) -> None:
+        frames = np.arange(400)
+        balls = {f: (40.0, 0.0) for f in range(0, 1001)}                 # zone 7 throughout
+        hist = {2: (frames, np.full(400, 10.0), np.zeros(400), 1), 3: (frames, np.full(400, 20.0), np.zeros(400), 1),
+                7: (frames, np.full(400, 25.0), np.full(400, -10.0), 1), 9: (frames, np.zeros(400), np.zeros(400), 1)}
+        visible = [(12, 2, 10.0, 5.0), (13, 3, 20.0, 5.0), (19, 9, 0.0, 99.0)]   # slot 19 enters: left out
+        built = zone_built(hist, balls, visible)
+        table = pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [25.0], "entry_y": [-5.0]})
+        prof = cf.zone_profile(built, table)
+        self.assertEqual(prof.zshape_n.tolist(), [2.0])
+        self.assertAlmostEqual(prof.d_zshape[0], 0.0)                      # (25, -10) + shift (0, 5)
+        self.assertAlmostEqual(prof.d_zrole[0], 5.0)
+        self.assertEqual(prof.zone_n.tolist(), [400.0])
+        self.assertAlmostEqual(prof.zone_move[0], 0.0)
+
+    def test_block_inputs(self) -> None:
+        t = pd.DataFrame({"entry_index": [0, 0, 0], "candidate": [1, 2, 3], "d_zrole": [4.0, 2.0, np.nan],
+                          "d_zshape": [1.0, 3.0, np.nan], "zone_n": [400.0, 0.0, 0.0],
+                          "zone_move": [2.0, 0.0, np.nan], "zshape_n": [3.0, 3.0, 3.0]})
+        b = cf.zone_block(t)
+        self.assertEqual(list(b.columns), cf.ZONE_INPUTS)
+        self.assertEqual(b.rank_d_zrole[:2].tolist(), [2.0, 1.0])
+        np.testing.assert_allclose(b.gap_d_zshape[:2], [0.0, 2.0])
+        shuffled = t.sample(frac=1.0, random_state=6)
+        pd.testing.assert_frame_equal(b, cf.zone_block(shuffled).loc[t.index])
+
+    def test_fixed_constants(self) -> None:
+        self.assertEqual((cf.MIN_ZONE_FRAMES, cf.N_THIRDS), (300, 3))
+        self.assertEqual(len(cf.ZONE_INPUTS), 8)
+        self.assertEqual(cf.EARLY_COLS["zone"], cf.ZONE_INPUTS)
+
+
 if __name__ == "__main__":
     unittest.main()

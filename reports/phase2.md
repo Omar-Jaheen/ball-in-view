@@ -971,3 +971,106 @@ Points per seed: -0.04 / -0.02 / +0.03.
 
 **Decision:** keep **carried-over settings (9b-3)** - gain -0.04 points not clear (95% CI -0.15 to +0.07, Holm p 0.699); not better in all 3 seeds.
 
+## Stage 9b-5: role by game phase (ball zone)
+
+The 9b-3 shift moves every teammate's slot by the same amount: right when the whole team moves up or down, but a player's place WITHIN the team also changes with the ball. Full-backs push up and wide when the ball is in the opponents' third while centre-backs stay; a winger drops back when it is in his own third, and tucks in when it is on the far side. Two players with similar usual slots can then be told apart by where each usually stands when the ball is where it is now. There is no possession data (Event Data is not an input), so the ball's third along the pitch stands in for attacking vs defending.
+
+Ball zones (fixed in advance): thirds of the length x thirds of the width = 9 zones, from the camera's ball position mirrored to odd-period coordinates like the usual slot, so each team's zones mean the same in both halves. Zone role = the candidate's average in-camera position before the entry frame over the frames with the ball in the entry frame's zone; with fewer than 300 such frames, his plain usual slot (fallback). The team shift is redone with the visible teammates' zone roles (same median rule as 9b-3). Eight inputs, the same for both feature sets:
+
+* `d_zrole`, `rank_d_zrole`, `gap_d_zrole`: entry point to his zone role (no shift);
+* `d_zshape`, `rank_d_zshape`, `gap_d_zshape`: entry point to his zone role + the zone-based shift;
+* `zone_n`: his frames in that zone (0 = fallback); `zone_move`: zone role to plain slot (how much his role changes with the ball).
+
+Built on the current models (AI only: winner + reach + dirrec + shape; Hybrid: winner + dirrec + shape), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**Coverage:** fallback to the plain slot for 35,729 of 294,283 candidate pairs (12.1%) and 3,500 of 57,051 true players (6.1%); median 5,564 frames behind a zone role; median `zone_move` 10.5 m.
+
+**Overlap with 9b-3:** over 259,317 pairs with both, `d_zshape` and 9b-3's `d_shape` have Pearson r **0.860** (Spearman 0.867; 0.914 where a real zone role is used); median absolute difference 3.2 m (3.0 m with real zone roles), within 1 m for 19% of pairs. Below the 0.95 mark fixed in advance, so the zone role is not just a copy of the 9b-3 team shape.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical; for all of them with every row after the entry FRAME removed (121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the current model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+**The weakest groups first** (subgroup tests not Holm-corrected)
+
+| Feature set | Group | n | current model | current model + zone role | Points | 95% CI | McNemar p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 30-60 s | 3,530 | 75.6 | 76.5 | +0.88 | -0.09 to +1.94 | 0.0611 | 144 / 113 |
+| AI only | 60 s+ | 1,231 | 78.8 | 79.4 | +0.57 | -0.97 to +2.14 | 0.5052 | 44 / 37 |
+| AI only | 30 s+ (both) | 4,761 | 76.5 | 77.3 | +0.80 | +0.02 to +1.59 | 0.0440 | 188 / 150 |
+| AI only | 3+ together | 3,138 | 73.1 | 73.6 | +0.57 | -0.90 to +1.96 | 0.3794 | 196 / 178 |
+| Hybrid | 30-60 s | 3,530 | 75.9 | 77.3 | +1.44 | +0.46 to +2.44 | 0.0021 | 158 / 107 |
+| Hybrid | 60 s+ | 1,231 | 78.3 | 80.3 | +1.95 | +0.08 to +3.82 | 0.0116 | 54 / 30 |
+| Hybrid | 30 s+ (both) | 4,761 | 76.5 | 78.1 | +1.58 | +0.65 to +2.54 | < 0.0001 | 212 / 137 |
+| Hybrid | 3+ together | 3,138 | 73.0 | 73.9 | +0.96 | -0.71 to +2.56 | 0.1378 | 206 / 176 |
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs current model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | current model | 57,051 | 92.5 | 98.8 | - | - |
+| AI only | current model + zone role | 57,051 | 92.6 | 98.8 | **+0.08** (-0.05 to +0.21), Holm p 0.2434 | 734 / 689 |
+| Hybrid | current model | 57,051 | 92.6 | 98.8 | - | - |
+| Hybrid | current model + zone role | 57,051 | 92.7 | 98.8 | **+0.11** (-0.04 to +0.27), Holm p 0.1821 | 727 / 663 |
+
+Points per seed: AI only +0.08 / +0.02 / +0.21; Hybrid +0.11 / +0.14 / +0.10.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | current model | + zone role | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| AI only | 1-5 s | 22,116 | 98.4 | 98.4 | -0.08 | -0.21 to +0.03 | 0.1733 |
+| AI only | 5-10 s | 10,816 | 91.3 | 91.4 | +0.10 | -0.21 to +0.41 | 0.5480 |
+| AI only | 10-30 s | 12,053 | 84.5 | 84.6 | +0.12 | -0.30 to +0.55 | 0.6107 |
+| AI only | 30-60 s | 3,530 | 75.6 | 76.5 | +0.88 | -0.09 to +1.94 | 0.0611 |
+| AI only | 60 s+ | 1,231 | 78.8 | 79.4 | +0.57 | -0.97 to +2.14 | 0.5052 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| Hybrid | 1-5 s | 22,116 | 98.4 | 98.4 | -0.02 | -0.17 to +0.12 | 0.7269 |
+| Hybrid | 5-10 s | 10,816 | 91.8 | 91.6 | -0.16 | -0.48 to +0.17 | 0.3548 |
+| Hybrid | 10-30 s | 12,053 | 84.4 | 84.5 | +0.09 | -0.35 to +0.52 | 0.6858 |
+| Hybrid | 30-60 s | 3,530 | 75.9 | 77.3 | +1.44 | +0.46 to +2.44 | 0.0021 |
+| Hybrid | 60 s+ | 1,231 | 78.3 | 80.3 | +1.95 | +0.08 to +3.82 | 0.0116 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | current model | + zone role | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 93.8 | 93.9 | +0.11 | +0.00 to +0.23 | 0.0629 |
+| AI only | 2 together | 4,043 | 91.1 | 90.4 | -0.74 | -1.49 to -0.05 | 0.0147 |
+| AI only | 3+ together | 3,138 | 73.1 | 73.6 | +0.57 | -0.90 to +1.96 | 0.3794 |
+| Hybrid | alone | 49,870 | 94.0 | 94.0 | +0.05 | -0.06 to +0.16 | 0.3872 |
+| Hybrid | 2 together | 4,043 | 90.3 | 90.5 | +0.20 | -0.74 to +1.11 | 0.5936 |
+| Hybrid | 3+ together | 3,138 | 73.0 | 73.9 | +0.96 | -0.71 to +2.56 | 0.1378 |
+
+**"Truth ranked 2nd" errors of the current model: how many are fixed?**
+
+| Feature set | Current model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 2,681 | 554 (20.7%) | 734 | 689 | +45 |
+| Hybrid | 2,657 | 527 (19.8%) | 727 | 663 | +64 |
+
+**Error types (Stage 8 rule, seed 1 of 3), current model -> current model + zone role**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 725 | 723 | -2 | 730 | 704 | -26 |
+| Hungarian override | 46 | 49 | +3 | 49 | 53 | +4 |
+| nearest-position trap | 1,634 | 1,661 | +27 | 1,569 | 1,581 | +12 |
+| long-gap role mix-up | 314 | 304 | -10 | 332 | 303 | -29 |
+| other | 1,559 | 1,496 | -63 | 1,559 | 1,534 | -25 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only d_zrole 0.5%, rank_d_zrole 0.2%, gap_d_zrole 0.9%, d_zshape 0.4%, rank_d_zshape 0.2%, gap_d_zshape 0.7%, zone_n 0.4%, zone_move 0.4%; Hybrid d_zrole 0.8%, rank_d_zrole 0.3%, gap_d_zrole 1.4%, d_zshape 0.6%, rank_d_zshape 0.1%, gap_d_zshape 0.9%, zone_n 0.5%, zone_move 0.6%.
+
+**Gain by whether the TRUE player had a real zone role or the fallback** (not Holm-corrected)
+
+| Feature set | True player | n | before | after | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | true player: zone role | 53,551 | 92.6 | 92.7 | +0.13 | +0.00 to +0.26 | 0.0592 |
+| AI only | true player: fallback | 3,500 | 91.5 | 90.7 | -0.71 | -1.29 to -0.25 | 0.0088 |
+| Hybrid | true player: zone role | 53,551 | 92.6 | 92.8 | +0.15 | -0.01 to +0.32 | 0.0318 |
+| Hybrid | true player: fallback | 3,500 | 91.7 | 91.3 | -0.43 | -0.98 to +0.06 | 0.0912 |
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep current model.** gain +0.08 points not clear (95% CI -0.05 to +0.21, Holm p 0.243); clear loss in 2 together.
+* **Hybrid: keep current model.** gain +0.11 points not clear (95% CI -0.04 to +0.27, Holm p 0.182).
+
