@@ -1,0 +1,265 @@
+"""Write ``reports/phase2.md`` (Phase 2: improving per-decision accuracy of the AI models).
+
+Reads the stored stage results in ``reports/phase2/`` (``python -m app.reid errors --plan ...``);
+every number in the file is computed from them. ``reports/summary.md`` (Stages 1-7) is not touched.
+
+    python -m app.reid phase2-report
+"""
+
+from __future__ import annotations
+
+import pickle
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from app.reid import splits
+from app.reid.errors import ERROR_TYPES, FINE_BUCKETS, GROUP_LABELS, METHODS, NEAR_TIE, PHASE2_DIR
+from app.reid.report import COLORS, INK, INK_2, REPORT_DIR, SURFACE, _figure, _style, _title, fmt, md_table
+
+FIGURES = REPORT_DIR / "figures" / "phase2"
+PLAN_TITLES = {
+    "lomo3": "Matches 3812-3814, leave one match out (as in Stages 1-7)",
+    "cv12": "All 12 development matches, 5 folds",
+}
+
+
+def load(plan: str) -> dict | None:
+    path = PHASE2_DIR / f"stage8_{plan}.pkl"
+    if not path.is_file():
+        return None
+    with open(path, "rb") as handle:
+        return pickle.load(handle)
+
+
+def pct(value) -> str:
+    return fmt(float(value))
+
+
+# --------------------------------------------------------------------------- #
+# Figures.
+# --------------------------------------------------------------------------- #
+
+
+def chart_error_types(results: dict, path: Path) -> None:
+    plt, fig, axes = _figure(10, 3.2, 2)
+    for ax, (name, r) in zip(axes, results["methods"].items()):
+        _style(ax)
+        counts = r["error_types"].reindex(list(ERROR_TYPES))
+        y = np.arange(len(counts))[::-1]
+        ax.barh(y, counts.to_numpy(), height=0.55, color=COLORS[name], edgecolor=SURFACE)
+        for yi, v in zip(y, counts.to_numpy()):
+            ax.text(v + max(counts) * 0.01, yi, f"{v:,} ({100 * v / r['errors']:.0f}%)", va="center", fontsize=8, color=INK)
+        ax.set_yticks(y, counts.index if ax is axes[0] else [""] * len(counts), color=INK)
+        ax.set_xlim(0, max(counts) * 1.3)
+        ax.set_title(f"{name}: {r['errors']:,} errors", fontsize=10, color=INK, loc="left")
+    _title(fig, "What kind of mistake? (true history, re-entries)", PLAN_TITLES[results["plan"]])
+    fig.tight_layout(rect=(0, 0, 1, 0.84))
+    fig.savefig(path, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def chart_grid(results: dict, path: Path) -> None:
+    plt, fig, axes = _figure(10, 3.4, 2)
+    buckets = [b[2] for b in FINE_BUCKETS]
+    for ax, (name, r) in zip(axes, results["methods"].items()):
+        grid = r["grid"].set_index(["time out", "group"])
+        values = np.array([[grid.loc[(b, g), "top-1 %"] for b in buckets] for g in GROUP_LABELS])
+        counts = np.array([[grid.loc[(b, g), "n"] for b in buckets] for g in GROUP_LABELS])
+        image = ax.imshow(values, cmap="RdYlGn", vmin=40, vmax=100, aspect="auto")
+        for i in range(values.shape[0]):
+            for j in range(values.shape[1]):
+                if counts[i, j]:
+                    ax.text(j, i, f"{values[i, j]:.0f}\nn={counts[i, j]:,}", ha="center", va="center", fontsize=7, color=INK)
+        ax.set_xticks(range(len(buckets)), buckets, fontsize=8, color=INK_2)
+        ax.set_yticks(range(len(GROUP_LABELS)), GROUP_LABELS if ax is axes[0] else [""] * 3, fontsize=8, color=INK)
+        ax.set_title(name, fontsize=10, color=INK, loc="left")
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+    _title(fig, "Top-1 (%) by time out of view and group", PLAN_TITLES[results["plan"]])
+    fig.subplots_adjust(top=0.78, bottom=0.12, left=0.1, right=0.88, wspace=0.08)
+    bar = fig.add_axes((0.905, 0.15, 0.012, 0.6))
+    fig.colorbar(image, cax=bar).set_label("top-1 %", color=INK_2, fontsize=8)
+    fig.savefig(path, facecolor=SURFACE)
+    plt.close(fig)
+
+
+# --------------------------------------------------------------------------- #
+# Text.
+# --------------------------------------------------------------------------- #
+
+
+def split_section() -> list[str]:
+    L = ["## Data for Phase 2", ""]
+    dev = ", ".join(f"{m} {splits.TEAMS[m][0]} vs {splits.TEAMS[m][1]}" for m in splits.DEV_MATCHES)
+    test = ", ".join(f"{m} {splits.TEAMS[m][0]} vs {splits.TEAMS[m][1]}" for m in splits.FINAL_TEST_MATCHES)
+    L += [
+        f"* **Development ({len(splits.DEV_MATCHES)} matches):** {dev}. Every team of groups A-F appears in exactly "
+        "one of them, so a team is never in both the training and the validation part of a fold.",
+        f"* **Final test ({len(splits.FINAL_TEST_MATCHES)} matches, locked):** {test} - the match-day-1 matches of "
+        "groups G and H, whose teams never appear in development. The code refuses to load them except for the "
+        "single final evaluation (`app/reid/splits.py`).",
+        "* **Folds:** " + "; ".join(f"{k + 1}: {', '.join(map(str, fold))}" for k, fold in enumerate(splits.FOLDS))
+        + ". Tuning is nested: for each outer fold, settings are chosen on the other four folds only.",
+        "",
+    ]
+    return L
+
+
+def plan_section(results: dict, figure_prefix: str) -> list[str]:
+    L = [f"### {PLAN_TITLES[results['plan']]}", ""]
+    add = L.append
+    methods = results["methods"]
+    folds = results["folds"]
+    add("Kalman settings tuned on the training matches of each fold (used by the Hybrid): "
+        + "; ".join(f"test {'+'.join(map(str, f['test']))}: q {f['kalman']['q']:g}, tau {f['kalman']['tau']:g}, "
+                    f"r {f['kalman']['r']:g}" for f in folds) + ".")
+    add("")
+    rows = []
+    for name, r in methods.items():
+        per = r["per_match"]
+        rows.append([name, f"{r['n']:,}", f"**{pct(r['top1'])}** / {pct(r['top3'])}", f"{r['errors']:,}"]
+                    + [f"{100 * per.loc[m, 'top1']:.1f}" for m in per.index])
+    first = next(iter(methods.values()))["per_match"].index
+    add(md_table(["Method", "Re-entries", "Top-1 / top-3 %", "Errors"] + [f"{m}" for m in first], rows))
+    add("")
+    if "reproduction" in results:
+        rep = results["reproduction"]
+        same = all(v["different"] == 0 and v["missing"] == 0 for v in rep.values())
+        add("**Reproduction check:** "
+            + "; ".join(f"{name}: {v['entries']:,} entries, {v['different']} different from the Stage 5 results"
+                        for name, v in rep.items())
+            + (" - identical, so these are exactly the reported models." if same else " - NOT identical."))
+        add("")
+
+    add(f"![Error types](figures/phase2/{figure_prefix}_error_types.png)")
+    add("")
+    add("**Error types** (one per error, checked in this order: group swap, Hungarian override, nearest-position "
+        "trap, long-gap role mix-up, other). *Near tie* = the model's top two probabilities less than "
+        f"{NEAR_TIE:g} apart.")
+    add("")
+    rows = []
+    for t in ERROR_TYPES:
+        row = [t]
+        for name, r in methods.items():
+            c = int(r["error_types"][t])
+            row += [f"{c:,} ({100 * c / r['errors']:.1f}%)", pct(r["near_tie_by_type"].get(t, np.nan))]
+        rows.append(row)
+    rows.append(["**all**"] + sum(([f"{r['errors']:,}", pct(r["near_tie_share"])] for r in methods.values()), []))
+    add(md_table(["Error type"] + sum(([f"{n}: errors", "near tie %"] for n in methods), []), rows))
+    add("")
+
+    add("**Rank of the true answer in the model's own ranking, when the answer was wrong**")
+    add("")
+    labels = list(next(iter(methods.values()))["rank_of_truth"].index)
+    rows = []
+    for label in labels:
+        rows.append([label] + [f"{int(r['rank_of_truth'][label]):,} ({100 * r['rank_of_truth'][label] / r['errors']:.1f}%)"
+                               for r in methods.values()])
+    add(md_table(["Rank of the truth"] + list(methods), rows))
+    add("")
+    add("Confidence of the answer (model probability of the chosen pair), median: "
+        + "; ".join(f"{name} right {r['right_confidence']['50%']:.2f}, wrong {r['wrong_confidence']['50%']:.2f}"
+                    for name, r in methods.items()) + ".")
+    add("")
+
+    add("**Most confused pairs** (roster positions of the true and the chosen player; from the match metadata, only "
+        "to describe errors)")
+    add("")
+    for name, r in methods.items():
+        top = r["group_pairs"].head(6)
+        exact = r["positions_pairs"].head(6)
+        add(f"* {name}: same line in {pct(r['same_line_pct'])}% of errors, same side in {pct(r['same_side_pct'])}%. "
+            "By group: " + ", ".join(f"{k} {v:,} ({100 * v / r['errors']:.0f}%)" for k, v in top.items())
+            + ". Exact positions: " + ", ".join(f"{k} {v:,}" for k, v in exact.items()) + ".")
+    add("*Groups:* CB centre-back, FB full-/wing-back, CM central/defensive midfield, AM attacking midfield, "
+        "WM wide midfield, W winger, CF centre-forward, GK goalkeeper.")
+    add("")
+
+    add(f"![Time x group](figures/phase2/{figure_prefix}_grid.png)")
+    add("")
+    add("**Where the errors are: share of all errors (%) and top-1 (%) by time out of view, all group sizes**")
+    add("")
+    rows = []
+    for b in [b[2] for b in FINE_BUCKETS] + ["all"]:
+        row = [b]
+        for r in methods.values():
+            g = r["grid"].set_index(["time out", "group"]).loc[(b, "all")]
+            row += [f"{int(g['n']):,}", pct(g["top-1 %"]), f"{int(g['errors']):,} ({pct(g['share of errors %'])}%)"]
+        rows.append(row)
+    add(md_table(["Time out"] + sum(([f"{n}: n", "top-1 %", "errors (share)"] for n in methods), []), rows))
+    add("")
+    rows = []
+    for g in list(GROUP_LABELS):
+        row = [g]
+        for r in methods.values():
+            x = r["grid"].set_index(["time out", "group"]).loc[("all", g)]
+            row += [f"{int(x['n']):,}", pct(x["top-1 %"]), f"{int(x['errors']):,} ({pct(x['share of errors %'])}%)"]
+        rows.append(row)
+    add(md_table(["Group"] + sum(([f"{n}: n", "top-1 %", "errors (share)"] for n in methods), []), rows))
+    add("")
+
+    add("**Signals that pointed to the truth but were outvoted** (share of errors where the true player looked "
+        "better than the chosen one on that input)")
+    add("")
+    rows = []
+    for name, r in methods.items():
+        v = r["votes"].head(6)
+        rows.append([name, ", ".join(f"{f} {p:.0f}%" for f, p in zip(v.feature, v["truth better %"]))])
+    add(md_table(["Method", "Inputs that favoured the truth most often"], rows, ["l", "l"]))
+    add("")
+    add("**What pushed the wrong player above the truth** (XGBoost's per-input contributions, chosen minus truth, "
+        "in log-odds; larger = pushed the wrong one up more)")
+    add("")
+    rows = []
+    for name, r in methods.items():
+        p = r["push"].head(5)
+        if len(p):
+            rows.append([name, ", ".join(f"{f} {m:+.2f} (biggest push in {b:.0f}%)"
+                                         for f, m, b in zip(p.feature, p["mean push (log-odds)"], p["biggest push %"]))])
+    add(md_table(["Method", "Top inputs"], rows, ["l", "l"]))
+    add("")
+    add("**Which entries are hard?** (how well one quantity alone tells wrong from right answers: AUC, 0.5 = no "
+        "signal, 1.0 = perfect; the direction says whether errors come with higher or lower values)")
+    add("")
+    rows = []
+    for name, r in methods.items():
+        d = r["difficulty"]
+        rows.append([name, ", ".join(f"{q}: {max(a, 1 - a):.2f} (errors when {w})" for q, a, w in
+                                     zip(d.quantity, d.AUC, d["errors more likely when"]))])
+    add(md_table(["Method", "Quantity: AUC"], rows, ["l", "l"]))
+    add("")
+    return L
+
+
+def write_report(path: Path | None = None) -> Path:
+    path = path or REPORT_DIR / "phase2.md"
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    L = ["# Phase 2: improving per-decision accuracy of the AI models", ""]
+    L += ["*Generated by `python -m app.reid phase2-report` from the stored results in `reports/phase2/`; every "
+          "number is computed. Stages 1-7 and `reports/summary.md` are unchanged. All results here are on "
+          "development matches only (true history: each decision judged on its own).*", ""]
+    L += split_section()
+    L += ["## Stage 8: where do the AI models go wrong?", ""]
+    L += ["We re-run AI only and Hybrid exactly as in Stage 5 and look only at their mistakes on re-entries. "
+          "Nothing in the models changes in this stage.", ""]
+    for plan, prefix in (("lomo3", "9a"), ("cv12", "9b")):
+        results = load(plan)
+        if results is None:
+            L += [f"### {PLAN_TITLES[plan]}", "", f"*Not computed yet: `python -m app.reid errors --plan {plan}`.*", ""]
+            continue
+        chart_error_types(results, FIGURES / f"{prefix}_error_types.png")
+        chart_grid(results, FIGURES / f"{prefix}_grid.png")
+        L += plan_section(results, prefix)
+    path.write_text("\n".join(L) + "\n", encoding="utf-8")
+    return path
+
+
+def main(argv: list[str] | None = None) -> int:
+    print(f"wrote {write_report()}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
