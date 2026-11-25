@@ -26,7 +26,7 @@ Options:
 - `--port 8765`: choose a port. If it is busy, the next free one is used.
 - `--no-browser`: don't open the browser.
 
-**Opening the file directly.** The page is `D:all-in-vieweid\site\index.html`. Once the data
+**Opening the file directly.** The page is `D:/ball-in-view/reid/site/index.html`. Once the data
 has been built (by running the command above once), you can also double-click that file to open it
 in Chrome, without the server. The server is still the most reliable way.
 
