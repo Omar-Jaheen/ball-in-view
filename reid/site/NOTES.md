@@ -11,19 +11,25 @@ option and wrote it down here.
      and nothing in V1–V3 changed.
    - `reid/site/.gitignore` keeps `data/` out of git, because it contains licensed PFF positions.
 2. **One command:** `python -m reid.site.serve`.
-   - It builds the data if it is missing and serves the `reid/` folder, so the slides can show the
+   - It builds the data if it is missing and serves the `reid/` folder, so the page can show the
      existing plots in `reid/plots/` without copying them.
    - It listens on 127.0.0.1 only and opens the browser.
 3. **No libraries:** plain HTML, CSS and JS, with canvas for the pitch and SVG for the charts and
    the flow chart. It works offline.
 4. **The data is loaded as `.js` files** (`window.SIM = …`), not fetched as JSON, so the pages
    also open straight from disk if the server is not running.
-5. **Your name on the title slide:** "Zeyad Khaled", taken from the git user name. Change it in
+5. **Your name at the top of the page:** "Zeyad Khaled", taken from the git user name. Change it in
    `index.html` if needed.
-6. **The 14 sections are spread over 18 pages:**
-   - "How we test fairly", V1, V2 and V3 each have two pages, so the fonts can stay large.
-   - The bar shows `page / 18` and the section number.
-7. **Numbers on the slides** are filled in from `reid/results/results.json`, `v2_summary.json` and
+6. **Layout (changed on request): one scrolling page with two tabs**, Presentation and Simulator.
+   - The simulator runs inside the page (an iframe of `sim.html`), so both share the same code.
+     Leaving the tab pauses playback.
+   - **V1 and V2 are cut to the essentials:** idea, why V1 failed, V2's three fixes in one line
+     each, the chained-mode finding, and the headline numbers vs last seen.
+   - **V3 keeps its full detail:** both fixes with real examples, the analogy, the heatmap plot,
+     the results table, neighbour mix-ups, time away and honest notes.
+   - The old V1/V2 plots, examples and the ablation plot were dropped from the page; they are
+     still in the reports.
+7. **Numbers on the page** are filled in from `reid/results/results.json`, `v2_summary.json` and
    `v3_summary.json` when the page loads (`{{path}}` placeholders in `index.html`). A missing
    number would show as `??`; there are none. A few facts come from elsewhere:
    - The camera-frozen share (42 % of frames) and the share of test re-entries during a frozen
@@ -72,7 +78,8 @@ option and wrote it down here.
     candidates" to draw every one.
 16. **Tour playback:** the tour switches to the "Truth" view so you can watch the player run out
     and back in. You can switch back with the View buttons.
-17. **Bookmarks** are stored in the browser's local storage, only on this laptop. If storage is
+17. **Speeds:** 0.5×, 1×, 2×, 4× and 8× (0.5× added on request).
+18. **Bookmarks** are stored in the browser's local storage, only on this laptop. If storage is
     blocked, the page still works but bookmarks are not kept.
 
 ## How each highlight was picked (deterministic rules)
@@ -128,9 +135,9 @@ still shows a "none found" note if a category ever comes back empty after a rebu
    | Janssen, 34:37 | the quick-match circle and distance in the sentence equal the table values | — |
 
 5. **Offline:** there are no external URLs in the site files. Tested in the Chromium-based app
-   browser at 1366×768 (laptop), 1600×900 and 1920×1080 (projector). The slides scale as one
-   16:9 canvas, so fonts stay large.
-6. **Every slide placeholder was filled**, with no `??` and no console errors.
+   browser at 1366×768 (laptop), 1600×900 and 1920×1080 (projector). The page uses large fonts
+   (21 px body, 44 px headings) and stacks columns on narrow screens.
+6. **Every number placeholder was filled**, with no `??` and no console errors.
 
 ## Open points
 

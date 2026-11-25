@@ -1,6 +1,6 @@
 # reid presentation + simulator (local only)
 
-A slide deck and an interactive simulator for the V1 → V2 → V3 work. Everything runs **offline on
+A one-page presentation website and an interactive simulator for the V1 → V2 → V3 work. Everything runs **offline on
 this laptop**. There is no internet, no CDN and no external library: just plain HTML, CSS and
 JavaScript.
 
@@ -15,7 +15,7 @@ From the repository root (`D:\ball-in-view`):
 python -m reid.site.serve
 ```
 
-- The first run builds the data (about 1 minute), starts a local server and opens the slides in
+- The first run builds the data (about 1 minute), starts a local server and opens the page in
   your browser.
 - The server only listens on `127.0.0.1`, so other computers cannot reach it.
 - Stop it with **Ctrl+C**.
@@ -29,23 +29,23 @@ Options:
 You can also build the data on its own with `python -m reid.site.build_data`. It needs the export
 in `exports/3812/` (see `reid/README.md`) and the result files in `reid/results/`.
 
-## The slides (`index.html`)
+## The page (`index.html`)
 
-| Control | What it does |
-| --- | --- |
-| → / Space / PageDown, or ▶ | next slide |
-| ← / PageUp, or ◀ | previous slide |
-| Home / End | first / last slide |
-| F | full screen (press again to leave) |
-| `index.html#7` | open slide 7 directly |
+One scrolling web page with two tabs at the top:
 
-- The 14 sections are spread over 18 pages, and the bar at the bottom shows `page / total` and
-  the section.
-- Every number on the slides is read from `reid/results/*.json` when the page loads. None is typed
-  in by hand. Each chart or number has a "What this means" line.
-- The last slide has the two buttons: **Open the simulator** and **Start the highlights tour**.
+- **Presentation**: the story, top to bottom.
+  - The sections are problem, setup, fair testing, V1 (short), V2 (short), V3 (in full),
+    progress, how V3 works (flow chart), what V3 still gets wrong, V4 plan, lessons and glossary.
+  - The menu next to the tabs jumps to a section and shows where you are.
+- **Simulator**: the full simulator inside the page. The buttons "Open the simulator" and "Start
+  the highlights tour" (at the top and at the bottom of the presentation) open it in that tab.
+  Leaving the tab pauses playback.
 
-## The simulator (`sim.html`)
+Every number on the page is read from `reid/results/*.json` when the page loads; none is typed in
+by hand. Each chart or number has a "What this means" line. `index.html#simulator` and
+`index.html#simulator-tour` open the page straight on the simulator.
+
+## The simulator (`sim.html`, also in the Simulator tab)
 
 ### Top bar
 
@@ -70,7 +70,7 @@ The two views:
 | Control | What it does |
 | --- | --- |
 | ▶ / ⏸ (Space) | play / pause |
-| 1× 2× 4× 8× | playback speed |
+| 0.5× 1× 2× 4× 8× | playback speed |
 | ⏮ re-entry / re-entry ⏭ (← →) | jump to the previous / next re-entry (only the ones that match the filters) |
 | next mistake (M) | next re-entry the selected version got wrong |
 | auto-pause | stop at every re-entry and explain it |
@@ -118,7 +118,7 @@ On the pitch, the re-entry overlays are:
 | --- | --- |
 | `serve.py` | the one-command local server |
 | `build_data.py` | builds `data/sim_data.js` and `data/summaries.js` by running the V1/V2/V3 code, adding the explanation numbers, checking them and picking the highlights |
-| `index.html`, `slides.css`, `slides.js` | the slides |
+| `index.html`, `page.css`, `page.js` | the one-page presentation and the Simulator tab |
 | `sim.html`, `sim.css`, `sim.js` | the simulator |
 | `common.css` | shared colours and fonts |
 | `NOTES.md` | choices made, highlight rules, checks |

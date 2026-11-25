@@ -10,6 +10,8 @@
     return;
   }
 
+  if (window.self !== window.top) document.querySelector(".back").hidden = true; // inside the site's Simulator tab
+
   // ------------------------------------------------------------------ data helpers
   const R = D.roster;
   const NS = R.length;

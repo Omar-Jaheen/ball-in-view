@@ -1,12 +1,13 @@
-// Slide deck: fills {{path|format}} placeholders from reid/results/*.json (via data/summaries.js),
-// draws the two summary charts, and handles navigation. No numbers are typed in by hand.
+// One-page presentation: fills {{path|format}} placeholders from reid/results/*.json (via
+// data/summaries.js), draws the summary charts, and switches between the Presentation and the
+// Simulator tab. No numbers are typed in by hand.
 (function () {
   "use strict";
   const S = window.SUMMARIES;
   const SIM = window.SIM;
   if (!S || !SIM) {
     document.getElementById("missing").hidden = false;
-    document.getElementById("viewport").hidden = true;
+    document.getElementById("pres").hidden = true;
     return;
   }
 
@@ -38,7 +39,7 @@
     if (out === null) { missing.push(expr); return "??"; }
     return out;
   }
-  const stage = document.getElementById("stage");
+  const stage = document.getElementById("pres");
   stage.innerHTML = stage.innerHTML.replace(/\{\{([^}]+)\}\}/g, fill);
   if (missing.length) console.error("missing numbers:", missing);
 
@@ -118,37 +119,45 @@
   barChart(document.getElementById("chart-bars"));
   awayChart(document.getElementById("chart-away"));
 
-  // ---------------------------------------------------------------- navigation
-  const slides = Array.from(document.querySelectorAll(".slide"));
-  const sections = [...new Set(slides.map((s) => s.dataset.sec))];
-  let cur = 0;
-  function show(i) {
-    cur = Math.max(0, Math.min(slides.length - 1, i));
-    slides.forEach((s, j) => s.classList.toggle("active", j === cur));
-    const sec = slides[cur].dataset.sec;
-    document.getElementById("pos").textContent = `${cur + 1} / ${slides.length}`;
-    document.getElementById("sec").textContent = `${sections.indexOf(sec) + 1}. ${sec}`;
-    history.replaceState(null, "", "#" + (cur + 1));
-  }
-  function fit() {
-    const vp = document.getElementById("viewport");
-    const k = Math.min(vp.clientWidth / 1600, vp.clientHeight / 900);
-    stage.style.transform = `scale(${k})`;
-  }
-  document.getElementById("prev").onclick = () => show(cur - 1);
-  document.getElementById("next").onclick = () => show(cur + 1);
-  document.addEventListener("keydown", (e) => {
-    if (["ArrowRight", "PageDown", " "].includes(e.key)) { show(cur + 1); e.preventDefault(); }
-    else if (["ArrowLeft", "PageUp"].includes(e.key)) { show(cur - 1); e.preventDefault(); }
-    else if (e.key === "Home") show(0);
-    else if (e.key === "End") show(slides.length - 1);
-    else if (e.key === "f" || e.key === "F") {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-      else document.exitFullscreen();
+  // ---------------------------------------------------------------- tabs
+  const frame = document.getElementById("simframe");
+  const nav = document.getElementById("nav");
+  let scrollY = 0;
+  function setNavH() { document.documentElement.style.setProperty("--navh", nav.offsetHeight + "px"); }
+  function showTab(tab, src) {
+    const sim = tab === "sim";
+    if (sim && !document.body.classList.contains("simmode")) scrollY = window.scrollY;
+    document.body.classList.toggle("simmode", sim);
+    for (const b of document.querySelectorAll(".tab")) b.classList.toggle("on", b.dataset.tab === tab);
+    document.getElementById("pres").hidden = sim;
+    document.getElementById("simtab").hidden = !sim;
+    setNavH();
+    if (sim) {
+      const want = src || frame.dataset.src || "sim.html#mode=full";
+      if (frame.dataset.src !== want) { frame.dataset.src = want; frame.src = want; }
+      history.replaceState(null, "", want.includes("tour") ? "#simulator-tour" : "#simulator");
+      setTimeout(() => frame.focus(), 50);
+    } else {
+      try { frame.contentWindow.SIMCHECK.state.playing = false; } catch (e) { /* simulator not loaded yet */ }
+      history.replaceState(null, "", "#");
+      window.scrollTo(0, scrollY);
     }
-  });
-  window.addEventListener("resize", fit);
-  window.addEventListener("hashchange", () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
-  fit();
-  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  }
+  for (const b of document.querySelectorAll(".tab")) b.onclick = () => showTab(b.dataset.tab);
+  for (const b of document.querySelectorAll("[data-open]")) b.onclick = () => { frame.dataset.src = ""; showTab("sim", b.dataset.open); };
+  window.addEventListener("resize", setNavH);
+  setNavH();
+  if (location.hash === "#simulator") showTab("sim", "sim.html#mode=full");
+  else if (location.hash === "#simulator-tour") showTab("sim", "sim.html#mode=tour");
+
+  // ---------------------------------------------------------------- highlight the current section in the menu
+  const links = Array.from(document.querySelectorAll("#toc a"));
+  const secs = links.map((a) => document.querySelector(a.getAttribute("href")));
+  function spy() {
+    let cur = -1;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 140) cur = i; });
+    links.forEach((a, i) => a.classList.toggle("on", i === cur));
+  }
+  window.addEventListener("scroll", spy, { passive: true });
+  spy();
 })();
