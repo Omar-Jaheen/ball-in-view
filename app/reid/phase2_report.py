@@ -503,16 +503,15 @@ def stage9a_ext_section() -> list[str]:
 
 def stage9b_reach_section() -> list[str]:
     """Stage 9b-1: reachability inputs on top of the winners (reads reports/phase2/stage9b_reach.pkl)."""
-    from app.reid import compare_features as cf, ranking
+    return stage9b_block_section("reach")
 
-    L = ["## Stage 9b-1: reachability inputs", ""]
-    if not cf.block_path().is_file():
-        return L + ["*Not computed yet: `python -m app.reid compare-features`.*", ""]
-    with open(cf.block_path(), "rb") as handle:
-        r = pickle.load(handle)
-    add = L.append
-    N = ranking.FEATURE_SET_NAMES
-    name = {cf.WINNER: "winner", cf.WITH: "winner + reachability"}
+
+def stage9b_dirrec_section() -> list[str]:
+    """Stage 9b-2: direction and recency inputs on top of what 9b-1 kept (reads stage9b_dirrec.pkl)."""
+    return stage9b_block_section("dirrec")
+
+
+def _reach_intro(cf, r, add, N) -> None:
     add("Could the candidate have got from where the camera last saw him to the entry point in the time he was out "
         "of view? Five new inputs, all computed from two existing inputs of the same entry's candidates (distance "
         "from the last-seen position to the entry, and time out of view):")
@@ -538,7 +537,60 @@ def stage9b_reach_section() -> list[str]:
         f"short gaps (median {share['median time out of those (s)'].median():.1f} s) where the required speed is just "
         "above the limit, most likely position noise at the camera edge.")
     add("")
-    leaks = c["leak_tests"]
+
+
+def _dirrec_intro(cf, r, add, N) -> None:
+    add("Stage 8 found two inputs that most often favoured the true player in the errors but were outvoted by "
+        "distance: how directly the candidate was heading to the entry point when last seen "
+        "(`cos_last_velocity_to_entry`) and how long he was out of view (`time_out_s`). The model saw them only as raw "
+        "values per candidate; distance also gets its rank and gap within the entry. This block gives them the same:")
+    add("")
+    add("* `rank_cos_dir`, `gap_cos_dir`: rank (1 = most directly heading to the entry) and gap to the best "
+        f"candidate. Fixed in advance: a candidate whose last observed speed is below {cf.LOW_SPEED:g} m/s has no "
+        "direction (missing), because the heading of a near-standing player is noise;")
+    add("* `rank_time_out`, `gap_time_out`: rank (1 = left the view most recently) and gap to the most recent;")
+    add("* Hybrid only: `rank_mahalanobis`, `gap_mahalanobis` (the Kalman surprise distance).")
+    add("")
+    base = r["base_blocks"]
+    add("Built on what Stage 9b-1 kept (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "), with the settings chosen in each outer fold carried over (the 9b-1 confirming retune kept them), so only "
+          "the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.")
+    add("")
+    low = r["check"]["low_speed"]
+    add(f"**Slow-candidate rule:** direction set missing for **{int(low['set missing (slow)'].sum()):,}** of "
+        f"{int(low['pairs with a direction'].sum()):,} candidate pairs that have one "
+        f"({100 * low['set missing (slow)'].sum() / low['pairs with a direction'].sum():.1f}%; per match "
+        f"{low['slow %'].min():.1f}-{low['slow %'].max():.1f}%); for the TRUE player of re-entries "
+        f"{int(low['true players set missing'].sum()):,} of {int(low['true players with a direction'].sum()):,} "
+        f"({100 * low['true players set missing'].sum() / low['true players with a direction'].sum():.1f}%). "
+        "Players often stand or walk when they leave the view, so the rule touches about a quarter of candidates.")
+    add("")
+
+
+BLOCK_SECTIONS = {
+    "reach": ("## Stage 9b-1: reachability inputs", "reachability", _reach_intro, "`python -m app.reid compare-features`"),
+    "dirrec": ("## Stage 9b-2: direction and recency inputs", "direction/recency", _dirrec_intro,
+               "`python -m app.reid compare-features --block dirrec`"),
+}
+
+
+def stage9b_block_section(block: str) -> list[str]:
+    from app.reid import compare_features as cf, ranking
+
+    title, short, intro, command = BLOCK_SECTIONS[block]
+    L = [title, ""]
+    if not cf.block_path(block=block).is_file():
+        return L + [f"*Not computed yet: {command}.*", ""]
+    with open(cf.block_path(block=block), "rb") as handle:
+        r = pickle.load(handle)
+    add = L.append
+    N = ranking.FEATURE_SET_NAMES
+    WINNER, WITH = cf.LABELS[block]
+    base_name = "winner" if block == "reach" else "9b-1 model"
+    name = {WINNER: base_name, WITH: f"{base_name} + {short}"}
+    intro(cf, r, add, N)
+    leaks = r["check"]["leak_tests"]
     add("**Leak tests** (" + ", ".join(str(x["match"]) for x in leaks) + "): with every off-camera x/y removed the "
         "new inputs are " + ("identical" if all(x["blanked identical"] for x in leaks) else "NOT identical")
         + "; with every row after the entry window removed (at "
@@ -548,20 +600,20 @@ def stage9b_reach_section() -> list[str]:
         + ". Unit tests: candidate order and every other column have no effect.")
     add("")
     rep = r["reproduced"]
-    add(f"**Baseline reproduced:** refitting the winner without the new inputs gave the stored answers in "
+    add(f"**Baseline reproduced:** refitting the {base_name} without the new inputs gave the stored answers in "
         f"{sum(rep.values())} of {len(rep)} (fold, feature set) refits.")
     add("")
     acc = r["accuracy"]
     rows = []
     for cmp_ in r["comparisons"]:
         fs = cmp_["feature_set"]
-        for v in (cf.WINNER, cf.WITH):
+        for v in (WINNER, WITH):
             a = acc.loc[(fs, v)]
-            vs = "-" if v == cf.WINNER else (f"**{cmp_['diff']:+.2f}** ({cmp_['ci'][0]:+.2f} to {cmp_['ci'][1]:+.2f}), "
+            vs = "-" if v == WINNER else (f"**{cmp_['diff']:+.2f}** ({cmp_['ci'][0]:+.2f} to {cmp_['ci'][1]:+.2f}), "
                                              f"Holm p {fmt_p(cmp_['p_holm'])}{' - clear' if cmp_['clear_gain'] else ''}")
-            fb = "-" if v == cf.WINNER else f"{cmp_['fixed']:,} / {cmp_['broken']:,}"
+            fb = "-" if v == WINNER else f"{cmp_['fixed']:,} / {cmp_['broken']:,}"
             rows.append([N[fs], name[v], f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), vs, fb])
-    add(md_table(["Feature set", "Method", "Re-entries", "Top-1 %", "Top-3 %", "vs winner: points (95% CI), Holm p",
+    add(md_table(["Feature set", "Method", "Re-entries", "Top-1 %", "Top-3 %", f"vs {base_name}: points (95% CI), Holm p",
                   "fixed / broken"], rows))
     add("")
     add("Points per seed: " + "; ".join(f"{N[x['feature_set']]} " + " / ".join(f"{d:+.2f}" for d in x["seeds"].values())
@@ -576,20 +628,20 @@ def stage9b_reach_section() -> list[str]:
             subs = {x["subgroup"]: x for x in cmp_["subgroups"]}
             for label in labels:
                 x = subs[label]
-                rows.append([N[fs], label, f"{int(counts.loc[(fs, label)]):,}", pct(table.loc[(fs, label), cf.WINNER]),
-                             pct(table.loc[(fs, label), cf.WITH]), f"{x['diff']:+.2f}",
+                rows.append([N[fs], label, f"{int(counts.loc[(fs, label)]):,}", pct(table.loc[(fs, label), WINNER]),
+                             pct(table.loc[(fs, label), WITH]), f"{x['diff']:+.2f}",
                              f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
         add(f"**Top-1 % by {title}** (subgroup tests not Holm-corrected)")
         add("")
-        add(md_table(["Feature set", title.capitalize(), "n", "winner", "+ reachability", "Points", "95% CI",
+        add(md_table(["Feature set", title.capitalize(), "n", base_name, f"+ {short}", "Points", "95% CI",
                       "McNemar p"], rows))
         add("")
     rows = [[N[x["feature_set"]], f"{x['rank2_errors']:,}",
              f"{x['rank2_fixed']:,} ({100 * x['rank2_fixed'] / max(x['rank2_errors'], 1):.1f}%)", f"{x['fixed']:,}",
              f"{x['broken']:,}", f"{x['fixed'] - x['broken']:+,}"] for x in r["comparisons"]]
-    add("**\"Truth ranked 2nd\" errors of the winner: how many are fixed?**")
+    add(f"**\"Truth ranked 2nd\" errors of the {base_name}: how many are fixed?**")
     add("")
-    add(md_table(["Feature set", "Winner errors with truth 2nd", "of those fixed", "fixed (all)", "broken (all)", "net"],
+    add(md_table(["Feature set", f"{base_name.capitalize()} errors with truth 2nd", "of those fixed", "fixed (all)", "broken (all)", "net"],
                  rows))
     add("")
     rows = []
@@ -601,7 +653,7 @@ def stage9b_reach_section() -> list[str]:
             b, a = r["error_types"][fs]["before"][t], r["error_types"][fs]["after"][t]
             row += [f"{b:,}", f"{a:,}", f"{a - b:+,}"]
         rows.append(row)
-    add("**Error types (Stage 8 rule, seed 1 of 3), winner -> winner + reachability**")
+    add(f"**Error types (Stage 8 rule, seed 1 of 3), {name[WINNER]} -> {name[WITH]}**")
     add("")
     add(md_table(["Error type"] + sum(([f"{N[fs]}: before", "after", "change"] for fs in N), []), rows))
     add("")
@@ -719,6 +771,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9a_ext_section()
     L += stage9b_reach_section()
     L += stage9b_retune_section()
+    L += stage9b_dirrec_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

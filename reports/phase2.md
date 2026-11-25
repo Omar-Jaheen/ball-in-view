@@ -543,3 +543,80 @@ Points per seed: +0.03 / +0.04 / +0.04.
 
 **Decision:** keep **carried-over settings (9b-1)** - gain +0.03 points not clear (95% CI -0.06 to +0.12, p 0.501).
 
+## Stage 9b-2: direction and recency inputs
+
+Stage 8 found two inputs that most often favoured the true player in the errors but were outvoted by distance: how directly the candidate was heading to the entry point when last seen (`cos_last_velocity_to_entry`) and how long he was out of view (`time_out_s`). The model saw them only as raw values per candidate; distance also gets its rank and gap within the entry. This block gives them the same:
+
+* `rank_cos_dir`, `gap_cos_dir`: rank (1 = most directly heading to the entry) and gap to the best candidate. Fixed in advance: a candidate whose last observed speed is below 1 m/s has no direction (missing), because the heading of a near-standing player is noise;
+* `rank_time_out`, `gap_time_out`: rank (1 = left the view most recently) and gap to the most recent;
+* Hybrid only: `rank_mahalanobis`, `gap_mahalanobis` (the Kalman surprise distance).
+
+Built on what Stage 9b-1 kept (AI only: winner + reach; Hybrid: winner), with the settings chosen in each outer fold carried over (the 9b-1 confirming retune kept them), so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**Slow-candidate rule:** direction set missing for **80,201** of 292,757 candidate pairs that have one (27.4%; per match 23.9-31.2%); for the TRUE player of re-entries 14,095 of 56,803 (24.8%). Players often stand or walk when they leave the view, so the rule touches about a quarter of candidates.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the 9b-1 model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs 9b-1 model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 9b-1 model | 57,051 | 90.2 | 98.3 | - | - |
+| AI only | 9b-1 model + direction/recency | 57,051 | 90.8 | 98.4 | **+0.66** (+0.47 to +0.86), Holm p < 0.0001 - clear | 1,246 / 868 |
+| Hybrid | 9b-1 model | 57,051 | 90.5 | 98.3 | - | - |
+| Hybrid | 9b-1 model + direction/recency | 57,051 | 91.0 | 98.4 | **+0.49** (+0.34 to +0.66), Holm p < 0.0001 - clear | 1,063 / 783 |
+
+Points per seed: AI only +0.66 / +0.60 / +0.65; Hybrid +0.49 / +0.53 / +0.39.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | 9b-1 model | + direction/recency | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 100.0 | -0.01 | -0.10 to +0.07 | 1.0000 |
+| AI only | 1-5 s | 22,116 | 98.3 | 98.4 | +0.07 | -0.06 to +0.21 | 0.2688 |
+| AI only | 5-10 s | 10,816 | 89.9 | 90.3 | +0.42 | +0.05 to +0.81 | 0.0369 |
+| AI only | 10-30 s | 12,053 | 78.5 | 80.4 | +1.86 | +1.29 to +2.46 | < 0.0001 |
+| AI only | 30-60 s | 3,530 | 65.2 | 67.3 | +2.04 | +0.80 to +3.25 | 0.0002 |
+| AI only | 60 s+ | 1,231 | 72.7 | 74.5 | +1.79 | -0.37 to +3.97 | 0.0371 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.03 | +0.00 to +0.08 | 0.5000 |
+| Hybrid | 1-5 s | 22,116 | 98.3 | 98.6 | +0.23 | +0.11 to +0.35 | < 0.0001 |
+| Hybrid | 5-10 s | 10,816 | 90.3 | 90.8 | +0.54 | +0.21 to +0.87 | 0.0026 |
+| Hybrid | 10-30 s | 12,053 | 79.8 | 80.5 | +0.68 | +0.16 to +1.24 | 0.0060 |
+| Hybrid | 30-60 s | 3,530 | 65.4 | 67.3 | +1.87 | +0.77 to +3.10 | 0.0008 |
+| Hybrid | 60 s+ | 1,231 | 72.9 | 74.7 | +1.71 | +0.17 to +3.19 | 0.0417 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | 9b-1 model | + direction/recency | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 91.6 | 92.2 | +0.62 | +0.45 to +0.79 | < 0.0001 |
+| AI only | 2 together | 4,043 | 88.2 | 88.7 | +0.54 | -0.47 to +1.54 | 0.1910 |
+| AI only | 3+ together | 3,138 | 69.9 | 71.5 | +1.56 | +0.28 to +2.85 | 0.0086 |
+| Hybrid | alone | 49,870 | 92.0 | 92.4 | +0.42 | +0.28 to +0.56 | < 0.0001 |
+| Hybrid | 2 together | 4,043 | 88.0 | 89.0 | +0.96 | +0.03 to +1.88 | 0.0111 |
+| Hybrid | 3+ together | 3,138 | 70.5 | 71.6 | +1.08 | -0.40 to +2.71 | 0.0844 |
+
+**"Truth ranked 2nd" errors of the 9b-1 model: how many are fixed?**
+
+| Feature set | 9b-1 model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 3,422 | 936 (27.4%) | 1,246 | 868 | +378 |
+| Hybrid | 3,243 | 779 (24.0%) | 1,063 | 783 | +280 |
+
+**Error types (Stage 8 rule, seed 1 of 3), 9b-1 model -> 9b-1 model + direction/recency**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 820 | 786 | -34 | 823 | 784 | -39 |
+| Hungarian override | 50 | 46 | -4 | 56 | 60 | +4 |
+| nearest-position trap | 2,290 | 2,117 | -173 | 2,149 | 2,002 | -147 |
+| long-gap role mix-up | 557 | 523 | -34 | 539 | 500 | -39 |
+| other | 1,898 | 1,765 | -133 | 1,849 | 1,790 | -59 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only rank_cos_dir 0.7%, gap_cos_dir 2.8%, rank_time_out 1.7%, gap_time_out 1.3%; Hybrid rank_cos_dir 0.4%, gap_cos_dir 1.0%, rank_time_out 0.9%, gap_time_out 0.8%, rank_mahalanobis 0.6%, gap_mahalanobis 4.7%.
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep 9b-1 model + direction/recency.** clear gain (+0.66 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+* **Hybrid: keep 9b-1 model + direction/recency.** clear gain (+0.49 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+

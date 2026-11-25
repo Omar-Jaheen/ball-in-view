@@ -28,6 +28,23 @@ effect of the inputs); same statistics and decision rule as Stage 9a.
     python -m app.reid compare-features --check          (not-reachable share and leak tests)
     python -m app.reid compare-features --outer 0        (one outer fold; 0-4)
     python -m app.reid compare-features --combine
+
+Stage 9b-2, the direction and recency block (``--block dirrec``)
+-----------------------------------------------------------------
+Rank and gap within the entry, the same treatment distance already has, for
+two inputs that Stage 8 found most often favoured the truth but were outvoted:
+
+* ``rank_cos_dir``, ``gap_cos_dir``: ``cos_last_velocity_to_entry`` (1 = most
+  directly heading to the entry; gap to the best). Fixed in advance: a candidate
+  whose last observed speed is below 1 m/s has no direction (missing), because
+  the direction of a near-standing player is noise;
+* ``rank_time_out``, ``gap_time_out``: ``time_out_s`` (1 = left most recently);
+* Hybrid only: ``rank_mahalanobis``, ``gap_mahalanobis`` (Kalman surprise distance).
+
+Built on top of what 9b-1 kept (AI only: + reachability; Hybrid: without it),
+settings carried over; same leak tests, statistics and decision rule.
+
+    python -m app.reid compare-features --block dirrec --check | --outer K | --combine
 """
 
 from __future__ import annotations
@@ -50,14 +67,26 @@ from app.reid.ranking import (CLEAR_P, SEEDS, Arrays, compare, fit_model, paired
 SPRINT_LIMIT = 9.0             # m/s, fixed in advance
 MIN_TIME_S = 1 / 29.97         # one frame
 MAX_NOT_REACHABLE_PCT = 1.0
+LOW_SPEED = 1.0                # m/s: below this the last direction is treated as missing (fixed in advance)
 BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable", "n_reachable"]}
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
+ORDER = ("reach", "dirrec")    # blocks in the order they are evaluated; each builds on what the earlier ones kept
+_DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
+BLOCK_INPUTS = {
+    "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
+    "dirrec": {"ai_only": _DIR, "hybrid": _DIR + ["rank_mahalanobis", "gap_mahalanobis"]},
+}
+LABELS = {"reach": (WINNER, WITH), "dirrec": ("W9b1", "W9b1+dirrec")}   # (base, base + block)
 
 
 def block_path(outer: int | None = None, block: str = BLOCK):
     return PHASE2_DIR / (f"stage9b_{block}.pkl" if outer is None else f"stage9b_{block}_outer{outer}.pkl")
+
+
+def check_path(block: str = BLOCK):
+    return PHASE2_DIR / f"stage9b_{block}_check.pkl"
 
 
 # --------------------------------------------------------------------------- #
@@ -81,6 +110,43 @@ def reach_block(table: pd.DataFrame) -> pd.DataFrame:
     }, index=table.index)
 
 
+def dirrec_block(table: pd.DataFrame) -> pd.DataFrame:
+    """Rank and gap within the entry for direction (missing below LOW_SPEED), time out and Mahalanobis distance."""
+    entry = table.entry_index.to_numpy()
+    slow = table.last_speed.to_numpy(dtype=float) < LOW_SPEED
+    cos = np.where(slow, np.nan, table.cos_last_velocity_to_entry.to_numpy(dtype=float))
+    out = {}
+    for name, values, higher_is_better in (("cos_dir", cos, True),
+                                           ("time_out", table.time_out_s.to_numpy(dtype=float), False),
+                                           ("mahalanobis", table.mahalanobis.to_numpy(dtype=float), False)):
+        s = pd.Series(values, index=table.index)
+        by = s.groupby(entry)
+        out[f"rank_{name}"] = by.rank(method="min", ascending=not higher_is_better)
+        out[f"gap_{name}"] = (by.transform("max") - s) if higher_is_better else (s - by.transform("min"))
+    return pd.DataFrame(out, index=table.index)
+
+
+BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block}
+
+
+def low_speed_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
+    """Per match: candidate pairs whose direction becomes missing because the last speed is below LOW_SPEED."""
+    rows = []
+    for m, cache in caches.items():
+        t = cache.tables[key]
+        has_dir = t.cos_last_velocity_to_entry.notna()
+        slow = has_dir & (t.last_speed < LOW_SPEED)
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = (t.label == 1) & t.entry_index.isin(re_index)
+        rows.append({"match_id": m, "pairs": len(t), "pairs with a direction": int(has_dir.sum()),
+                     "set missing (slow)": int(slow.sum()), "true players with a direction": int((true & has_dir).sum()),
+                     "true players set missing": int((true & slow).sum())})
+    out = pd.DataFrame(rows)
+    out["slow %"] = 100 * out["set missing (slow)"] / out["pairs with a direction"]
+    return out
+
+
 def not_reachable_share(caches: dict, key=KalmanParams()) -> pd.DataFrame:
     """Per match: re-entries whose true player is marked not reachable (and their time out)."""
     rows = []
@@ -102,7 +168,8 @@ def not_reachable_share(caches: dict, key=KalmanParams()) -> pd.DataFrame:
     return out
 
 
-def leak_tests(match_ids, n_frames: int = 8, export_dir=None, data_dir=None, log=print) -> list[dict]:
+def leak_tests(match_ids, n_frames: int = 8, export_dir=None, data_dir=None, log=print,
+               block: str = BLOCK) -> list[dict]:
     """(1) off-camera x/y blanked -> new inputs identical; (2) every row after the entry window removed ->
     the new inputs of the entries at that frame identical."""
     from app.reid.data import MatchData, load_match
@@ -115,8 +182,8 @@ def leak_tests(match_ids, n_frames: int = 8, export_dir=None, data_dir=None, log
 
     def keyed(built, table):
         meta = built.entries.loc[table.entry_index, ["frame_index", "app_player_id"]].reset_index(drop=True)
-        block = reach_block(table).reset_index(drop=True)
-        return pd.concat([meta, table[["candidate"]].reset_index(drop=True), block], axis=1).set_index(key_cols)
+        values = BLOCK_FUNCS[block](table).reset_index(drop=True)
+        return pd.concat([meta, table[["candidate"]].reset_index(drop=True), values], axis=1).set_index(key_cols)
 
     for m in match_ids:
         match = load_match(m, export_dir, data_dir)
@@ -169,6 +236,36 @@ def fit_winner(X, y, qid, s: dict, seed: int):
     return fit_ext(X, y, qid, s["objective"], s["depth"], s["min_child_weight"], s["trees"], seed)
 
 
+def base_blocks(fs: str, block: str) -> list[str]:
+    """Blocks evaluated before ``block`` and kept for ``fs`` (read from their stored decisions)."""
+    kept = []
+    for earlier in ORDER[:ORDER.index(block)]:
+        with open(block_path(block=earlier), "rb") as handle:
+            if pickle.load(handle)["decision"][fs]["keep"] == LABELS[earlier][1]:
+                kept.append(earlier)
+    return kept
+
+
+def stored_base_entries(fs: str, block: str) -> pd.DataFrame:
+    """Stored per-entry answers of the model this block is added to, labelled with the block's base label."""
+    kept = base_blocks(fs, block)
+    if not kept:
+        e = stored_winner_entries(fs)
+    else:
+        last = kept[-1]
+        if last == "reach":
+            from app.reid import retune_reach as rr
+
+            if rr.retune_path().is_file():
+                with open(rr.retune_path(), "rb") as handle:
+                    if pickle.load(handle)["decision"]["keep"] != WITH:
+                        raise NotImplementedError("the re-tuned 9b-1 settings were kept; carry those over instead")
+        with open(block_path(block=last), "rb") as handle:
+            e = pickle.load(handle)["entries"]
+        e = e[(e.feature_set == fs) & (e.variant == LABELS[last][1])]
+    return e.assign(variant=LABELS[block][0])
+
+
 def stored_winner_entries(fs: str) -> pd.DataFrame:
     from app.reid import ranking_ext
 
@@ -186,14 +283,19 @@ def stored_winner_entries(fs: str) -> pd.DataFrame:
 
 
 class BlockArrays(Arrays):
-    """Arrays with the block's inputs appended to both feature sets."""
+    """Arrays with the earlier kept blocks in ``X_base`` and the new block appended in ``X`` (per feature set)."""
 
-    def __init__(self, cache, key: KalmanParams, block: str = BLOCK):
+    def __init__(self, cache, key: KalmanParams, block: str = BLOCK, base: dict | None = None):
         super().__init__(cache, key)
         table = cache.tables[key]
-        extra = reach_block(table)[BLOCKS[block]].to_numpy(np.float32)
-        self.X_base = dict(self.X)
-        self.X = {fs: np.hstack([x, extra]) for fs, x in self.X.items()}
+        base = base or {fs: [] for fs in self.X}
+        frames = {b: BLOCK_FUNCS[b](table) for b in {block, *(b for bs in base.values() for b in bs)}}
+
+        def cols(b, fs):
+            return frames[b][BLOCK_INPUTS[b][fs]].to_numpy(np.float32)
+
+        self.X_base = {fs: np.hstack([x] + [cols(b, fs) for b in base[fs]]) for fs, x in self.X.items()}
+        self.X = {fs: np.hstack([self.X_base[fs], cols(block, fs)]) for fs in self.X}
         self.table = table
 
 
@@ -224,7 +326,7 @@ def importance_share(model, n_base: int, names: list[str]) -> dict:
     return {name: 100 * gain.get(f"f{n_base + j}", 0.0) / total for j, name in enumerate(names)}
 
 
-def run_outer(k: int, caches: dict, rebuild, log=print) -> dict:
+def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> dict:
     started = time.perf_counter()
     with open(stage9a_path(k), "rb") as handle:
         base = pickle.load(handle)
@@ -233,15 +335,17 @@ def run_outer(k: int, caches: dict, rebuild, log=print) -> dict:
     for m in train_ids + test_ids:
         if outer_params not in caches[m].tables:
             add_tables(caches[m], rebuild(m), [outer_params])
-    stored = {fs: stored_winner_entries(fs) for fs in FEATURE_SETS}
-    out = {"outer": k, "train": train_ids, "test": test_ids, "settings": {}, "entries": [], "reproduced": {},
+    base_label, with_label = LABELS[block]
+    base = {fs: base_blocks(fs, block) for fs in FEATURE_SETS}
+    stored = {fs: stored_base_entries(fs, block) for fs in FEATURE_SETS}
+    out = {"outer": k, "block": block, "base_blocks": base, "train": train_ids, "test": test_ids, "settings": {}, "entries": [], "reproduced": {},
            "error_types": {}, "importance": {}}
     for fs in FEATURE_SETS:
         s = winner_setting(fs, k)
         out["settings"][fs] = s
         key = outer_params if fs == "hybrid" else KalmanParams()
-        train = [BlockArrays(caches[m], key) for m in train_ids]
-        test = [BlockArrays(caches[m], key) for m in test_ids]
+        train = [BlockArrays(caches[m], key, block, base) for m in train_ids]
+        test = [BlockArrays(caches[m], key, block, base) for m in test_ids]
         X, y, qid = stacked(train, fs)
         X_base = np.concatenate([a.X_base[fs] for a in train])
         # 1) the winner without the block, refit: must equal the stored answers (same code, same seed).
@@ -249,7 +353,7 @@ def run_outer(k: int, caches: dict, rebuild, log=print) -> dict:
         for a in test:
             a.X, a.X_full = a.X_base, a.X
         again = score_entries(model, True, s["trees"], s["temperature"], test, fs, caches,
-                              {"feature_set": fs, "variant": WINNER, "seed": SEED})
+                              {"feature_set": fs, "variant": base_label, "seed": SEED})
         for a in test:
             a.X = a.X_full
         ref = stored[fs]
@@ -261,10 +365,10 @@ def run_outer(k: int, caches: dict, rebuild, log=print) -> dict:
         for seed in SEEDS:
             model = fit_winner(X, y, qid, s, seed)
             out["entries"].append(score_entries(model, True, s["trees"], s["temperature"], test, fs, caches,
-                                                {"feature_set": fs, "variant": WITH, "seed": seed}))
+                                                {"feature_set": fs, "variant": with_label, "seed": seed}))
             if seed == SEED:
                 after = error_types(model, s, test, fs, caches, use_block=True)
-                out["importance"][fs] = importance_share(model, X_base.shape[1], BLOCKS[BLOCK])
+                out["importance"][fs] = importance_share(model, X_base.shape[1], BLOCK_INPUTS[block][fs])
         out["error_types"][fs] = {"before": before, "after": after}
         log(f"outer {k}: {fs} reproduced={out['reproduced'][fs]}, {time.perf_counter() - started:.0f} s")
     out["entries"] = pd.concat(out["entries"], ignore_index=True)
@@ -272,14 +376,16 @@ def run_outer(k: int, caches: dict, rebuild, log=print) -> dict:
     return out
 
 
-def combine(outers: list[dict], check: dict) -> dict:
+def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
     from app.reid.report import holm
 
-    winners = pd.concat([stored_winner_entries(fs) for fs in FEATURE_SETS], ignore_index=True)
+    WINNER, WITH = LABELS[block]
+    winners = pd.concat([stored_base_entries(fs, block) for fs in FEATURE_SETS], ignore_index=True)
     entries = pd.concat([winners] + [o["entries"] for o in outers], ignore_index=True)
     re = entries[(entries.kind == "re_entry") & (entries.seed == SEED)]
     by = re.assign(bucket=fine_bucket(re.time_out_s), group=group_label(re.group_size))
     results = {
+        "block": block, "labels": LABELS[block], "base_blocks": outers[0].get("base_blocks"),
         "check": check,
         "settings": {(o["outer"], fs): s for o in outers for fs, s in o["settings"].items()},
         "reproduced": {(o["outer"], fs): v for o in outers for fs, v in o["reproduced"].items()},
@@ -332,53 +438,62 @@ def combine(outers: list[dict], check: dict) -> dict:
     return results
 
 
-def check_path():
-    return PHASE2_DIR / "stage9b_reach_check.pkl"
-
-
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m app.reid compare-features", description="Stage 9b-1: reachability.")
-    parser.add_argument("--check", action="store_true", help="not-reachable share and leak tests (run first)")
+    parser = argparse.ArgumentParser(prog="python -m app.reid compare-features", description="Stage 9b comparison blocks.")
+    parser.add_argument("--block", choices=ORDER, default=BLOCK)
+    parser.add_argument("--check", action="store_true", help="the block's check and leak tests (run first)")
     parser.add_argument("--outer", type=int, choices=range(splits.N_FOLDS))
     parser.add_argument("--combine", action="store_true")
     parser.add_argument("--export-dir")
     parser.add_argument("--data-dir")
     args = parser.parse_args(argv)
+    block = args.block
     splits.check_allowed(splits.DEV_MATCHES)
     if args.check:
         caches, _ = build_caches(splits.DEV_MATCHES, args.export_dir, args.data_dir)
-        share = not_reachable_share(caches)
+        if block == "reach":
+            share = not_reachable_share(caches)
+            total = 100 * share["not reachable"].sum() / share["re-entries"].sum()
+            print(share.to_string(index=False))
+            print(f"TRUE player marked not reachable: {total:.3f}% of {int(share['re-entries'].sum()):,} re-entries")
+            check = {"share": share, "total_pct": total}
+            ok = total <= MAX_NOT_REACHABLE_PCT
+        else:
+            counts = low_speed_counts(caches)
+            print(counts.to_string(index=False))
+            check = {"low_speed": counts}
+            ok = True
         del caches
-        total = 100 * share["not reachable"].sum() / share["re-entries"].sum()
-        print(share.to_string(index=False))
-        print(f"TRUE player marked not reachable: {total:.3f}% of {int(share['re-entries'].sum()):,} re-entries")
-        leaks = leak_tests((3812, 3813, 3814), export_dir=args.export_dir, data_dir=args.data_dir)
-        with open(check_path(), "wb") as handle:
-            pickle.dump({"share": share, "total_pct": total, "leak_tests": leaks}, handle)
-        ok = total <= MAX_NOT_REACHABLE_PCT and all(r["blanked identical"] and r["truncation identical"] for r in leaks)
+        leaks = leak_tests((3812, 3813, 3814), export_dir=args.export_dir, data_dir=args.data_dir, block=block)
+        check["leak_tests"] = leaks
+        with open(check_path(block), "wb") as handle:
+            pickle.dump(check, handle)
+        ok = ok and all(r["blanked identical"] and r["truncation identical"] for r in leaks)
         print("CHECK PASSED" if ok else "CHECK FAILED - stop before evaluating")
         return 0 if ok else 2
     if args.outer is not None:
-        with open(check_path(), "rb") as handle:
+        with open(check_path(block), "rb") as handle:
             check = pickle.load(handle)
-        if check["total_pct"] > MAX_NOT_REACHABLE_PCT:
+        if block == "reach" and check["total_pct"] > MAX_NOT_REACHABLE_PCT:
             raise SystemExit(f"not-reachable share {check['total_pct']:.2f}% > {MAX_NOT_REACHABLE_PCT}%: stopped")
+        if not all(r["blanked identical"] and r["truncation identical"] for r in check["leak_tests"]):
+            raise SystemExit("leak test failed: stopped")
         caches, rebuild = build_caches(splits.DEV_MATCHES, args.export_dir, args.data_dir)
-        result = run_outer(args.outer, caches, rebuild)
-        with open(block_path(args.outer), "wb") as handle:
+        result = run_outer(args.outer, caches, rebuild, block=block)
+        with open(block_path(args.outer, block), "wb") as handle:
             pickle.dump(result, handle)
-        print(f"saved {block_path(args.outer)} ({result['runtime_s']:.0f} s)")
+        print(f"saved {block_path(args.outer, block)} ({result['runtime_s']:.0f} s)")
     if args.combine:
-        with open(check_path(), "rb") as handle:
+        with open(check_path(block), "rb") as handle:
             check = pickle.load(handle)
         parts = []
         for k in range(splits.N_FOLDS):
-            with open(block_path(k), "rb") as handle:
+            with open(block_path(k, block), "rb") as handle:
                 parts.append(pickle.load(handle))
-        results = combine(parts, check)
-        with open(block_path(), "wb") as handle:
+        results = combine(parts, check, block)
+        with open(block_path(block=block), "wb") as handle:
             pickle.dump(results, handle)
-        results["entries"].to_csv(PHASE2_DIR / "stage9b_reach_entries.csv", index=False)
+        results["entries"].to_csv(PHASE2_DIR / f"stage9b_{block}_entries.csv", index=False)
         for fs, d in results["decision"].items():
             print(f"{fs}: keep {d['keep']} - {d['why']}")
         from app.reid.phase2_report import write_report

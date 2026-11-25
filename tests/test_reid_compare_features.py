@@ -44,10 +44,6 @@ class ReachBlockTests(unittest.TestCase):
         self.assertEqual(cf.MAX_NOT_REACHABLE_PCT, 1.0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RetuneReachTests(unittest.TestCase):
     """Confirming retune: same 9a grid and model; the decision rule keeps the carried-over settings unless the
     retuned ones clearly win."""
@@ -106,3 +102,77 @@ class RetuneReachTests(unittest.TestCase):
         from app.reid import retune_reach as rr
 
         self.assertEqual(self._decide(better=True), rr.RETUNED)
+
+
+def dir_table():
+    # entry 0: three candidates (one slow: no direction); entry 1: two candidates (one never seen).
+    return pd.DataFrame({
+        "entry_index": [0, 0, 0, 1, 1],
+        "candidate": [1, 2, 3, 4, 5],
+        "cos_last_velocity_to_entry": [0.9, -0.2, 1.0, 0.5, np.nan],
+        "last_speed": [3.0, 2.0, 0.5, 1.0, np.nan],
+        "time_out_s": [5.0, 2.0, 8.0, 1.0, np.nan],
+        "mahalanobis": [1.0, 3.0, 2.0, 0.5, np.nan],
+    })
+
+
+class DirrecBlockTests(unittest.TestCase):
+    def test_values_and_slow_rule(self) -> None:
+        b = cf.dirrec_block(dir_table())
+        # candidate 3 is slow (0.5 m/s < 1): no direction, although its cos is the best
+        self.assertTrue(np.isnan(b.rank_cos_dir[2]) and np.isnan(b.gap_cos_dir[2]))
+        self.assertEqual(b.rank_cos_dir[:2].tolist(), [1.0, 2.0])         # higher cos = rank 1
+        np.testing.assert_allclose(b.gap_cos_dir[:2], [0.0, 1.1])
+        self.assertEqual(b.rank_cos_dir[3], 1.0)                          # exactly 1 m/s keeps its direction
+        self.assertEqual(b.rank_time_out[:3].tolist(), [2.0, 1.0, 3.0])   # shortest time out = rank 1
+        np.testing.assert_allclose(b.gap_time_out[:3], [3.0, 0.0, 6.0])
+        self.assertEqual(b.rank_mahalanobis[:3].tolist(), [1.0, 3.0, 2.0])
+        self.assertTrue(b.iloc[4].isna().all())                           # never seen: all missing
+
+    def test_candidate_order_does_not_matter(self) -> None:
+        t = dir_table()
+        shuffled = t.sample(frac=1.0, random_state=5)
+        pd.testing.assert_frame_equal(cf.dirrec_block(t), cf.dirrec_block(shuffled).loc[t.index])
+
+    def test_uses_only_its_four_inputs(self) -> None:
+        t = dir_table()
+        noisy = t.assign(candidate=[9, 8, 7, 6, 5], label=[1, 0, 0, 0, 1], d_last=99.0, entry_x=3.0)
+        pd.testing.assert_frame_equal(cf.dirrec_block(t), cf.dirrec_block(noisy))
+
+    def test_fixed_constants_and_inputs(self) -> None:
+        self.assertEqual(cf.LOW_SPEED, 1.0)
+        self.assertEqual(cf.ORDER, ("reach", "dirrec"))
+        self.assertNotIn("rank_mahalanobis", cf.BLOCK_INPUTS["dirrec"]["ai_only"])   # AI only has no Kalman
+        self.assertEqual(len(cf.BLOCK_INPUTS["dirrec"]["hybrid"]), 6)
+
+
+class StackedBlockTests(unittest.TestCase):
+    def test_base_blocks_go_in_x_base(self) -> None:
+        from types import SimpleNamespace
+
+        from app.reid.features import FEATURES
+        from app.reid.kalman import KalmanParams
+
+        rng = np.random.default_rng(1)
+        n = 6
+        table = pd.DataFrame({c: rng.random(n) for c in FEATURES})
+        table = table.assign(entry_index=[0, 0, 0, 1, 1, 1], group_id=[0, 0, 0, 1, 1, 1], candidate=[1, 2, 3, 1, 2, 3],
+                             label=[1, 0, 0, 0, 1, 0], last_speed=[2.0] * n)
+        entries = pd.DataFrame({"predicted": [True, True], "kind": ["re_entry"] * 2, "true_real_id": [1, 2]})
+        cache = SimpleNamespace(match_id=1, tables={KalmanParams(): table}, entries=entries)
+        a = cf.BlockArrays(cache, KalmanParams(), "dirrec", {"ai_only": ["reach"], "hybrid": []})
+        raw_ai, raw_hy = len(cf.FEATURE_SETS["ai_only"]), len(cf.FEATURE_SETS["hybrid"])
+        self.assertEqual(a.X_base["ai_only"].shape[1], raw_ai + 5)
+        self.assertEqual(a.X["ai_only"].shape[1], raw_ai + 5 + 4)
+        self.assertEqual(a.X_base["hybrid"].shape[1], raw_hy)
+        self.assertEqual(a.X["hybrid"].shape[1], raw_hy + 6)
+        np.testing.assert_allclose(a.X_base["ai_only"][:, raw_ai:],
+                                   cf.reach_block(table)[cf.BLOCKS["reach"]].to_numpy(np.float32))
+        # the default (9b-1) layout is unchanged: raw inputs in X_base, reachability appended for both sets
+        r = cf.BlockArrays(cache, KalmanParams())
+        self.assertEqual(r.X_base["hybrid"].shape[1], raw_hy)
+        self.assertEqual(r.X["hybrid"].shape[1], raw_hy + 5)
+
+
+if __name__ == "__main__":
+    unittest.main()
