@@ -605,5 +605,71 @@ class BlendTests(unittest.TestCase):
         self.assertEqual(cf.BLOCK_INPUTS["blend"]["hybrid"], ["d_kblend", "rank_d_kblend", "gap_d_kblend"])
 
 
+class GroupTests(unittest.TestCase):
+    def test_values_two_players(self) -> None:
+        # e enters at (0, 0), e' at (10, 0): entry offset (-10, 0). c's slot (20, 5); pool slot (29, 5) gives
+        # slot offset (-9, 0), the best fit (vs (11, 5) -> (+9, 0))
+        o, d = cf.group_values(np.array([0.0, 0.0]), np.array([20.0, 5.0]),
+                               [(np.array([10.0, 0.0]), np.array([[11.0, 5.0], [29.0, 5.0]]))])
+        self.assertEqual(o, 1.0)                                       # same order along the joining line
+        self.assertAlmostEqual(d, 1.0)                                 # |9 - 10|
+        o, _ = cf.group_values(np.array([0.0, 0.0]), np.array([20.0, 5.0]),
+                               [(np.array([10.0, 0.0]), np.array([[11.0, 5.0]]))])
+        self.assertEqual(o, 0.0)                                       # only partner on the wrong side
+
+    def test_values_three_players_and_alone(self) -> None:
+        o, d = cf.group_values(np.array([0.0, 0.0]), np.array([0.0, 0.0]),
+                               [(np.array([10.0, 0.0]), np.array([[-10.0, 0.0]])),
+                                (np.array([0.0, 10.0]), np.array([[0.0, 6.0]]))])
+        self.assertEqual(o, 0.5)
+        self.assertAlmostEqual(d, 2.0)                                 # mean of |10 - 10| and |6 - 10|
+        self.assertTrue(np.isnan(cf.group_values(np.zeros(2), np.zeros(2), [])[0]))
+
+    def _profile(self, rows, slots):
+        from unittest import mock
+
+        table = pd.DataFrame(rows)
+        slot = pd.DataFrame(slots, index=table.index)
+        with mock.patch.object(cf, "recent_profile", return_value=slot):
+            return table, cf.group_profile(None, table)
+
+    def test_profile_partner_limit_and_shuffle(self) -> None:
+        # entries 0 and 1 enter together; entry 1 has 4 candidates; only its 3 nearest slots can be partners
+        rows, slots = [], []
+        for e, (ex, ey) in ((0, (0.0, 0.0)), (1, (10.0, 0.0))):
+            for c, (sx, sy, d) in {1: (0.0, 0.0, 1.0), 2: (2.0, 0.0, 2.0), 3: (4.0, 0.0, 3.0),
+                                   4: (-10.0, 0.0, 9.0), 5: (10.0, 0.0, 10.0)}.items():
+                rows.append({"entry_index": e, "candidate": c, "group_id": 7, "entry_x": ex, "entry_y": ey,
+                             "entry_edge": 0.0, "group_size": 2})
+                slots.append({"slot_x": sx, "slot_y": sy, "d_rshape": d})
+        rows.append({"entry_index": 2, "candidate": 1, "group_id": 8, "entry_x": 0.0, "entry_y": 0.0,
+                     "entry_edge": 1.0, "group_size": 1})
+        slots.append({"slot_x": 0.0, "slot_y": 0.0, "d_rshape": 1.0})
+        table, prof = self._profile(rows, slots)
+        # e=0, c=1 at (0, 0): entry offset (-10, 0). Pool of entry 1 without c=1: its 3 nearest, c2 (2, 0),
+        # c3 (4, 0), c4 (-10, 0): slot offsets -2, -4, +10 -> best c3. c5 (10, 0) would fit exactly but is 4th.
+        j = table.index[(table.entry_index == 0) & (table.candidate == 1)][0]
+        self.assertEqual(prof.grp_order[j], 1.0)
+        self.assertAlmostEqual(prof.grp_dist[j], 6.0)                  # |4 - 10|; c5 (4th nearest) never used
+        self.assertTrue(np.isnan(prof.grp_order[table.index[table.entry_index == 2][0]]))   # alone
+        self.assertEqual(prof.grp_same_edge[j], 1.0)
+        perm = np.random.default_rng(0).permutation(len(table))
+        t2 = table.iloc[perm].reset_index(drop=True)
+        s2 = pd.DataFrame(slots).iloc[perm].reset_index(drop=True)
+        _, prof2 = self._profile(t2.to_dict("records"), s2.to_dict("records"))
+        a = prof.assign(e=table.entry_index, c=table.candidate).set_index(["e", "c"]).sort_index()
+        b = prof2.assign(e=t2.entry_index.to_numpy(), c=t2.candidate.to_numpy()).set_index(["e", "c"]).sort_index()
+        pd.testing.assert_frame_equal(a, b)                            # candidate / member order does not matter
+
+    def test_block(self) -> None:
+        t = pd.DataFrame({"entry_index": [0, 0, 0], "candidate": [1, 2, 3], "grp_order": [1.0, 0.0, 1.0],
+                          "grp_dist": [3.0, 1.0, np.nan], "grp_same_edge": [1.0, 1.0, 1.0]})
+        b = cf.group_block(t)
+        self.assertEqual(list(b.columns), cf.GROUP_INPUTS)
+        self.assertEqual(b.rank_grp_order.tolist(), [1.0, 3.0, 1.0])
+        np.testing.assert_allclose(b.gap_grp_dist, [2.0, 0.0, np.nan])
+        self.assertEqual(cf.GROUP_PARTNERS, 3)
+
+
 if __name__ == "__main__":
     unittest.main()

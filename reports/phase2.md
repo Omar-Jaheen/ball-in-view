@@ -1401,3 +1401,119 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 * **AI only: keep current model.** gain -0.01 points not clear (95% CI -0.14 to +0.12, Holm p 0.876); not better in all 3 seeds.
 * **Hybrid: keep current model.** gain +0.08 points not clear (95% CI -0.07 to +0.22, Holm p 0.498).
 
+## Stage 9b-8: group consistency
+
+Each candidate is scored for each entering player on its own; only the Hungarian step then makes the answers one-to-one, and it never checks whether the group's layout makes sense. If two players enter together, left and right of each other and 15 m apart, the right pair of candidates should sit in the same left/right order with a similar gap between their expected slots. Group swaps were about 700 errors per model and 3+ together the weakest group.
+
+For an entering player e, a candidate c and each other player e' entering with him (same team, same entry frame):
+
+* entry offset E_e - E_e' (entry points at the entry frame) and slot offset S_c - S_c' (9b-6 expected slots: recent role + team shift, frames before the entry only);
+* partner c': among e''s 3 candidates with the nearest expected slot (by `d_rshape`, c left out), the one whose slot offset best matches the entry offset (the limit is fixed in advance: with no limit some partner always fits by chance);
+* order: do the two offsets point the same way along the line joining the two entry points? (when both enter through the same camera edge, this is their order along that edge);
+* distance: | |S_c - S_c'| - |E_e - E_e'| |.
+
+Inputs (5, the same for both feature sets): `grp_order` (share of the other entering players with matching order, 0-1) and `rank_grp_order`; `grp_dist` (mean distance mismatch, m) with `rank_grp_dist` and `gap_grp_dist`. Missing when entering alone (the model has `group_size`).
+
+**Decision rule for 9b-8 only, fixed before any results.** This block can only change entries made together (about 12.6% of re-entries), so a test on all re-entries would dilute it. The rule is: a clear gain on group entries (2 together + 3+ together combined: 95% CI above 0 and Holm p < 0.05 over the 2 feature sets); no clear loss on entries alone, in any time bucket or in any group size; a gain on group entries in all 3 seeds. The overall change is shown for transparency only.
+
+Built on the current models (AI only: winner + reach + dirrec + shape + recent; Hybrid: winner + dirrec + shape + recent), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds and 3 seeds.
+
+**Coverage:** 7,181 group re-entries of 57,051 (12.6%); the inputs are present for 5,433 of their true players; 5,719 entered through the same edge as all their group. **3812 (reported only):** the true candidates' expected slots have the same order as the entry points in 402 of 438 pairs of players entering together (91.8%). **Overlap:** Pearson r of `grp_dist` with `d_rshape` 0.573.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical; for all of them with every row after the entry FRAME removed (121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the current model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+**Group entries first** (the decision test is the first row of each feature set, Holm over the 2; the other rows are not Holm-corrected)
+
+| Feature set | Group | n | current model | current model + group consistency | Points | 95% CI | p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | group entries (2 + 3+) | 7,181 | 83.9 | 83.1 | -0.79 | -1.55 to -0.06 | Holm p 0.0281 | 232 / 289 |
+| AI only | 3+ together | 3,138 | 74.5 | 73.8 | -0.70 | -2.05 to +0.66 | 0.2433 | 151 / 173 |
+| AI only | 2 together | 4,043 | 91.2 | 90.4 | -0.87 | -1.75 to -0.02 | 0.0152 | 81 / 116 |
+| AI only | alone | 49,870 | 94.1 | 94.1 | -0.03 | -0.13 to +0.06 | 0.5112 | 288 / 305 |
+| AI only | 30 s+ (both) | 4,761 | 78.8 | 78.3 | -0.48 | -1.25 to +0.23 | 0.1648 | 114 / 137 |
+| AI only | 30-60 s | 3,530 | 78.0 | 77.9 | -0.08 | -0.91 to +0.77 | 0.8844 | 93 / 96 |
+| AI only | 60 s+ | 1,231 | 81.2 | 79.6 | -1.62 | -2.77 to -0.43 | 0.0151 | 21 / 41 |
+| Hybrid | group entries (2 + 3+) | 7,181 | 83.3 | 82.9 | -0.43 | -1.27 to +0.39 | Holm p 0.1954 | 253 / 284 |
+| Hybrid | 3+ together | 3,138 | 73.2 | 73.9 | +0.64 | -0.75 to +2.04 | 0.3014 | 179 / 159 |
+| Hybrid | 2 together | 4,043 | 91.1 | 89.9 | -1.26 | -2.11 to -0.42 | 0.0004 | 74 / 125 |
+| Hybrid | alone | 49,870 | 94.2 | 94.2 | +0.04 | -0.05 to +0.13 | 0.4512 | 328 / 308 |
+| Hybrid | 30 s+ (both) | 4,761 | 77.7 | 78.2 | +0.50 | -0.23 to +1.23 | 0.1692 | 152 / 128 |
+| Hybrid | 30-60 s | 3,530 | 77.3 | 77.8 | +0.45 | -0.36 to +1.25 | 0.2960 | 111 / 95 |
+| Hybrid | 60 s+ | 1,231 | 78.9 | 79.5 | +0.65 | -0.86 to +2.07 | 0.4160 | 41 / 33 |
+
+Points per seed on group entries: AI only -0.79 / -0.91 / -1.25; Hybrid -0.43 / +0.40 / -0.74.
+
+**Group entries: same entry edge as the whole group vs different edges** (not Holm-corrected)
+
+| Feature set | Group entered through | n | before | after | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | same edge | 5,719 | 87.6 | 87.0 | -0.61 | -1.41 to +0.19 | 0.0670 |
+| AI only | different edges | 1,462 | 69.4 | 67.9 | -1.50 | -3.59 to +0.47 | 0.1132 |
+| Hybrid | same edge | 5,719 | 87.6 | 87.0 | -0.65 | -1.44 to +0.14 | 0.0463 |
+| Hybrid | different edges | 1,462 | 66.3 | 66.8 | +0.41 | -1.95 to +2.78 | 0.7302 |
+
+**Overall change (all re-entries; reported for transparency, not the decision test):**
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs current model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | current model | 57,051 | 92.8 | 98.8 | - | - |
+| AI only | current model + group consistency | 57,051 | 92.7 | 98.8 | **-0.13** (-0.25 to -0.01), Holm p 0.0574 | 520 / 594 |
+| Hybrid | current model | 57,051 | 92.8 | 98.8 | - | - |
+| Hybrid | current model + group consistency | 57,051 | 92.8 | 98.8 | **-0.02** (-0.16 to +0.11), Holm p 0.7703 | 581 / 592 |
+
+Points per seed: AI only -0.13 / -0.19 / -0.12; Hybrid -0.02 / +0.06 / -0.01.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | current model | + group consistency | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 99.9 | 99.9 | -0.03 | -0.08 to +0.00 | 0.5000 |
+| AI only | 1-5 s | 22,116 | 98.3 | 98.2 | -0.14 | -0.30 to +0.01 | 0.0192 |
+| AI only | 5-10 s | 10,816 | 91.6 | 91.6 | -0.04 | -0.33 to +0.26 | 0.8490 |
+| AI only | 10-30 s | 12,053 | 85.0 | 84.9 | -0.12 | -0.50 to +0.25 | 0.5135 |
+| AI only | 30-60 s | 3,530 | 78.0 | 77.9 | -0.08 | -0.91 to +0.77 | 0.8844 |
+| AI only | 60 s+ | 1,231 | 81.2 | 79.6 | -1.62 | -2.77 to -0.43 | 0.0151 |
+| Hybrid | <1 s | 7,305 | 100.0 | 99.9 | -0.05 | -0.14 to +0.00 | 0.1250 |
+| Hybrid | 1-5 s | 22,116 | 98.5 | 98.3 | -0.17 | -0.34 to -0.03 | 0.0011 |
+| Hybrid | 5-10 s | 10,816 | 91.7 | 91.9 | +0.18 | -0.15 to +0.53 | 0.2527 |
+| Hybrid | 10-30 s | 12,053 | 84.9 | 84.8 | -0.11 | -0.52 to +0.30 | 0.5851 |
+| Hybrid | 30-60 s | 3,530 | 77.3 | 77.8 | +0.45 | -0.36 to +1.25 | 0.2960 |
+| Hybrid | 60 s+ | 1,231 | 78.9 | 79.5 | +0.65 | -0.86 to +2.07 | 0.4160 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | current model | + group consistency | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 94.1 | 94.1 | -0.03 | -0.13 to +0.06 | 0.5112 |
+| AI only | 2 together | 4,043 | 91.2 | 90.4 | -0.87 | -1.75 to -0.02 | 0.0152 |
+| AI only | 3+ together | 3,138 | 74.5 | 73.8 | -0.70 | -2.05 to +0.66 | 0.2433 |
+| Hybrid | alone | 49,870 | 94.2 | 94.2 | +0.04 | -0.05 to +0.13 | 0.4512 |
+| Hybrid | 2 together | 4,043 | 91.1 | 89.9 | -1.26 | -2.11 to -0.42 | 0.0004 |
+| Hybrid | 3+ together | 3,138 | 73.2 | 73.9 | +0.64 | -0.75 to +2.04 | 0.3014 |
+
+**"Truth ranked 2nd" errors of the current model: how many are fixed?**
+
+| Feature set | Current model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 2,636 | 376 (14.3%) | 520 | 594 | -74 |
+| Hybrid | 2,627 | 424 (16.1%) | 581 | 592 | -11 |
+
+**Error types (Stage 8 rule, seed 1 of 3), current model -> current model + group consistency**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 695 | 743 | +48 | 724 | 756 | +32 |
+| Hungarian override | 53 | 44 | -9 | 44 | 46 | +2 |
+| nearest-position trap | 1,589 | 1,630 | +41 | 1,527 | 1,527 | +0 |
+| long-gap role mix-up | 284 | 288 | +4 | 310 | 296 | -14 |
+| other | 1,479 | 1,469 | -10 | 1,510 | 1,501 | -9 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only grp_order 0.3%, rank_grp_order 0.2%, grp_dist 0.1%, rank_grp_dist 0.0%, gap_grp_dist 0.1%; Hybrid grp_order 0.4%, rank_grp_order 0.3%, grp_dist 0.2%, rank_grp_dist 0.1%, gap_grp_dist 0.1%.
+
+**Decision** (the 9b-8 group-entry rule, fixed before the results)
+
+* **AI only: keep current model.** change on group entries -0.79 points, a clear LOSS (95% CI -1.55 to -0.06, Holm p 0.0281); clear loss in 60 s+, 2 together; not better on group entries in all 3 seeds.
+* **Hybrid: keep current model.** change on group entries -0.43 points, not clear (95% CI -1.27 to +0.39, Holm p 0.195); clear loss in 1-5 s, 2 together; not better on group entries in all 3 seeds.
+

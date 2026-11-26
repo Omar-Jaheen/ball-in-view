@@ -46,7 +46,7 @@ WINNER_VARIANT = {"ai_only": "R2", "hybrid": "R1"}
 RETUNE_FS = {"reach": ("ai_only",), "dirrec": ("ai_only", "hybrid"),
              "speed": ("ai_only", "hybrid"), "shape": ("ai_only", "hybrid"),
              "zone": ("ai_only", "hybrid"), "recent": ("ai_only", "hybrid"),
-             "blend": ("ai_only", "hybrid")}   # feature sets that kept the block
+             "blend": ("ai_only", "hybrid"), "group": ("ai_only", "hybrid")}   # feature sets that kept the block
 
 
 def labels(block: str) -> tuple[str, str]:
@@ -124,6 +124,21 @@ def _decide(row: dict, carried: str, retuned: str, p_label: str) -> dict:
     row["clear_gain"] = row["ci"][0] > 0 and row["p_holm"] < CLEAR_P
     row["clear_losses"] = [s["subgroup"] for s in row["subgroups"] if s["ci"][1] < 0 and s["p"] < CLEAR_P]
     row["all_seeds_up"] = all(v > 0 for v in row["seeds"].values())
+    if "group_entries" in row:                             # 9b-8 rule: gain and seeds on group entries
+        g = row["group_entries"]
+        row["clear_gain"] = g["ci"][0] > 0 and g["p_holm"] < CLEAR_P
+        row["all_seeds_up"] = all(v > 0 for v in row["group_seeds"].values())
+        if row["clear_gain"] and not row["clear_losses"] and row["all_seeds_up"]:
+            return {"keep": retuned, "why": f"clear gain on group entries ({g['diff']:+.2f} points), no clear loss "
+                                            "alone, in any time bucket or group size, gain in all 3 seeds"}
+        why = [] if row["clear_gain"] else [
+            f"gain on group entries {g['diff']:+.2f} points not clear (95% CI {g['ci'][0]:+.2f} to "
+            f"{g['ci'][1]:+.2f}, {p_label} {g['p_holm']:.3g})"]
+        if row["clear_losses"]:
+            why.append("clear loss in " + ", ".join(row["clear_losses"]))
+        if not row["all_seeds_up"]:
+            why.append("not better on group entries in all 3 seeds")
+        return {"keep": carried, "why": "; ".join(why)}
     if row["clear_gain"] and not row["clear_losses"] and row["all_seeds_up"]:
         return {"keep": retuned, "why": f"clear gain ({row['diff']:+.2f} points), no clear loss in any time "
                                         "bucket or group, gain in all 3 seeds"}
@@ -151,6 +166,12 @@ def combine(outers: list[dict], block: str = "reach") -> dict:
     rows = {fs: _compare(entries, fs, retuned_label, carried_label) for fs in fss}
     for fs, adjusted in zip(fss, holm([rows[fs]["p"] for fs in fss]) if len(fss) > 1 else [rows[fss[0]]["p"]]):
         rows[fs]["p_holm"] = adjusted
+    if block == "group":                                   # 9b-8 rule: the test is on group entries
+        for fs in fss:
+            cf.group_rule(rows[fs], paired(entries, fs, retuned_label, carried_label), entries, fs, retuned_label,
+                          carried_label)
+        for fs, adjusted in zip(fss, holm([rows[fs]["group_entries"]["p"] for fs in fss])):
+            rows[fs]["group_entries"]["p_holm"] = adjusted
     p_label = "p" if len(fss) == 1 else "Holm p"
     decisions = {fs: _decide(rows[fs], carried_label, retuned_label, p_label) for fs in fss}
     re = entries[(entries.kind == "re_entry") & (entries.seed == SEED)]

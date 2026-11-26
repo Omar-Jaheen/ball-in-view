@@ -145,7 +145,7 @@ BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable",
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
-ORDER = ("reach", "dirrec", "speed", "shape", "zone", "recent", "blend")   # evaluation order; builds on earlier kept ones
+ORDER = ("reach", "dirrec", "speed", "shape", "zone", "recent", "blend", "group")   # evaluation order; builds on earlier kept ones
 _DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
 BLOCK_INPUTS = {
     "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
@@ -722,11 +722,97 @@ def blend_block(table: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out, index=table.index)[EARLY_COLS["blend"]]
 
 
+GROUP_PARTNERS = 3             # 9b-8: partner c' among the other entering player's 3 nearest-slot candidates
+GROUP_COLS = ["grp_order", "grp_dist", "grp_same_edge"]
+GROUP_INPUTS = ["grp_order", "rank_grp_order", "grp_dist", "rank_grp_dist", "gap_grp_dist"]
+BLOCK_INPUTS["group"] = {fs: GROUP_INPUTS for fs in FEATURE_SETS}
+LABELS["group"] = ("W9b6", "W9b6+group")
+EARLY_COLS["group"] = GROUP_INPUTS
+
+
+def group_values(ee, se, partners):
+    """Order and distance consistency of one (entry e, candidate c) with the other entering players.
+
+    ee: entry point of e; se: expected slot of c; partners: list of (entry point of e', slots (k, 2) of the
+    partner pool of e'). Partner c' = the pool slot whose offset best matches the entry offset."""
+    orders, dists = [], []
+    for ep, pool in partners:
+        if not len(pool):
+            continue
+        entry_off = ee - ep
+        slot_off = se[None, :] - pool
+        best = int(np.argmin(np.hypot(*(slot_off - entry_off).T)))
+        orders.append(float(np.dot(slot_off[best], entry_off) > 0))
+        dists.append(abs(float(np.hypot(*slot_off[best])) - float(np.hypot(*entry_off))))
+    if not orders:
+        return np.nan, np.nan
+    return float(np.mean(orders)), float(np.mean(dists))
+
+
+def group_profile(built, table: pd.DataFrame) -> pd.DataFrame:
+    """Per (entry, candidate): grp_order, grp_dist (NaN when entering alone); grp_same_edge (report only)."""
+    slot = recent_profile(built, table)
+    t = pd.DataFrame({"entry_index": table.entry_index.to_numpy(), "candidate": table.candidate.to_numpy(),
+                      "group_id": table.group_id.to_numpy(), "ex": table.entry_x.to_numpy(float),
+                      "ey": table.entry_y.to_numpy(float), "edge": table.entry_edge.to_numpy(float),
+                      "sx": slot.slot_x.to_numpy(), "sy": slot.slot_y.to_numpy(),
+                      "d": slot.d_rshape.to_numpy()}, index=table.index)
+    order = np.full(len(t), np.nan)
+    dist = np.full(len(t), np.nan)
+    same_edge = np.full(len(t), np.nan)
+    pos = {ix: j for j, ix in enumerate(t.index)}
+    for _, g in t[pd.notna(t.group_id)].groupby("group_id"):
+        members = sorted(g.entry_index.unique())
+        if len(members) < 2:
+            continue
+        per = {e: g[g.entry_index == e].sort_values(["d", "candidate"]) for e in members}
+        point = {e: np.array([per[e].ex.iloc[0], per[e].ey.iloc[0]]) for e in members}
+        edges = {per[e].edge.iloc[0] for e in members}
+        for e in members:
+            rows = per[e]
+            for ix, c, sx, sy in zip(rows.index, rows.candidate, rows.sx, rows.sy):
+                same_edge[pos[ix]] = float(len(edges) == 1)
+                if np.isnan(sx):
+                    continue
+                partners = []
+                for o in members:
+                    if o == e:
+                        continue
+                    pool = per[o][(per[o].candidate != c) & per[o].d.notna()].head(GROUP_PARTNERS)
+                    partners.append((point[o], pool[["sx", "sy"]].to_numpy(float)))
+                order[pos[ix]], dist[pos[ix]] = group_values(point[e], np.array([sx, sy]), partners)
+    return pd.DataFrame({"grp_order": order, "grp_dist": dist, "grp_same_edge": same_edge}, index=table.index)
+
+
+def group_block(table: pd.DataFrame) -> pd.DataFrame:
+    """Group-consistency inputs (``table`` must carry GROUP_COLS). Higher grp_order is better: rank 1 = highest."""
+    entry = table.entry_index.to_numpy()
+    o = pd.Series(table.grp_order.to_numpy(float), index=table.index)
+    d = pd.Series(table.grp_dist.to_numpy(float), index=table.index)
+    out = {"grp_order": o, "rank_grp_order": o.groupby(entry).rank(method="min", ascending=False),
+           "grp_dist": d, "rank_grp_dist": d.groupby(entry).rank(method="min"),
+           "gap_grp_dist": d - d.groupby(entry).transform("min")}
+    return pd.DataFrame(out, index=table.index)[GROUP_INPUTS]
+
+
+def group_rule(row: dict, both: pd.DataFrame, entries: pd.DataFrame, fs: str, new: str, base: str) -> None:
+    """9b-8 only (fixed before the results): the test is on group entries (2 + 3+ together)."""
+    grp = both[both.group_size >= 2]
+    row["group_entries"] = {**compare(grp), "n": len(grp)}
+    row["group_seeds"] = {}
+    for seed in SEEDS:
+        p = paired(entries, fs, new, base, seed)
+        p = p[p.group_size >= 2]
+        row["group_seeds"][seed] = 100 * (p.new.mean() - p.base.mean())
+
+
 BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block, "shape": shape_block,
-               "zone": zone_block, "recent": recent_block, "blend": blend_block}
+               "zone": zone_block, "recent": recent_block, "blend": blend_block,
+               "group": group_block}
 PRECOMPUTE = {"speed": (speed_profile, PROFILE_COLS, "prof_n"), "shape": (shape_profile, SHAPE_COLS, "shape_n"),
               "zone": (zone_profile, ZONE_COLS, "zshape_n"), "recent": (recent_profile, RECENT_COLS, "rshape_n"),
-              "blend": (blend_profile, BLEND_COLS, "motion_kind")}
+              "blend": (blend_profile, BLEND_COLS, "motion_kind"),
+              "group": (group_profile, GROUP_COLS, None)}
 NEEDS_PROFILE = set(PRECOMPUTE)
 
 
@@ -736,7 +822,10 @@ def with_profile(cache, table: pd.DataFrame, blocks=("speed",)) -> pd.DataFrame:
     for b in blocks:
         func, cols, always = PRECOMPUTE[b]
         extra = cache.extras[b].reindex(index)
-        if extra[always].isna().any():
+        if always is None:
+            if len(extra.dropna(how="all")) < (table.group_size >= 2).sum():
+                raise ValueError(f"match {cache.match_id}: {b} precompute missing for some pairs")
+        elif extra[always].isna().any():
             raise ValueError(f"match {cache.match_id}: {b} precompute missing for some pairs")
         table = table.assign(**{k: extra[k].to_numpy() for k in cols})
     return table
@@ -859,6 +948,44 @@ def blend_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict, 
                "k d_rshape": r("d_kblend", "d_rshape"), "k d_last": r("d_kblend", "d_last"),
                "k d_kalman": r("d_kblend", "d_kalman"), "pairs": len(b)}
     return out, overlap, crossover
+
+
+def group_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict, dict]:
+    """Per match: group re-entries and inputs present; overlap with d_rshape; on 3812 how often the TRUE
+    candidates' slot order matches the entry order (reported only)."""
+    rows, both = [], []
+    order3812 = {}
+    for m, cache in caches.items():
+        t = with_profile(cache, cache.tables[key], ["recent", "group"])
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = t[(t.label == 1) & t.entry_index.isin(re_index)]
+        g = true[true.group_size >= 2]
+        rows.append({"match_id": m, "re-entries": len(true), "group re-entries": len(g),
+                     "group %": 100 * len(g) / max(len(true), 1), "true: inputs present": int(g.grp_order.notna().sum()),
+                     "true: same edge": int((g.grp_same_edge == 1).sum()),
+                     "true: mean grp_order": float(g.grp_order.mean()),
+                     "true: median grp_dist (m)": float(g.grp_dist.median())})
+        both.append(t[["grp_dist", "d_rshape"]])
+        if m == 3812:
+            tt = t[t.label == 1]
+            agree, total = 0, 0
+            prof = cache.extras["recent"].reindex(pd.MultiIndex.from_arrays([tt.entry_index, tt.candidate]))
+            tt = tt.assign(sx=prof.slot_x.to_numpy(), sy=prof.slot_y.to_numpy())
+            tt = tt[tt.entry_index.isin(re_index) & (tt.group_size >= 2)]
+            for _, gg in tt.groupby("group_id"):
+                a = gg[["entry_x", "entry_y", "sx", "sy"]].to_numpy(float)
+                for i in range(len(a)):
+                    for j in range(i + 1, len(a)):
+                        if np.isnan(a[i, 2]) or np.isnan(a[j, 2]):
+                            continue
+                        total += 1
+                        agree += int(np.dot(a[i, 2:] - a[j, 2:], a[i, :2] - a[j, :2]) > 0)
+            order3812 = {"pairs": total, "agree": agree, "agree %": 100 * agree / max(total, 1)}
+    out = pd.DataFrame(rows)
+    b = pd.concat(both, ignore_index=True).dropna()
+    overlap = {"pearson d_rshape": float(b.grp_dist.corr(b.d_rshape)), "pairs": len(b)}
+    return out, overlap, order3812
 
 
 def shape_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
@@ -1192,6 +1319,11 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
                 if block == "recent":
                     out.setdefault("after_sub", {}).update(
                         {(fs, a.match_id, int(i)): bool(z == 1) for i, z in zip(t.entry_index, t.after_sub)})
+        if block == "group":
+            for a in test:
+                t = a.table[(a.table.label == 1) & (a.table.group_size >= 2)]
+                out.setdefault("same_edge", {}).update(
+                    {(fs, a.match_id, int(i)): bool(z == 1) for i, z in zip(t.entry_index, t.grp_same_edge)})
         # 2) the winner with the block, 3 seeds.
         for seed in SEEDS:
             model = fit_winner(X, y, qid, s, seed)
@@ -1257,6 +1389,14 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
             other = "no velocity / other half / never seen" if block == "blend" else "fallback"
             row["by_fallback"] = {f"true player: {real}": {**compare(both[~fb]), "n": int((~fb).sum())},
                                   f"true player: {other}": {**compare(both[fb]), "n": int(fb.sum())}}
+        if block == "group":
+            group_rule(row, both, entries, fs, WITH, WINNER)
+            if all("same_edge" in o for o in outers):
+                flags = {k: v for o in outers for k, v in o["same_edge"].items()}
+                grp = both[both.group_size >= 2]
+                se = np.array([flags.get((fs, m, int(i)), False) for m, i in zip(grp.match_id, grp.entry_index)])
+                row["by_edge"] = {"same edge": {**compare(grp[se]), "n": int(se.sum())},
+                                  "different edges": {**compare(grp[~se]), "n": int((~se).sum())}}
         if block == "blend":
             mid = both[(both.time_out_s >= 5) & (both.time_out_s < 30)]
             row["focus"]["5-30 s"] = {**compare(mid), "n": len(mid)}
@@ -1272,22 +1412,41 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
         row["clear_losses"] = [s["subgroup"] for s in row["subgroups"] if s["ci"][1] < 0 and s["p"] < CLEAR_P]
         row["all_seeds_up"] = all(v > 0 for v in row["seeds"].values())
         row["qualifies"] = row["clear_gain"] and not row["clear_losses"] and row["all_seeds_up"]
+    if block == "group":                               # 9b-8 rule (fixed before the results): group entries
+        for row, adjusted in zip(comparisons, holm([r["group_entries"]["p"] for r in comparisons])):
+            g = row["group_entries"]
+            g["p_holm"] = adjusted
+            row["clear_gain"] = g["ci"][0] > 0 and adjusted < CLEAR_P
+            row["all_seeds_up"] = all(v > 0 for v in row["group_seeds"].values())
+            row["qualifies"] = row["clear_gain"] and not row["clear_losses"] and row["all_seeds_up"]
     results["comparisons"] = comparisons
     results["decision"] = {}
     for row in comparisons:
         if row["qualifies"]:
+            if block == "group":
+                g = row["group_entries"]
+                results["decision"][row["feature_set"]] = {
+                    "keep": WITH, "why": f"clear gain on group entries ({g['diff']:+.2f} points), no clear loss alone, "
+                                         "in any time bucket or group size, gain on group entries in all 3 seeds"}
+                continue
             results["decision"][row["feature_set"]] = {
                 "keep": WITH, "why": f"clear gain ({row['diff']:+.2f} points), no clear loss in any time bucket or "
                                      "group, gain in all 3 seeds"}
         else:
             why = []
-            if not row["clear_gain"]:
+            if not row["clear_gain"] and block == "group":
+                g = row["group_entries"]
+                what = "a clear LOSS" if g["ci"][1] < 0 and g["p_holm"] < CLEAR_P else "not clear"
+                why.append(f"change on group entries {g['diff']:+.2f} points, {what} (95% CI {g['ci'][0]:+.2f} to "
+                           f"{g['ci'][1]:+.2f}, Holm p {g['p_holm']:.3g})")
+            elif not row["clear_gain"]:
                 why.append(f"gain {row['diff']:+.2f} points not clear (95% CI {row['ci'][0]:+.2f} to "
                            f"{row['ci'][1]:+.2f}, Holm p {row['p_holm']:.3g})")
             if row["clear_losses"]:
                 why.append("clear loss in " + ", ".join(row["clear_losses"]))
             if not row["all_seeds_up"]:
-                why.append("not better in all 3 seeds")
+                why.append("not better on group entries in all 3 seeds" if block == "group"
+                           else "not better in all 3 seeds")
             results["decision"][row["feature_set"]] = {"keep": WINNER, "why": "; ".join(why)}
     results["entries"] = entries
     return results
@@ -1336,6 +1495,14 @@ def main(argv: list[str] | None = None) -> int:
             print(counts.to_string(index=False))
             print("overlap with 9b-3 d_shape:", overlap)
             check = {"zone": counts, "overlap": overlap}
+            ok = True
+        elif block == "group":
+            attach_profiles(caches, _, {"recent", block})
+            counts, overlap, order3812 = group_counts(caches)
+            print(counts.to_string(index=False))
+            print("overlap:", overlap)
+            print("3812 true slot order vs entry order (reported only):", order3812)
+            check = {"group": counts, "overlap": overlap, "order3812": order3812}
             ok = True
         elif block == "blend":
             attach_profiles(caches, _, {"shape", "recent", block})

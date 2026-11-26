@@ -795,6 +795,89 @@ def _blend_intro(cf, r, add, N) -> None:
     add("")
 
 
+def _group_intro(cf, r, add, N) -> None:
+    add("Each candidate is scored for each entering player on its own; only the Hungarian step then makes the answers "
+        "one-to-one, and it never checks whether the group's layout makes sense. If two players enter together, left "
+        "and right of each other and 15 m apart, the right pair of candidates should sit in the same left/right order "
+        "with a similar gap between their expected slots. Group swaps were about 700 errors per model and 3+ together "
+        "the weakest group.")
+    add("")
+    add("For an entering player e, a candidate c and each other player e' entering with him (same team, same entry "
+        "frame):")
+    add("")
+    add("* entry offset E_e - E_e' (entry points at the entry frame) and slot offset S_c - S_c' (9b-6 expected slots: "
+        "recent role + team shift, frames before the entry only);")
+    add(f"* partner c': among e''s {cf.GROUP_PARTNERS} candidates with the nearest expected slot (by `d_rshape`, c "
+        "left out), the one whose slot offset best matches the entry offset (the limit is fixed in advance: with no "
+        "limit some partner always fits by chance);")
+    add("* order: do the two offsets point the same way along the line joining the two entry points? (when both enter "
+        "through the same camera edge, this is their order along that edge);")
+    add("* distance: | |S_c - S_c'| - |E_e - E_e'| |.")
+    add("")
+    add("Inputs (5, the same for both feature sets): `grp_order` (share of the other entering players with matching "
+        "order, 0-1) and `rank_grp_order`; `grp_dist` (mean distance mismatch, m) with `rank_grp_dist` and "
+        "`gap_grp_dist`. Missing when entering alone (the model has `group_size`).")
+    add("")
+    add("**Decision rule for 9b-8 only, fixed before any results.** This block can only change entries made together "
+        "(about 12.6% of re-entries), so a test on all re-entries would dilute it. The rule is: a clear gain on group "
+        "entries (2 together + 3+ together combined: 95% CI above 0 and Holm p < 0.05 over the 2 feature sets); no "
+        "clear loss on entries alone, in any time bucket or in any group size; a gain on group entries in all 3 seeds. "
+        "The overall change is shown for transparency only.")
+    add("")
+    base = r["base_blocks"]
+    add("Built on the current models (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds and "
+          "3 seeds.")
+    add("")
+    c, o, x = r["check"]["group"], r["check"]["overlap"], r["check"]["order3812"]
+    g = int(c["group re-entries"].sum())
+    add(f"**Coverage:** {g:,} group re-entries of {int(c['re-entries'].sum()):,} ({100 * g / c['re-entries'].sum():.1f}%);"
+        f" the inputs are present for {int(c['true: inputs present'].sum()):,} of their true players; "
+        f"{int(c['true: same edge'].sum()):,} entered through the same edge as all their group. "
+        f"**3812 (reported only):** the true candidates' expected slots have the same order as the entry points in "
+        f"{x['agree']:,} of {x['pairs']:,} pairs of players entering together ({x['agree %']:.1f}%). "
+        f"**Overlap:** Pearson r of `grp_dist` with `d_rshape` {o['pearson d_rshape']:.3f}"
+        + (f" - very close (above {OVERLAP_CLOSE})." if o["pearson d_rshape"] > OVERLAP_CLOSE else "."))
+    add("")
+
+
+def _group_tables(r, add, N, name, WINNER, WITH) -> None:
+    rows = []
+    for cmp_ in r["comparisons"]:
+        fs = cmp_["feature_set"]
+        subs = {x["subgroup"]: x for x in cmp_["subgroups"]}
+        for label, x in (("group entries (2 + 3+)", cmp_["group_entries"]), ("3+ together", subs["3+ together"]),
+                         ("2 together", subs["2 together"]), ("alone", subs["alone"]),
+                         ("30 s+ (both)", cmp_["focus"]["30 s+"]), ("30-60 s", subs["30-60 s"]),
+                         ("60 s+", subs["60 s+"])):
+            p = f"Holm p {fmt_p(x['p_holm'])}" if "p_holm" in x else fmt_p(x["p"])
+            rows.append([N[fs], label, f"{int(x['n']):,}" if "n" in x else "-", pct(x["base %"]), pct(x["new %"]),
+                         f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", p,
+                         f"{x['fixed']:,} / {x['broken']:,}"])
+    add("**Group entries first** (the decision test is the first row of each feature set, Holm over the 2; the other "
+        "rows are not Holm-corrected)")
+    add("")
+    add(md_table(["Feature set", "Group", "n", name[WINNER], name[WITH], "Points", "95% CI", "p", "fixed / broken"],
+                 rows))
+    add("")
+    add("Points per seed on group entries: " + "; ".join(
+        f"{N[x['feature_set']]} " + " / ".join(f"{d:+.2f}" for d in x["group_seeds"].values())
+        for x in r["comparisons"]) + ".")
+    add("")
+    rows = []
+    for cmp_ in r["comparisons"]:
+        for label, x in cmp_.get("by_edge", {}).items():
+            rows.append([N[cmp_["feature_set"]], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]),
+                         f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
+    if rows:
+        add("**Group entries: same entry edge as the whole group vs different edges** (not Holm-corrected)")
+        add("")
+        add(md_table(["Feature set", "Group entered through", "n", "before", "after", "Points", "95% CI",
+                      "McNemar p"], rows))
+        add("")
+
+
 def _fallback_table(r, add, N) -> None:
     rows = []
     for cmp_ in r["comparisons"]:
@@ -878,6 +961,8 @@ BLOCK_SECTIONS = {
               "`python -m app.reid compare-features --block shape`"),
     "zone": ("## Stage 9b-5: role by game phase (ball zone)", "zone role", _zone_intro,
              "`python -m app.reid compare-features --block zone`"),
+    "group": ("## Stage 9b-8: group consistency", "group consistency", _group_intro,
+              "`python -m app.reid compare-features --block group`"),
     "blend": ("## Stage 9b-7: motion-to-slot prediction", "motion-to-slot", _blend_intro,
               "`python -m app.reid compare-features --block blend`"),
     "recent": ("## Stage 9b-6: recent role (last 5 minutes)", "recent role", _recent_intro,
@@ -920,6 +1005,10 @@ def stage9b_block_section(block: str) -> list[str]:
     add("")
     if block in ("shape", "zone", "recent", "blend"):
         _focus_table(r, add, N, name, WINNER, WITH)
+    if block == "group":
+        _group_tables(r, add, N, name, WINNER, WITH)
+        add("**Overall change (all re-entries; reported for transparency, not the decision test):**")
+        add("")
     acc = r["accuracy"]
     rows = []
     for cmp_ in r["comparisons"]:
@@ -927,7 +1016,7 @@ def stage9b_block_section(block: str) -> list[str]:
         for v in (WINNER, WITH):
             a = acc.loc[(fs, v)]
             vs = "-" if v == WINNER else (f"**{cmp_['diff']:+.2f}** ({cmp_['ci'][0]:+.2f} to {cmp_['ci'][1]:+.2f}), "
-                                             f"Holm p {fmt_p(cmp_['p_holm'])}{' - clear' if cmp_['clear_gain'] else ''}")
+                                             f"Holm p {fmt_p(cmp_['p_holm'])}{' - clear' if cmp_['clear_gain'] and block != 'group' else ''}")
             fb = "-" if v == WINNER else f"{cmp_['fixed']:,} / {cmp_['broken']:,}"
             rows.append([N[fs], name[v], f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), vs, fb])
     add(md_table(["Feature set", "Method", "Re-entries", "Top-1 %", "Top-3 %", f"vs {base_name}: points (95% CI), Holm p",
@@ -1002,7 +1091,8 @@ def stage9b_block_section(block: str) -> list[str]:
                 f"{N[fs]} {imp[cf.SPEED_Z].sum():.1f}% vs {imp[cf.PROFILE_INPUTS].sum():.1f}%"
                 for fs, imp in r["importance"].items()) + ".")
         add("")
-    add("**Decision** (same rule as 9a, fixed before the results)")
+    add("**Decision** (the 9b-8 group-entry rule, fixed before the results)" if block == "group" else
+        "**Decision** (same rule as 9a, fixed before the results)")
     add("")
     for fs, d in r["decision"].items():
         add(f"* **{N[fs]}: keep {name[d['keep']]}.** {d['why']}.")
@@ -1095,6 +1185,20 @@ def stage9b_blend_retune_section() -> list[str]:
         "all its inputs present (current model + motion-to-slot)",
         "carried-over settings (9b-7)",
         {"ai_only": "AI only + ... + recent + blend", "hybrid": "Hybrid + ... + recent + blend"})
+
+
+def stage9b_group_retune_section() -> list[str]:
+    """Stage 9b-8 confirming retune (reads reports/phase2/stage9b_group_retune.pkl); only shown once run."""
+    from app.reid import retune_reach as rr
+
+    if not rr.retune_path(block="group").is_file():
+        return []
+    return stage9b_block_retune_section(
+        "group", "### Stage 9b-8, confirming retune: the feature sets that kept group consistency",
+        "The kept feature sets used the Stage 9a settings of each fold carried over. Here each model is re-tuned with "
+        "all its inputs present (current model + group consistency); decided by the 9b-8 rule on group entries",
+        "carried-over settings (9b-8)",
+        {"ai_only": "AI only + ... + recent + group", "hybrid": "Hybrid + ... + recent + group"})
 
 
 def stage9b_block_retune_section(block: str, heading: str, lead: str, carried_name: str, title: dict) -> list[str]:
@@ -1220,6 +1324,8 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_recent_retune_section()
     L += stage9b_block_section("blend")
     L += stage9b_blend_retune_section()
+    L += stage9b_block_section("group")
+    L += stage9b_group_retune_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
