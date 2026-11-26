@@ -1272,3 +1272,132 @@ Points per seed: +0.05 / +0.02 / -0.05.
 
 **Decision:** keep **carried-over settings (9b-6)** - gain +0.05 points not clear (95% CI -0.05 to +0.15, Holm p 0.531); not better in all 3 seeds.
 
+## Stage 9b-7: motion-to-slot prediction
+
+The model already sees where a candidate was last seen (or, for Hybrid, the Kalman prediction) and where he is expected to be (his recent role + the team shift, 9b-3/9b-6), but it has to learn on its own how much to trust each as the time out of view grows. 9b-7 builds one predicted point that does this blending with a curve fixed in advance: after a short gap he is probably still finishing his run; after a long gap he is back in his expected slot. This targets the 5-30 s range, where neither alone is good enough.
+
+For each candidate, in the entry period's coordinates:
+
+* **Expected slot S**: his 9b-6 recent role + the recent-role team shift (the `d_rshape` point; no shift -> the recent role alone; no recent role -> his plain slot).
+* **Motion point M**. AI only (no Kalman): last in-camera position + v x 2 s x (1 - e^(-dt/2 s)), with v his last in-camera velocity (the same 0.5 s rule as `last_speed`) and dt his time out of view, so the run fades out and carries him at most v x 2 s further. Hybrid: the Kalman prediction with the settings 9a stored (the same in every outer and inner fold: q 2, tau 4 s, r 0.01 m; the ones behind `d_kalman`).
+* **Blend**: P = w x M + (1 - w) x S with w = e^(-dt/10 s), the same curve for both (w = 0.61 at 5 s, 0.37 at 10 s, 0.05 at 30 s), clipped to the pitch. Last seen in the other half: no velocity (as for the existing inputs); never seen: P = S.
+
+Inputs: AI only `d_blend`, `rank_d_blend`, `gap_d_blend` (entry point to P); Hybrid the same three from its Kalman point (`d_kblend`, ...). The weight is not an input (it is a fixed function of `time_out_s`).
+
+**Fixed in advance:** the fade-out time (2 s, the Kalman filter's default velocity decay) and the blend curve (10 s) were fixed before any results. The crossover on match 3812 below is reported only; the constants were not changed whatever it showed.
+
+Built on the current models (AI only: winner + reach + dirrec + shape + recent; Hybrid: winner + dirrec + shape + recent), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**True players by motion kind:** velocity 56,822 (99.6%), no velocity 227 (0.4%), other half 2 (0.0%), never seen 0 (0.0%) of 57,051.
+
+**Crossover on 3812** (reported only): the true player is closer to the motion point than to the expected slot (median distance, 2 s bins) until the crossover; the motion point is no better from 8 s for the AI only motion and from 10 s for the Kalman prediction. With tau_b = 10 s the two get equal weight at 6.9 s.
+
+| Time out (3812) | true players | median m to M (AI only) | to Kalman | to expected slot |
+| :--- | ---: | ---: | ---: | ---: |
+| 0-2 s | 1,180 | 0.4 | 0.3 | 10.3 |
+| 2-4 s | 760 | 3.0 | 2.4 | 10.2 |
+| 4-6 s | 567 | 6.1 | 5.2 | 10.9 |
+| 6-8 s | 370 | 8.4 | 7.3 | 9.6 |
+| 8-10 s | 233 | 9.8 | 9.2 | 9.7 |
+| 10-12 s | 208 | 13.3 | 11.3 | 9.8 |
+| 14-16 s | 123 | 12.3 | 12.0 | 8.6 |
+| 20-22 s | 80 | 13.1 | 11.8 | 10.6 |
+| 30-32 s | 29 | 18.7 | 17.6 | 9.7 |
+| 40-42 s | 21 | 19.0 | 18.6 | 9.4 |
+| 50-52 s | 8 | 13.5 | 13.2 | 11.3 |
+
+**Overlap** (Pearson, all pairs): AI only `d_blend` vs `d_rshape` r 0.904; vs `d_last` r 0.859; Hybrid `d_kblend` vs `d_rshape` r 0.906; vs `d_last` r 0.853; vs `d_kalman` r 0.870. All below the 0.95 mark: the blended point is not just a copy of an existing input.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical; for all of them with every row after the entry FRAME removed (121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the current model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+**The weakest groups first** (subgroup tests not Holm-corrected)
+
+| Feature set | Group | n | current model | current model + motion-to-slot | Points | 95% CI | McNemar p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 30-60 s | 3,530 | 78.0 | 77.2 | -0.74 | -1.55 to +0.08 | 0.0887 | 95 / 121 |
+| AI only | 60 s+ | 1,231 | 81.2 | 80.7 | -0.57 | -2.03 to +1.05 | 0.4767 | 32 / 39 |
+| AI only | 30 s+ (both) | 4,761 | 78.8 | 78.1 | -0.69 | -1.47 to +0.04 | 0.0587 | 127 / 160 |
+| AI only | 3+ together | 3,138 | 74.5 | 73.9 | -0.54 | -1.82 to +0.71 | 0.3734 | 153 / 170 |
+| AI only | 5-10 s | 10,816 | 91.6 | 91.7 | +0.07 | -0.27 to +0.42 | 0.7251 | 202 / 194 |
+| AI only | 10-30 s | 12,053 | 85.0 | 84.8 | -0.22 | -0.60 to +0.16 | 0.3001 | 278 / 304 |
+| AI only | 5-30 s (both) | 22,869 | 88.1 | 88.0 | -0.08 | -0.32 to +0.18 | 0.5867 | 480 / 498 |
+| Hybrid | 30-60 s | 3,530 | 77.3 | 76.9 | -0.45 | -1.40 to +0.50 | 0.3289 | 110 / 126 |
+| Hybrid | 60 s+ | 1,231 | 78.9 | 79.1 | +0.24 | -1.05 to +1.58 | 0.8264 | 43 / 40 |
+| Hybrid | 30 s+ (both) | 4,761 | 77.7 | 77.4 | -0.27 | -1.07 to +0.50 | 0.5017 | 153 / 166 |
+| Hybrid | 3+ together | 3,138 | 73.2 | 72.6 | -0.61 | -1.97 to +0.79 | 0.3421 | 170 / 189 |
+| Hybrid | 5-10 s | 10,816 | 91.7 | 92.0 | +0.30 | -0.05 to +0.64 | 0.0916 | 185 / 153 |
+| Hybrid | 10-30 s | 12,053 | 84.9 | 84.9 | +0.06 | -0.35 to +0.47 | 0.8024 | 291 / 284 |
+| Hybrid | 5-30 s (both) | 22,869 | 88.1 | 88.3 | +0.17 | -0.12 to +0.46 | 0.2085 | 476 / 437 |
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs current model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | current model | 57,051 | 92.8 | 98.8 | - | - |
+| AI only | current model + motion-to-slot | 57,051 | 92.8 | 98.8 | **-0.01** (-0.14 to +0.12), Holm p 0.8763 | 739 / 746 |
+| Hybrid | current model | 57,051 | 92.8 | 98.8 | - | - |
+| Hybrid | current model + motion-to-slot | 57,051 | 92.9 | 98.8 | **+0.08** (-0.07 to +0.22), Holm p 0.4982 | 718 / 674 |
+
+Points per seed: AI only -0.01 / +0.08 / -0.06; Hybrid +0.08 / +0.19 / +0.10.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | current model | + motion-to-slot | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 99.9 | 100.0 | +0.05 | +0.00 to +0.14 | 0.1250 |
+| AI only | 1-5 s | 22,116 | 98.3 | 98.5 | +0.18 | +0.04 to +0.32 | 0.0078 |
+| AI only | 5-10 s | 10,816 | 91.6 | 91.7 | +0.07 | -0.27 to +0.42 | 0.7251 |
+| AI only | 10-30 s | 12,053 | 85.0 | 84.8 | -0.22 | -0.60 to +0.16 | 0.3001 |
+| AI only | 30-60 s | 3,530 | 78.0 | 77.2 | -0.74 | -1.55 to +0.08 | 0.0887 |
+| AI only | 60 s+ | 1,231 | 81.2 | 80.7 | -0.57 | -2.03 to +1.05 | 0.4767 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.00 | +0.00 to +0.00 | 1.0000 |
+| Hybrid | 1-5 s | 22,116 | 98.5 | 98.6 | +0.08 | -0.05 to +0.20 | 0.1788 |
+| Hybrid | 5-10 s | 10,816 | 91.7 | 92.0 | +0.30 | -0.05 to +0.64 | 0.0916 |
+| Hybrid | 10-30 s | 12,053 | 84.9 | 84.9 | +0.06 | -0.35 to +0.47 | 0.8024 |
+| Hybrid | 30-60 s | 3,530 | 77.3 | 76.9 | -0.45 | -1.40 to +0.50 | 0.3289 |
+| Hybrid | 60 s+ | 1,231 | 78.9 | 79.1 | +0.24 | -1.05 to +1.58 | 0.8264 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | current model | + motion-to-slot | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 94.1 | 94.1 | +0.05 | -0.07 to +0.18 | 0.4634 |
+| AI only | 2 together | 4,043 | 91.2 | 90.9 | -0.35 | -1.16 to +0.50 | 0.3299 |
+| AI only | 3+ together | 3,138 | 74.5 | 73.9 | -0.54 | -1.82 to +0.71 | 0.3734 |
+| Hybrid | alone | 49,870 | 94.2 | 94.3 | +0.15 | +0.03 to +0.27 | 0.0133 |
+| Hybrid | 2 together | 4,043 | 91.1 | 90.8 | -0.27 | -0.93 to +0.36 | 0.4336 |
+| Hybrid | 3+ together | 3,138 | 73.2 | 72.6 | -0.61 | -1.97 to +0.79 | 0.3421 |
+
+**"Truth ranked 2nd" errors of the current model: how many are fixed?**
+
+| Feature set | Current model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 2,636 | 570 (21.6%) | 739 | 746 | -7 |
+| Hybrid | 2,627 | 548 (20.9%) | 718 | 674 | +44 |
+
+**Error types (Stage 8 rule, seed 1 of 3), current model -> current model + motion-to-slot**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 695 | 717 | +22 | 724 | 756 | +32 |
+| Hungarian override | 53 | 44 | -9 | 44 | 52 | +8 |
+| nearest-position trap | 1,589 | 1,528 | -61 | 1,527 | 1,469 | -58 |
+| long-gap role mix-up | 284 | 292 | +8 | 310 | 310 | +0 |
+| other | 1,479 | 1,526 | +47 | 1,510 | 1,484 | -26 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only d_blend 0.6%, rank_d_blend 9.5%, gap_d_blend 55.2%; Hybrid d_kblend 0.7%, rank_d_kblend 1.6%, gap_d_kblend 30.4%.
+
+**Gain by whether the TRUE player had a last velocity** (not Holm-corrected)
+
+| Feature set | True player | n | before | after | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | true player: last velocity | 56,822 | 92.8 | 92.8 | -0.01 | -0.14 to +0.13 | 0.9172 |
+| AI only | true player: no velocity / other half / never seen | 229 | 93.0 | 92.1 | -0.87 | -2.97 to +0.89 | 0.6250 |
+| Hybrid | true player: last velocity | 56,822 | 92.8 | 92.9 | +0.07 | -0.07 to +0.21 | 0.2952 |
+| Hybrid | true player: no velocity / other half / never seen | 229 | 93.0 | 94.8 | +1.75 | +0.00 to +3.52 | 0.1250 |
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep current model.** gain -0.01 points not clear (95% CI -0.14 to +0.12, Holm p 0.876); not better in all 3 seeds.
+* **Hybrid: keep current model.** gain +0.08 points not clear (95% CI -0.07 to +0.22, Holm p 0.498).
+

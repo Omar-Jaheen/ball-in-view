@@ -45,7 +45,8 @@ RETUNED = "W+reach retuned"
 WINNER_VARIANT = {"ai_only": "R2", "hybrid": "R1"}
 RETUNE_FS = {"reach": ("ai_only",), "dirrec": ("ai_only", "hybrid"),
              "speed": ("ai_only", "hybrid"), "shape": ("ai_only", "hybrid"),
-             "zone": ("ai_only", "hybrid"), "recent": ("ai_only", "hybrid")}   # feature sets that kept the block
+             "zone": ("ai_only", "hybrid"), "recent": ("ai_only", "hybrid"),
+             "blend": ("ai_only", "hybrid")}   # feature sets that kept the block
 
 
 def labels(block: str) -> tuple[str, str]:
@@ -68,6 +69,8 @@ def run_outer(k: int, caches: dict, rebuild=None, log=print, block: str = "reach
         stored = pickle.load(handle)
     outer_params = KalmanParams(**stored["kalman_outer"])
     inner_params = [KalmanParams(**p) for p in stored["kalman_inner"]]
+    if block == "blend" and {outer_params, *inner_params} != {cf.hybrid_kalman()}:
+        raise ValueError("Hybrid Kalman settings differ from the ones behind the blend precompute")
     out = {"outer": k, "test": test_ids, "chosen": {}, "inner_table": {}, "entries": []}
     for fs in RETUNE_FS[block]:
         base = {f: cf.base_blocks(f, block) for f in cf.FEATURE_SETS}

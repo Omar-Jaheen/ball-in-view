@@ -535,5 +535,75 @@ class RecentTests(unittest.TestCase):
         self.assertEqual(cf.EARLY_COLS["recent"], cf.RECENT_INPUTS)
 
 
+class BlendTests(unittest.TestCase):
+    PITCH = {"length": 105.0, "width": 68.0}
+
+    def test_fade_and_weight(self) -> None:
+        x, y = cf.faded_motion(np.array([0.0]), np.array([0.0]), np.array([5.0]), np.array([0.0]), np.array([0.0]))
+        self.assertAlmostEqual(x[0], 0.0)                                  # dt = 0: last position
+        x, _ = cf.faded_motion(np.array([0.0]), np.array([0.0]), np.array([5.0]), np.array([0.0]), np.array([1e6]))
+        self.assertAlmostEqual(x[0], 10.0)                                 # capped at v * 2 s
+        np.testing.assert_allclose(cf.blend_weight([0.0, 10.0, 30.0]), [1.0, np.exp(-1), np.exp(-3)])
+        self.assertEqual((cf.FADE_TAU_S, cf.BLEND_TAU_S), (2.0, 10.0))
+
+    def test_blend_points(self) -> None:
+        nan = np.nan
+        mx, my = np.array([10.0, nan, 10.0, nan, 200.0]), np.array([0.0, nan, 0.0, nan, 0.0])
+        sx, sy = np.array([0.0, 4.0, nan, nan, 0.0]), np.array([0.0, 2.0, nan, nan, 0.0])
+        w = np.array([0.25, 0.9, 0.1, 0.5, 1.0])
+        px, py = cf.blend_points(mx, my, sx, sy, w, self.PITCH)
+        self.assertAlmostEqual(px[0], 2.5)                                 # 0.25 * 10 + 0.75 * 0
+        self.assertEqual((px[1], py[1]), (4.0, 2.0))                       # no motion: the slot
+        self.assertEqual(px[2], 10.0)                                      # no slot: the motion
+        self.assertTrue(np.isnan(px[3]))
+        self.assertEqual(px[4], 52.5)                                      # clipped to the pitch
+
+    def test_profile_motion_kinds(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+
+        nan = np.nan
+        # 4 pairs of one entry (period 2): velocity / no velocity / other half / never seen
+        obs = {"t": np.array([[9.8, 10.0], [nan, 10.0], [9.8, 10.0], [nan, nan]]),
+               "period": np.array([[2, 2], [nan, 2], [1, 1], [nan, nan]], float),
+               "x": np.array([[0.0, 1.0], [nan, 1.0], [0.0, 1.0], [nan, nan]]),
+               "y": np.zeros((4, 2))}
+        target = {"t": np.full(4, 20.0), "period": np.full(4, 2.0)}
+        pairs = pd.DataFrame({"entry_index": [0, 0, 0, 0], "candidate": [1, 2, 3, 4]})
+        batch = SimpleNamespace(pairs=pairs, obs=obs, target=target, pitch=self.PITCH, entry_xy=None)
+        table = pd.DataFrame({"entry_index": [0] * 4, "candidate": [4, 3, 2, 1], "entry_x": [0.0] * 4,
+                              "entry_y": [0.0] * 4})
+        slot = pd.DataFrame({"slot_x": [-5.0, -5.0, -5.0, -5.0], "slot_y": [0.0] * 4}, index=table.index)
+        pred = {"x": np.array([7.0, 7.0, 7.0, nan]), "y": np.zeros(4)}
+        built = SimpleNamespace(pitch=self.PITCH)
+        with mock.patch("app.reid.kalman.build_batch", return_value=batch), \
+                mock.patch("app.reid.kalman.run_filter", return_value=pred), \
+                mock.patch.object(cf, "recent_profile", return_value=slot):
+            prof = cf.blend_profile(built, table, kalman=cf.KalmanParams())
+        prof = prof.assign(candidate=table.candidate.to_numpy()).set_index("candidate").sort_index()
+        self.assertEqual(prof.motion_kind.tolist(), [0.0, 1.0, 2.0, 3.0])
+        w = np.exp(-1.0)                                                   # 10 s out of view
+        self.assertAlmostEqual(prof.mx_ai[1], 1.0 + 5.0 * 2.0 * (1 - np.exp(-5.0)))   # v = 5 m/s, faded
+        self.assertAlmostEqual(prof.mx_ai[2], 1.0)                         # no velocity: stays put
+        self.assertAlmostEqual(prof.mx_ai[3], -1.0)                        # other half: mirrored, no run
+        self.assertAlmostEqual(prof.bx_ai[2], w * 1.0 + (1 - w) * -5.0)
+        self.assertEqual(prof.bx_ai[4], -5.0)                              # never seen: the slot
+        self.assertAlmostEqual(prof.bx_k[1], w * 7.0 + (1 - w) * -5.0)     # Hybrid: the Kalman prediction
+        self.assertEqual(prof.bx_k[4], -5.0)
+
+    def test_block_ranks_and_order(self) -> None:
+        t = pd.DataFrame({"entry_index": [0, 0, 1], "candidate": [1, 2, 1], "entry_x": [0.0, 0.0, 0.0],
+                          "entry_y": [0.0, 0.0, 0.0], "bx_ai": [3.0, 1.0, 2.0], "by_ai": [4.0, 0.0, 0.0],
+                          "bx_k": [1.0, 2.0, 0.0], "by_k": [0.0, 0.0, 0.0]})
+        b = cf.blend_block(t)
+        np.testing.assert_allclose(b.d_blend, [5.0, 1.0, 2.0])
+        self.assertEqual(b.rank_d_blend.tolist(), [2.0, 1.0, 1.0])
+        np.testing.assert_allclose(b.gap_d_blend, [4.0, 0.0, 0.0])
+        np.testing.assert_allclose(b.gap_d_kblend, [0.0, 1.0, 0.0])
+        pd.testing.assert_frame_equal(b, cf.blend_block(t.iloc[::-1]).loc[t.index])
+        self.assertEqual(cf.BLOCK_INPUTS["blend"]["ai_only"], ["d_blend", "rank_d_blend", "gap_d_blend"])
+        self.assertEqual(cf.BLOCK_INPUTS["blend"]["hybrid"], ["d_kblend", "rank_d_kblend", "gap_d_kblend"])
+
+
 if __name__ == "__main__":
     unittest.main()

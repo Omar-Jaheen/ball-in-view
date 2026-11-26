@@ -145,7 +145,7 @@ BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable",
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
-ORDER = ("reach", "dirrec", "speed", "shape", "zone", "recent")   # evaluation order; builds on earlier kept ones
+ORDER = ("reach", "dirrec", "speed", "shape", "zone", "recent", "blend")   # evaluation order; builds on earlier kept ones
 _DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
 BLOCK_INPUTS = {
     "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
@@ -583,6 +583,7 @@ def recent_profile(built, table: pd.DataFrame) -> pd.DataFrame:
         per_entry[i] = (shift, len(dx), after)
     n = len(table)
     d_rrole, d_rshape, recent_n, recent_move, rshape_n, after_sub = (np.full(n, np.nan) for _ in range(6))
+    slot_x, slot_y = np.full(n, np.nan), np.full(n, np.nan)          # expected slot, entry-period coordinates
     ex, ey = table.entry_x.to_numpy(float), table.entry_y.to_numpy(float)
     for j, (i, c, f, t, sg) in enumerate(zip(table.entry_index.to_numpy(), table.candidate.to_numpy(), frame, now,
                                              sign)):
@@ -594,10 +595,13 @@ def recent_profile(built, table: pd.DataFrame) -> pd.DataFrame:
             continue
         recent_move[j] = float(np.hypot(rx - px, ry - py))
         d_rrole[j] = float(np.hypot(ex[j] - rx * sg, ey[j] - ry * sg))
+        slot_x[j], slot_y[j] = rx * sg, ry * sg
         if not np.isnan(shx):
             d_rshape[j] = float(np.hypot(ex[j] - (rx * sg + shx), ey[j] - (ry * sg + shy)))
+            slot_x[j], slot_y[j] = rx * sg + shx, ry * sg + shy
     return pd.DataFrame({"d_rrole": d_rrole, "d_rshape": d_rshape, "recent_n": recent_n, "recent_move": recent_move,
-                         "rshape_n": rshape_n, "after_sub": after_sub}, index=table.index)
+                         "rshape_n": rshape_n, "after_sub": after_sub, "slot_x": slot_x, "slot_y": slot_y},
+                        index=table.index)
 
 
 def recent_block(table: pd.DataFrame) -> pd.DataFrame:
@@ -614,10 +618,115 @@ def recent_block(table: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out, index=table.index)[RECENT_INPUTS]
 
 
+FADE_TAU_S = 2.0               # 9b-7: a run fades out with this time constant (fixed in advance)
+BLEND_TAU_S = 10.0             # 9b-7: weight on the motion point = exp(-time out / 10 s) (fixed in advance)
+MOTION_KINDS = ("velocity", "no velocity", "other half", "never seen")
+BLEND_COLS = ["bx_ai", "by_ai", "bx_k", "by_k", "blend_w", "motion_kind", "mx_ai", "my_ai", "kx", "ky",
+              "slot_x", "slot_y"]
+BLEND_INPUTS = {"ai_only": ["d_blend", "rank_d_blend", "gap_d_blend"],
+                "hybrid": ["d_kblend", "rank_d_kblend", "gap_d_kblend"]}
+BLOCK_INPUTS["blend"] = BLEND_INPUTS
+LABELS["blend"] = ("W9b6", "W9b6+blend")
+EARLY_COLS["blend"] = BLEND_INPUTS["ai_only"] + BLEND_INPUTS["hybrid"]
+
+
+def hybrid_kalman() -> KalmanParams:
+    """The Kalman settings 9a stored for the Hybrid model (the same in every outer and inner fold; checked)."""
+    found = set()
+    for k in range(splits.N_FOLDS):
+        with open(stage9a_path(k), "rb") as handle:
+            stored = pickle.load(handle)
+        found |= {KalmanParams(**stored["kalman_outer"]), *(KalmanParams(**p) for p in stored["kalman_inner"])}
+    if len(found) != 1:
+        raise NotImplementedError(f"9a Kalman settings differ between folds: {found}")
+    return found.pop()
+
+
+def faded_motion(lx, ly, vx, vy, dt):
+    """Last position + velocity faded out with FADE_TAU_S: at most v * FADE_TAU_S further."""
+    reach = FADE_TAU_S * (1.0 - np.exp(-np.asarray(dt, float) / FADE_TAU_S))
+    return lx + vx * reach, ly + vy * reach
+
+
+def blend_weight(dt):
+    """Weight on the motion point; the expected slot gets 1 - w."""
+    return np.exp(-np.asarray(dt, float) / BLEND_TAU_S)
+
+
+def blend_points(mx, my, sx, sy, w, pitch: dict):
+    """w * motion + (1 - w) * slot, clipped to the pitch. No motion -> the slot; no slot -> the motion."""
+    no_m, no_s = np.isnan(mx), np.isnan(sx)
+    w = np.where(no_m, 0.0, np.where(no_s, 1.0, w))
+    px = w * np.nan_to_num(mx) + (1 - w) * np.nan_to_num(sx)
+    py = w * np.nan_to_num(my) + (1 - w) * np.nan_to_num(sy)
+    both = no_m & no_s
+    hx, hy = float(pitch["length"]) / 2, float(pitch["width"]) / 2
+    return np.where(both, np.nan, np.clip(px, -hx, hx)), np.where(both, np.nan, np.clip(py, -hy, hy))
+
+
+def blend_profile(built, table: pd.DataFrame, kalman: KalmanParams | None = None) -> pd.DataFrame:
+    """Per (entry, candidate): the motion-to-slot points (AI only: faded motion; Hybrid: Kalman prediction)."""
+    from app.reid.entries import align_to_period
+    from app.reid.features import VELOCITY_SPAN_S
+    from app.reid.kalman import build_batch, run_filter
+
+    kalman = kalman or hybrid_kalman()
+    slot = recent_profile(built, table)
+    batch = build_batch(built, built.pitch)
+    obs = batch.obs
+    t_last, p_last = obs["t"][:, -1], obs["period"][:, -1]
+    seen = ~np.isnan(t_last)
+    entry_period = batch.target["period"]
+    lx, ly = align_to_period(obs["x"][:, -1], obs["y"][:, -1], np.nan_to_num(p_last), entry_period)
+    vx, vy = np.full(len(t_last), np.nan), np.full(len(t_last), np.nan)
+    for col in range(obs["t"].shape[1] - 1):          # same velocity rule as last_speed (features.py)
+        t_col = obs["t"][:, col]
+        ok = seen & np.isnan(vx) & ~np.isnan(t_col) & (obs["period"][:, col] == p_last) \
+            & (t_last - t_col <= VELOCITY_SPAN_S) & (t_last - t_col > 0)
+        dt_v = np.where(ok, t_last - t_col, 1.0)
+        vx = np.where(ok, (obs["x"][:, -1] - obs["x"][:, col]) / dt_v, vx)
+        vy = np.where(ok, (obs["y"][:, -1] - obs["y"][:, col]) / dt_v, vy)
+    other = seen & (p_last != entry_period)
+    kind = np.where(~seen, 3, np.where(other, 2, np.where(np.isnan(vx), 1, 0)))
+    vx = np.where(seen & ((kind == 2) | (kind == 1)), 0.0, vx)     # other half or no velocity: no run to carry on
+    vy = np.where(seen & ((kind == 2) | (kind == 1)), 0.0, vy)
+    dt = np.where(seen, batch.target["t"] - t_last, np.nan)
+    mx, my = faded_motion(lx, ly, vx, vy, np.nan_to_num(dt))
+    mx, my = np.where(seen, mx, np.nan), np.where(seen, my, np.nan)
+    pred = run_filter(obs, batch.target, kalman, batch.pitch)
+    w = np.where(seen, blend_weight(np.nan_to_num(dt)), 0.0)
+    out = pd.DataFrame({"mx_ai": mx, "my_ai": my, "kx": pred["x"], "ky": pred["y"], "blend_w": w,
+                        "motion_kind": kind.astype(float)},
+                       index=pd.MultiIndex.from_arrays([batch.pairs.entry_index, batch.pairs.candidate]))
+    out = out.reindex(pd.MultiIndex.from_arrays([table.entry_index, table.candidate]))
+    out.index = table.index
+    out["slot_x"], out["slot_y"] = slot.slot_x.to_numpy(), slot.slot_y.to_numpy()
+    out["bx_ai"], out["by_ai"] = blend_points(out.mx_ai.to_numpy(), out.my_ai.to_numpy(), out.slot_x.to_numpy(),
+                                              out.slot_y.to_numpy(), out.blend_w.to_numpy(), built.pitch)
+    kw = np.where(np.isnan(out.kx.to_numpy()), 0.0, out.blend_w.to_numpy())
+    out["bx_k"], out["by_k"] = blend_points(out.kx.to_numpy(), out.ky.to_numpy(), out.slot_x.to_numpy(),
+                                            out.slot_y.to_numpy(), kw, built.pitch)
+    return out[BLEND_COLS]
+
+
+def blend_block(table: pd.DataFrame) -> pd.DataFrame:
+    """d_blend (AI only point) and d_kblend (Hybrid point), each with rank and gap (``table`` carries BLEND_COLS)."""
+    entry = table.entry_index.to_numpy()
+    ex, ey = table.entry_x.to_numpy(float), table.entry_y.to_numpy(float)
+    out = {}
+    for name, (bx, by) in (("d_blend", ("bx_ai", "by_ai")), ("d_kblend", ("bx_k", "by_k"))):
+        d = pd.Series(np.hypot(ex - table[bx].to_numpy(float), ey - table[by].to_numpy(float)), index=table.index)
+        out[name] = d
+        out[f"rank_{name}"] = d.groupby(entry).rank(method="min")
+        out[f"gap_{name}"] = d - d.groupby(entry).transform("min")
+    return pd.DataFrame(out, index=table.index)[EARLY_COLS["blend"]]
+
+
 BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block, "shape": shape_block,
-               "zone": zone_block, "recent": recent_block}
+               "zone": zone_block, "recent": recent_block, "blend": blend_block}
 PRECOMPUTE = {"speed": (speed_profile, PROFILE_COLS, "prof_n"), "shape": (shape_profile, SHAPE_COLS, "shape_n"),
-              "zone": (zone_profile, ZONE_COLS, "zshape_n"), "recent": (recent_profile, RECENT_COLS, "rshape_n")}
+              "zone": (zone_profile, ZONE_COLS, "zshape_n"), "recent": (recent_profile, RECENT_COLS, "rshape_n"),
+              "blend": (blend_profile, BLEND_COLS, "motion_kind")}
 NEEDS_PROFILE = set(PRECOMPUTE)
 
 
@@ -705,6 +814,51 @@ def recent_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict]
                "pearson d_last": float(l.d_last.corr(l.d_rshape)), "pairs d_last": len(l),
                "median abs diff d_shape (m)": float((s.d_rshape - s.d_shape).abs().median())}
     return out, overlap
+
+
+CROSSOVER_BINS = np.arange(0, 61, 2.0)      # s, for the 3812 crossover (reported only)
+
+
+def blend_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict, dict]:
+    """Per match: motion kinds of the true players; overlaps; crossover time on 3812 (true player's median
+    distance to the motion point vs to the expected slot, by time out of view). Report only."""
+    rows, both = [], []
+    crossover = {}
+    for m, cache in caches.items():
+        t = with_profile(cache, cache.tables[key], ["shape", "recent", "blend"])
+        t = t.assign(**blend_block(t))
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = t[(t.label == 1) & t.entry_index.isin(re_index)]
+        row = {"match_id": m, "pairs": len(t), "true players": len(true)}
+        for code, name in enumerate(MOTION_KINDS):
+            row[f"true: {name}"] = int((true.motion_kind == code).sum())
+        rows.append(row)
+        both.append(t[["d_blend", "d_kblend", "d_rshape", "d_last", "d_kalman"]])
+        if m == 3812:
+            ex, ey = true.entry_x.to_numpy(), true.entry_y.to_numpy()
+            d = pd.DataFrame({"time_out_s": true.time_out_s.to_numpy(),
+                              "motion (AI only)": np.hypot(ex - true.mx_ai, ey - true.my_ai),
+                              "Kalman": np.hypot(ex - true.kx, ey - true.ky),
+                              "expected slot": np.hypot(ex - true.slot_x, ey - true.slot_y)}).dropna()
+            d["bin"] = pd.cut(d.time_out_s, CROSSOVER_BINS, right=False)
+            med = d.groupby("bin", observed=True)[["motion (AI only)", "Kalman", "expected slot"]].median()
+            med["n"] = d.groupby("bin", observed=True).size()
+            for name in ("motion (AI only)", "Kalman"):
+                worse = med.index[med[name] >= med["expected slot"]]
+                crossover[name] = float(worse[0].left) if len(worse) else np.nan
+            crossover["table"] = med
+    out = pd.DataFrame(rows)
+    b = pd.concat(both, ignore_index=True)
+
+    def r(a, c):
+        x = b[[a, c]].dropna()
+        return float(x[a].corr(x[c]))
+
+    overlap = {"ai d_rshape": r("d_blend", "d_rshape"), "ai d_last": r("d_blend", "d_last"),
+               "k d_rshape": r("d_kblend", "d_rshape"), "k d_last": r("d_kblend", "d_last"),
+               "k d_kalman": r("d_kblend", "d_kalman"), "pairs": len(b)}
+    return out, overlap, crossover
 
 
 def shape_counts(caches: dict, key=KalmanParams()) -> pd.DataFrame:
@@ -999,6 +1153,8 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
     for m in train_ids + test_ids:
         if outer_params not in caches[m].tables:
             add_tables(caches[m], rebuild(m), [outer_params])
+    if block == "blend" and outer_params != hybrid_kalman():
+        raise ValueError("Hybrid Kalman settings differ from the ones behind the blend precompute")
     base_label, with_label = LABELS[block]
     base = {fs: base_blocks(fs, block) for fs in FEATURE_SETS}
     attach_profiles(caches, rebuild, {block, *(b for bs in base.values() for b in bs)}, log)
@@ -1026,12 +1182,13 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
         out["reproduced"][fs] = bool(again.correct.reset_index(drop=True).equals(ref.correct)
                                      and again.entry_index.reset_index(drop=True).equals(ref.entry_index))
         before = error_types(model, s, test, fs, caches, use_block=False)
-        if block in ("zone", "recent"):               # was the TRUE player's role a fallback? (report split)
-            col = "zone_n" if block == "zone" else "recent_n"
+        if block in ("zone", "recent", "blend"):      # was the TRUE player's role a fallback? (report split)
+            col = {"zone": "zone_n", "recent": "recent_n", "blend": "motion_kind"}[block]
             for a in test:
                 t = a.table[a.table.label == 1]
+                flag = (t[col] != 0) if block == "blend" else (t[col] == 0)
                 out.setdefault("true_fallback", {}).update(
-                    {(fs, a.match_id, int(i)): bool(z == 0) for i, z in zip(t.entry_index, t[col])})
+                    {(fs, a.match_id, int(i)): bool(z) for i, z in zip(t.entry_index, flag)})
                 if block == "recent":
                     out.setdefault("after_sub", {}).update(
                         {(fs, a.match_id, int(i)): bool(z == 1) for i, z in zip(t.entry_index, t.after_sub)})
@@ -1096,9 +1253,13 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
         if all("true_fallback" in o for o in outers):
             flags = {k: v for o in outers for k, v in o["true_fallback"].items()}
             fb = np.array([flags.get((fs, m, int(i)), False) for m, i in zip(both.match_id, both.entry_index)])
-            real = "zone role" if block == "zone" else "recent role"
+            real = {"zone": "zone role", "recent": "recent role", "blend": "last velocity"}[block]
+            other = "no velocity / other half / never seen" if block == "blend" else "fallback"
             row["by_fallback"] = {f"true player: {real}": {**compare(both[~fb]), "n": int((~fb).sum())},
-                                  "true player: fallback": {**compare(both[fb]), "n": int(fb.sum())}}
+                                  f"true player: {other}": {**compare(both[fb]), "n": int(fb.sum())}}
+        if block == "blend":
+            mid = both[(both.time_out_s >= 5) & (both.time_out_s < 30)]
+            row["focus"]["5-30 s"] = {**compare(mid), "n": len(mid)}
         if all("after_sub" in o for o in outers):
             flags = {k: v for o in outers for k, v in o["after_sub"].items()}
             sub = np.array([flags.get((fs, m, int(i)), False) for m, i in zip(both.match_id, both.entry_index)])
@@ -1175,6 +1336,16 @@ def main(argv: list[str] | None = None) -> int:
             print(counts.to_string(index=False))
             print("overlap with 9b-3 d_shape:", overlap)
             check = {"zone": counts, "overlap": overlap}
+            ok = True
+        elif block == "blend":
+            attach_profiles(caches, _, {"shape", "recent", block})
+            counts, overlap, crossover = blend_counts(caches)
+            print(counts.to_string(index=False))
+            print("overlap:", overlap)
+            print("crossover on 3812 (reported only; constants not changed):",
+                  {k: v for k, v in crossover.items() if k != "table"})
+            print(crossover["table"].round(2).to_string())
+            check = {"blend": counts, "overlap": overlap, "crossover": crossover, "kalman": hybrid_kalman()}
             ok = True
         else:
             attach_profiles(caches, _, {"shape", block})

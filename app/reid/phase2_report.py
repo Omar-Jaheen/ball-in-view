@@ -730,15 +730,84 @@ def _recent_intro(cf, r, add, N) -> None:
     add("")
 
 
+def _blend_intro(cf, r, add, N) -> None:
+    add("The model already sees where a candidate was last seen (or, for Hybrid, the Kalman prediction) and where he "
+        "is expected to be (his recent role + the team shift, 9b-3/9b-6), but it has to learn on its own how much to "
+        "trust each as the time out of view grows. 9b-7 builds one predicted point that does this blending with a "
+        "curve fixed in advance: after a short gap he is probably still finishing his run; after a long gap he is "
+        "back in his expected slot. This targets the 5-30 s range, where neither alone is good enough.")
+    add("")
+    add("For each candidate, in the entry period's coordinates:")
+    add("")
+    add("* **Expected slot S**: his 9b-6 recent role + the recent-role team shift (the `d_rshape` point; no shift -> "
+        "the recent role alone; no recent role -> his plain slot).")
+    add(f"* **Motion point M**. AI only (no Kalman): last in-camera position + v x {cf.FADE_TAU_S:g} s x "
+        f"(1 - e^(-dt/{cf.FADE_TAU_S:g} s)), with v his last in-camera velocity (the same 0.5 s rule as `last_speed`) "
+        f"and dt his time out of view, so the run fades out and carries him at most v x {cf.FADE_TAU_S:g} s further. "
+        "Hybrid: the Kalman prediction with the settings 9a stored (the same in every outer and inner fold: q "
+        f"{r['check']['kalman'].q:g}, tau {r['check']['kalman'].tau:g} s, r {r['check']['kalman'].r:g} m; the ones "
+        "behind `d_kalman`).")
+    add(f"* **Blend**: P = w x M + (1 - w) x S with w = e^(-dt/{cf.BLEND_TAU_S:g} s), the same curve for both (w = "
+        "0.61 at 5 s, 0.37 at 10 s, 0.05 at 30 s), clipped to the pitch. Last seen in the other half: no velocity "
+        "(as for the existing inputs); never seen: P = S.")
+    add("")
+    add("Inputs: AI only `d_blend`, `rank_d_blend`, `gap_d_blend` (entry point to P); Hybrid the same three from its "
+        "Kalman point (`d_kblend`, ...). The weight is not an input (it is a fixed function of `time_out_s`).")
+    add("")
+    add(f"**Fixed in advance:** the fade-out time ({cf.FADE_TAU_S:g} s, the Kalman filter's default velocity decay) "
+        f"and the blend curve ({cf.BLEND_TAU_S:g} s) were fixed before any results. The crossover on match 3812 below "
+        "is reported only; the constants were not changed whatever it showed.")
+    add("")
+    base = r["base_blocks"]
+    add("Built on the current models (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, "
+          "3 seeds and statistics; Holm over the 2 comparisons.")
+    add("")
+    c, o, x = r["check"]["blend"], r["check"]["overlap"], r["check"]["crossover"]
+    total = int(c["true players"].sum())
+    add("**True players by motion kind:** " + ", ".join(
+        f"{k} {int(c[f'true: {k}'].sum()):,} ({100 * c[f'true: {k}'].sum() / total:.1f}%)" for k in cf.MOTION_KINDS)
+        + f" of {total:,}.")
+    add("")
+
+    def when(v):
+        return "never within 60 s" if np.isnan(v) else f"from {v:g} s"
+
+    add(f"**Crossover on 3812** (reported only): the true player is closer to the motion point than to the expected "
+        f"slot (median distance, 2 s bins) until the crossover; the motion point is no better {when(x['motion (AI only)'])}"
+        f" for the AI only motion and {when(x['Kalman'])} for the Kalman prediction. With tau_b = "
+        f"{cf.BLEND_TAU_S:g} s the two get equal weight at {cf.BLEND_TAU_S * np.log(2):.1f} s.")
+    add("")
+    t = x["table"]
+    rows = [[f"{iv.left:g}-{iv.right:g} s", f"{int(row['n']):,}", f"{row['motion (AI only)']:.1f}", f"{row['Kalman']:.1f}",
+             f"{row['expected slot']:.1f}"] for iv, row in t.iterrows() if iv.left in (0, 2, 4, 6, 8, 10, 14, 20, 30, 40, 50)]
+    add(md_table(["Time out (3812)", "true players", "median m to M (AI only)", "to Kalman", "to expected slot"], rows))
+    add("")
+    close = [f"{a} r {v:.3f}" for a, v in (("AI only `d_blend` vs `d_rshape`", o["ai d_rshape"]),
+                                          ("vs `d_last`", o["ai d_last"]),
+                                          ("Hybrid `d_kblend` vs `d_rshape`", o["k d_rshape"]),
+                                          ("vs `d_last`", o["k d_last"]), ("vs `d_kalman`", o["k d_kalman"]))]
+    high = [k for k in ("ai d_rshape", "ai d_last", "k d_rshape", "k d_last", "k d_kalman") if o[k] > OVERLAP_CLOSE]
+    add("**Overlap** (Pearson, all pairs): " + "; ".join(close) + ". "
+        + (f"**Very close (r above {OVERLAP_CLOSE}) for: {', '.join(high)}.**" if high
+           else f"All below the {OVERLAP_CLOSE} mark: the blended point is not just a copy of an existing input."))
+    add("")
+
+
 def _fallback_table(r, add, N) -> None:
     rows = []
     for cmp_ in r["comparisons"]:
         for label, x in cmp_.get("by_fallback", {}).items():
             rows.append([N[cmp_["feature_set"]], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]),
                          f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
-    kind = "zone" if "true player: zone role" in (r["comparisons"][0].get("by_fallback") or {}) else "recent"
-    if rows:
+    keys = r["comparisons"][0].get("by_fallback") or {}
+    kind = "zone" if "true player: zone role" in keys else "recent"
+    if rows and "true player: last velocity" in keys:
+        add("**Gain by whether the TRUE player had a last velocity** (not Holm-corrected)")
+    elif rows:
         add(f"**Gain by whether the TRUE player had a real {kind} role or the fallback** (not Holm-corrected)")
+    if rows:
         add("")
         add(md_table(["Feature set", "True player", "n", "before", "after", "Points", "95% CI", "McNemar p"], rows))
         add("")
@@ -761,8 +830,11 @@ def _focus_table(r, add, N, name, WINNER, WITH) -> None:
         fs = cmp_["feature_set"]
         subs = {x["subgroup"]: x for x in cmp_["subgroups"]}
         long = cmp_["focus"]["30 s+"]
-        for label, x in (("30-60 s", subs["30-60 s"]), ("60 s+", subs["60 s+"]), ("30 s+ (both)", long),
-                         ("3+ together", subs["3+ together"])):
+        groups = [("30-60 s", subs["30-60 s"]), ("60 s+", subs["60 s+"]), ("30 s+ (both)", long),
+                  ("3+ together", subs["3+ together"])]
+        if "5-30 s" in cmp_["focus"]:
+            groups += [("5-10 s", subs["5-10 s"]), ("10-30 s", subs["10-30 s"]), ("5-30 s (both)", cmp_["focus"]["5-30 s"])]
+        for label, x in groups:
             rows.append([N[fs], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]), f"{x['diff']:+.2f}",
                          f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"]), f"{x['fixed']:,} / {x['broken']:,}"])
     add("**The weakest groups first** (subgroup tests not Holm-corrected)")
@@ -806,6 +878,8 @@ BLOCK_SECTIONS = {
               "`python -m app.reid compare-features --block shape`"),
     "zone": ("## Stage 9b-5: role by game phase (ball zone)", "zone role", _zone_intro,
              "`python -m app.reid compare-features --block zone`"),
+    "blend": ("## Stage 9b-7: motion-to-slot prediction", "motion-to-slot", _blend_intro,
+              "`python -m app.reid compare-features --block blend`"),
     "recent": ("## Stage 9b-6: recent role (last 5 minutes)", "recent role", _recent_intro,
                "`python -m app.reid compare-features --block recent`"),
 }
@@ -844,7 +918,7 @@ def stage9b_block_section(block: str) -> list[str]:
     add(f"**Baseline reproduced:** refitting the {base_name} without the new inputs gave the stored answers in "
         f"{sum(rep.values())} of {len(rep)} (fold, feature set) refits.")
     add("")
-    if block in ("shape", "zone", "recent"):
+    if block in ("shape", "zone", "recent", "blend"):
         _focus_table(r, add, N, name, WINNER, WITH)
     acc = r["accuracy"]
     rows = []
@@ -903,7 +977,7 @@ def stage9b_block_section(block: str) -> list[str]:
     add("Share of the model's total gain importance taken by the new inputs (mean over folds): " + "; ".join(
         f"{N[fs]} " + ", ".join(f"{k} {v:.1f}%" for k, v in imp.items()) for fs, imp in r["importance"].items()) + ".")
     add("")
-    if block == "recent":
+    if block in ("recent", "blend"):
         _fallback_table(r, add, N)
     if block == "zone":
         _fallback_table(r, add, N)
@@ -1007,6 +1081,20 @@ def stage9b_recent_retune_section() -> list[str]:
         "all its inputs present (current model + recent role)",
         "carried-over settings (9b-6)",
         {"ai_only": "AI only + ... + shape + recent", "hybrid": "Hybrid + ... + shape + recent"})
+
+
+def stage9b_blend_retune_section() -> list[str]:
+    """Stage 9b-7 confirming retune (reads reports/phase2/stage9b_blend_retune.pkl); only shown once run."""
+    from app.reid import retune_reach as rr
+
+    if not rr.retune_path(block="blend").is_file():
+        return []
+    return stage9b_block_retune_section(
+        "blend", "### Stage 9b-7, confirming retune: the feature sets that kept the motion-to-slot point",
+        "The kept feature sets used the Stage 9a settings of each fold carried over. Here each model is re-tuned with "
+        "all its inputs present (current model + motion-to-slot)",
+        "carried-over settings (9b-7)",
+        {"ai_only": "AI only + ... + recent + blend", "hybrid": "Hybrid + ... + recent + blend"})
 
 
 def stage9b_block_retune_section(block: str, heading: str, lead: str, carried_name: str, title: dict) -> list[str]:
@@ -1130,6 +1218,8 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_zone_retune_section()
     L += stage9b_block_section("recent")
     L += stage9b_recent_retune_section()
+    L += stage9b_block_section("blend")
+    L += stage9b_blend_retune_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
