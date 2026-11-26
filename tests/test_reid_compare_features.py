@@ -445,5 +445,95 @@ class ZoneTests(unittest.TestCase):
         self.assertEqual(cf.EARLY_COLS["zone"], cf.ZONE_INPUTS)
 
 
+def recent_built(by_slot, roster, visible=(), entering_slots=(19,), frame=20000, now=None, period=1, plain=None):
+    """by_slot: slot -> (frames, x, y); 30 fps play clock = frame / 30. roster: (frame, real_id, slot) rows
+    (who holds which real ID); visible: (slot, real_id, x, y) in view at ``frame``; plain: real_id -> role_mean."""
+    from types import SimpleNamespace
+
+    arrays = {}
+    for slot, (f, x, y) in by_slot.items():
+        f = np.asarray(f, dtype=np.int64)
+        arrays[slot] = {"frame_index": f, "play_time_s": f / 30.0, "period": np.full(f.size, period),
+                        "x": np.asarray(x, float), "y": np.asarray(y, float)}
+    vis = {(sl, r): (x, y) for sl, r, x, y in visible}
+    rows = [{"frame_index": f, "team": "home", "real_id": r, "player_slot": sl,
+             "in_synthetic_cam": int((sl, r) in vis and f == frame), "x": vis.get((sl, r), (0.0, 0.0))[0],
+             "y": vis.get((sl, r), (0.0, 0.0))[1]} for f, r, sl in roster]
+    players = pd.DataFrame(rows)
+    entries = pd.DataFrame([{"frame_index": frame, "period": period, "team": "home", "player_slot": sl,
+                             "play_time_s": (frame / 30.0 if now is None else now)} for sl in entering_slots])
+    plain = plain or {}
+    history = SimpleNamespace(by_slot=arrays, role_mean=lambda r, f: plain.get(int(r), (np.nan, np.nan, 0)))
+    clock = pd.Series(np.arange(0, frame + 1) / 30.0, index=np.arange(0, frame + 1))
+    return SimpleNamespace(entries=entries, players=players, history=history, clock=clock)
+
+
+class RecentTests(unittest.TestCase):
+    def test_window_edges(self) -> None:
+        # slot 5 in view at x=0 for frames 0..10999, then x=10 for frames 11000..19999 (300 s = 9000 frames)
+        frames = np.arange(20000)
+        built = recent_built({5: (frames, np.where(frames < 11000, 0.0, 10.0), np.zeros(20000))},
+                             [(20000, 7, 5)])
+        rr = cf.RecentRoles(built)
+        x, _, n = rr.role(5, 20000, 20000 / 30.0)
+        self.assertEqual(n, 9000)                                          # frames 11000..19999
+        self.assertAlmostEqual(x, 10.0)
+        self.assertEqual(rr.role(5, 11200, 11200 / 30.0)[2], 9000)       # frames 2200..11199
+        self.assertEqual(rr.role(5, 250, 250 / 30.0)[2], 0)              # 250 < 300 frames: no recent role
+
+    def test_sub_uses_only_his_own_frames(self) -> None:
+        # real ID 7: starter in slot 5 until frame 15000 (at x=-20), sub in slot 30 from frame 15000 (at x=+20).
+        starter = np.arange(10000, 15000)
+        sub = np.arange(15000, 19000)
+        built = recent_built({5: (starter, np.full(starter.size, -20.0), np.zeros(starter.size)),
+                              30: (sub, np.full(sub.size, 20.0), np.zeros(sub.size))},
+                             [(20000, 7, 30), (14000, 7, 5)], frame=20000, plain={7: (0.0, 0.0, 9000)})
+        table = pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [20.0], "entry_y": [0.0]})
+        prof = cf.recent_profile(built, table)
+        self.assertEqual(prof.recent_n.tolist(), [4000.0])               # only the sub's frames in the window
+        self.assertAlmostEqual(prof.d_rrole[0], 0.0)                     # his recent role is +20, not a blend
+        self.assertAlmostEqual(prof.recent_move[0], 20.0)
+
+    def test_new_sub_falls_back_to_plain_slot(self) -> None:
+        sub = np.arange(19900, 20000)                                    # only 100 frames of his own
+        built = recent_built({30: (sub, np.full(sub.size, 20.0), np.zeros(sub.size))}, [(20000, 7, 30)],
+                             plain={7: (-5.0, 0.0, 9000)})
+        table = pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [0.0], "entry_y": [0.0]})
+        prof = cf.recent_profile(built, table)
+        self.assertEqual(prof.recent_n.tolist(), [0.0])
+        self.assertAlmostEqual(prof.d_rrole[0], 5.0)                     # plain slot (-5, 0)
+        self.assertAlmostEqual(prof.recent_move[0], 0.0)
+
+    def test_shift_and_after_sub_flag(self) -> None:
+        f = np.arange(10000, 20000)
+        flat = lambda v: (f, np.full(f.size, v), np.zeros(f.size))
+        built = recent_built({2: flat(10.0), 3: flat(20.0), 5: flat(25.0), 19: flat(0.0)},
+                             [(20000, 2, 2), (20000, 3, 3), (20000, 7, 5), (20000, 9, 19), (9000, 9, 40)],
+                             visible=[(2, 2, 10.0, 5.0), (3, 3, 20.0, 5.0), (19, 9, 0.0, 99.0)],
+                             plain={2: (10.0, 0.0, 500), 3: (20.0, 0.0, 500), 7: (25.0, 0.0, 500), 9: (0.0, 0.0, 500)})
+        table = pd.DataFrame({"entry_index": [0], "candidate": [7], "entry_x": [25.0], "entry_y": [5.0]})
+        prof = cf.recent_profile(built, table)
+        self.assertEqual(prof.rshape_n.tolist(), [2.0])                  # entering slot 19 left out
+        self.assertAlmostEqual(prof.d_rshape[0], 0.0)                    # (25, 0) + shift (0, 5)
+        # real ID 9 changed holder (slot 40 -> 19) at frame 20000 -> a sub at the entry time: flag set
+        self.assertEqual(prof.after_sub.tolist(), [1.0])
+
+    def test_block_inputs(self) -> None:
+        t = pd.DataFrame({"entry_index": [0, 0], "candidate": [1, 2], "d_rrole": [3.0, 1.0], "d_rshape": [2.0, 5.0],
+                          "recent_n": [400.0, 0.0], "recent_move": [1.0, 0.0], "rshape_n": [3.0, 3.0],
+                          "after_sub": [1.0, 1.0]})
+        b = cf.recent_block(t)
+        self.assertEqual(list(b.columns), cf.RECENT_INPUTS)
+        self.assertNotIn("after_sub", b.columns)                         # report subgroup only
+        self.assertEqual(b.rank_d_rrole.tolist(), [2.0, 1.0])
+        np.testing.assert_allclose(b.gap_d_rshape, [0.0, 3.0])
+        pd.testing.assert_frame_equal(b, cf.recent_block(t.iloc[::-1]).loc[t.index])
+
+    def test_fixed_constants(self) -> None:
+        self.assertEqual((cf.RECENT_WINDOW_S, cf.MIN_RECENT_FRAMES, cf.SUB_GROUP_S), (300.0, 300, 600.0))
+        self.assertEqual(len(cf.RECENT_INPUTS), 8)
+        self.assertEqual(cf.EARLY_COLS["recent"], cf.RECENT_INPUTS)
+
+
 if __name__ == "__main__":
     unittest.main()

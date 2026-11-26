@@ -683,16 +683,74 @@ def _zone_intro(cf, r, add, N) -> None:
     add("")
 
 
+def _recent_intro(cf, r, add, N) -> None:
+    add("The usual slot behind 9b-3 averages the whole match so far, so it goes stale when the match changes: a coach "
+        "moves a winger inside or switches to a back three, and the old role keeps weighing on the average; a sub "
+        "inherits the replaced starter's real ID, and a substitution often comes with a reshuffle of his teammates. "
+        "A recent role follows these changes, and the team shift is still applied on top.")
+    add("")
+    add(f"Recent role = the average in-camera position over the last {cf.RECENT_WINDOW_S / 60:g} minutes of play before "
+        "the entry frame, mirrored like the usual slot, from the frames of the person HOLDING that real ID at the "
+        "entry: after a substitution only the sub's own frames, never the replaced starter's (as in 9b-4; unit "
+        f"tested). With fewer than {cf.MIN_RECENT_FRAMES} frames in the window, his plain usual slot (fallback). The "
+        "team shift is redone with the visible teammates' recent roles (same median rule as 9b-3). Eight inputs, the "
+        "same for both feature sets:")
+    add("")
+    add("* `d_rrole`, `rank_d_rrole`, `gap_d_rrole`: entry point to his recent role (no shift);")
+    add("* `d_rshape`, `rank_d_rshape`, `gap_d_rshape`: entry point to his recent role + the recent-role shift;")
+    add("* `recent_n`: his frames in the window (0 = fallback); `recent_move`: recent role to plain slot (how far his "
+        "role has drifted).")
+    add("")
+    add("**The window was fixed before any results:** it was chosen from coverage and drift measured on match 3812 "
+        "only (true players with fewer than 300 recent frames: 1.3% / 0.5% / 0.5% and median recent-vs-plain distance "
+        "10.5 / 8.0 / 5.3 m for 3 / 5 / 10 minutes), and it was not changed afterwards.")
+    add("")
+    base = r["base_blocks"]
+    add("Built on the current models (" + "; ".join(
+        f"{N[fs]}: winner" + "".join(f" + {b}" for b in base[fs]) for fs in N)
+        + "), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, "
+          "3 seeds and statistics; Holm over the 2 comparisons.")
+    add("")
+    c, o = r["check"]["recent"], r["check"]["overlap"]
+    add(f"**Coverage:** fallback to the plain slot for {int(c['pairs with fallback'].sum()):,} of "
+        f"{int(c['pairs'].sum()):,} candidate pairs ({100 * c['pairs with fallback'].sum() / c['pairs'].sum():.1f}%) "
+        f"and {int(c['true players with fallback'].sum()):,} of {int(c['true players'].sum()):,} true players "
+        f"({100 * c['true players with fallback'].sum() / c['true players'].sum():.1f}%); median "
+        f"{c['median recent_n (recent roles)'].median():,.0f} frames behind a recent role; median `recent_move` "
+        f"{c['median recent_move (m)'].median():.1f} m. Re-entries within {cf.SUB_GROUP_S / 60:g} minutes after a "
+        f"substitution in the entering team: {int(c['re-entries after a sub'].sum()):,} (substitution times are used "
+        "only to group the results, never as an input).")
+    add("")
+    close = o["pearson d_shape"] > OVERLAP_CLOSE
+    add(f"**Overlap:** `d_rshape` vs 9b-3's `d_shape`: Pearson r **{o['pearson d_shape']:.3f}** (Spearman "
+        f"{o['spearman d_shape']:.3f}), median absolute difference {o['median abs diff d_shape (m)']:.1f} m; vs "
+        f"`d_last` (last-seen distance): r {o['pearson d_last']:.3f}. "
+        + (f"**Very close to 9b-3 (r above {OVERLAP_CLOSE}): the recent role mostly repeats the team shape.**" if close
+           else f"Below the {OVERLAP_CLOSE} mark, so the recent role is not just a copy of the 9b-3 team shape."))
+    add("")
+
+
 def _fallback_table(r, add, N) -> None:
     rows = []
     for cmp_ in r["comparisons"]:
         for label, x in cmp_.get("by_fallback", {}).items():
             rows.append([N[cmp_["feature_set"]], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]),
                          f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
+    kind = "zone" if "true player: zone role" in (r["comparisons"][0].get("by_fallback") or {}) else "recent"
     if rows:
-        add("**Gain by whether the TRUE player had a real zone role or the fallback** (not Holm-corrected)")
+        add(f"**Gain by whether the TRUE player had a real {kind} role or the fallback** (not Holm-corrected)")
         add("")
         add(md_table(["Feature set", "True player", "n", "before", "after", "Points", "95% CI", "McNemar p"], rows))
+        add("")
+    rows = []
+    for cmp_ in r["comparisons"]:
+        for label, x in cmp_.get("by_after_sub", {}).items():
+            rows.append([N[cmp_["feature_set"]], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]),
+                         f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
+    if rows:
+        add("**Gain on re-entries within 10 minutes after a substitution in the entering team** (not Holm-corrected)")
+        add("")
+        add(md_table(["Feature set", "Re-entries", "n", "before", "after", "Points", "95% CI", "McNemar p"], rows))
         add("")
 
 
@@ -748,6 +806,8 @@ BLOCK_SECTIONS = {
               "`python -m app.reid compare-features --block shape`"),
     "zone": ("## Stage 9b-5: role by game phase (ball zone)", "zone role", _zone_intro,
              "`python -m app.reid compare-features --block zone`"),
+    "recent": ("## Stage 9b-6: recent role (last 5 minutes)", "recent role", _recent_intro,
+               "`python -m app.reid compare-features --block recent`"),
 }
 
 
@@ -784,7 +844,7 @@ def stage9b_block_section(block: str) -> list[str]:
     add(f"**Baseline reproduced:** refitting the {base_name} without the new inputs gave the stored answers in "
         f"{sum(rep.values())} of {len(rep)} (fold, feature set) refits.")
     add("")
-    if block in ("shape", "zone"):
+    if block in ("shape", "zone", "recent"):
         _focus_table(r, add, N, name, WINNER, WITH)
     acc = r["accuracy"]
     rows = []
@@ -843,6 +903,8 @@ def stage9b_block_section(block: str) -> list[str]:
     add("Share of the model's total gain importance taken by the new inputs (mean over folds): " + "; ".join(
         f"{N[fs]} " + ", ".join(f"{k} {v:.1f}%" for k, v in imp.items()) for fs, imp in r["importance"].items()) + ".")
     add("")
+    if block == "recent":
+        _fallback_table(r, add, N)
     if block == "zone":
         _fallback_table(r, add, N)
         add("**Note:** zone role: small, consistent but not significant gain for Hybrid, clear only at 30 s+ (subgroup "
@@ -931,6 +993,20 @@ def stage9b_zone_retune_section() -> list[str]:
         "direction/recency + team shape + zone role) is re-tuned with all its inputs present",
         "carried-over settings (9b-5)",
         {"ai_only": "AI only + ... + shape + zone", "hybrid": "Hybrid + ... + shape + zone"})
+
+
+def stage9b_recent_retune_section() -> list[str]:
+    """Stage 9b-6 confirming retune (reads reports/phase2/stage9b_recent_retune.pkl); only shown once run."""
+    from app.reid import retune_reach as rr
+
+    if not rr.retune_path(block="recent").is_file():
+        return []
+    return stage9b_block_retune_section(
+        "recent", "### Stage 9b-6, confirming retune: the feature sets that kept the recent role",
+        "The kept feature sets used the Stage 9a settings of each fold carried over. Here each model is re-tuned with "
+        "all its inputs present (current model + recent role)",
+        "carried-over settings (9b-6)",
+        {"ai_only": "AI only + ... + shape + recent", "hybrid": "Hybrid + ... + shape + recent"})
 
 
 def stage9b_block_retune_section(block: str, heading: str, lead: str, carried_name: str, title: dict) -> list[str]:
@@ -1052,6 +1128,8 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_shape_retune_section()
     L += stage9b_block_section("zone")
     L += stage9b_zone_retune_section()
+    L += stage9b_block_section("recent")
+    L += stage9b_recent_retune_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 

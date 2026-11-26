@@ -1076,3 +1076,117 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 * **AI only: keep current model.** gain +0.08 points not clear (95% CI -0.05 to +0.21, Holm p 0.243); clear loss in 2 together.
 * **Hybrid: keep current model.** gain +0.11 points not clear (95% CI -0.04 to +0.27, Holm p 0.182).
 
+## Stage 9b-6: recent role (last 5 minutes)
+
+The usual slot behind 9b-3 averages the whole match so far, so it goes stale when the match changes: a coach moves a winger inside or switches to a back three, and the old role keeps weighing on the average; a sub inherits the replaced starter's real ID, and a substitution often comes with a reshuffle of his teammates. A recent role follows these changes, and the team shift is still applied on top.
+
+Recent role = the average in-camera position over the last 5 minutes of play before the entry frame, mirrored like the usual slot, from the frames of the person HOLDING that real ID at the entry: after a substitution only the sub's own frames, never the replaced starter's (as in 9b-4; unit tested). With fewer than 300 frames in the window, his plain usual slot (fallback). The team shift is redone with the visible teammates' recent roles (same median rule as 9b-3). Eight inputs, the same for both feature sets:
+
+* `d_rrole`, `rank_d_rrole`, `gap_d_rrole`: entry point to his recent role (no shift);
+* `d_rshape`, `rank_d_rshape`, `gap_d_rshape`: entry point to his recent role + the recent-role shift;
+* `recent_n`: his frames in the window (0 = fallback); `recent_move`: recent role to plain slot (how far his role has drifted).
+
+**The window was fixed before any results:** it was chosen from coverage and drift measured on match 3812 only (true players with fewer than 300 recent frames: 1.3% / 0.5% / 0.5% and median recent-vs-plain distance 10.5 / 8.0 / 5.3 m for 3 / 5 / 10 minutes), and it was not changed afterwards.
+
+Built on the current models (AI only: winner + reach + dirrec + shape; Hybrid: winner + dirrec + shape), with the settings chosen in each outer fold carried over, so only the inputs change. Same 5 folds, 3 seeds and statistics; Holm over the 2 comparisons.
+
+**Coverage:** fallback to the plain slot for 3,665 of 294,283 candidate pairs (1.2%) and 491 of 57,051 true players (0.9%); median 5,366 frames behind a recent role; median `recent_move` 7.3 m. Re-entries within 10 minutes after a substitution in the entering team: 14,089 (substitution times are used only to group the results, never as an input).
+
+**Overlap:** `d_rshape` vs 9b-3's `d_shape`: Pearson r **0.906** (Spearman 0.883), median absolute difference 3.2 m; vs `d_last` (last-seen distance): r 0.709. Below the 0.95 mark, so the recent role is not just a copy of the 9b-3 team shape.
+
+**Leak tests** (3812, 3813, 3814): with every off-camera x/y removed the new inputs are identical; with every row after the entry window removed (at 24 random entry frames, 121 pairs) they are identical; for all of them with every row after the entry FRAME removed (121 pairs) they are identical. Unit tests: candidate order and every other column have no effect.
+
+**Baseline reproduced:** refitting the current model without the new inputs gave the stored answers in 10 of 10 (fold, feature set) refits.
+
+**The weakest groups first** (subgroup tests not Holm-corrected)
+
+| Feature set | Group | n | current model | current model + recent role | Points | 95% CI | McNemar p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 30-60 s | 3,530 | 75.6 | 78.0 | +2.32 | +1.31 to +3.36 | < 0.0001 | 176 / 94 |
+| AI only | 60 s+ | 1,231 | 78.8 | 81.2 | +2.44 | +0.85 to +4.06 | 0.0011 | 55 / 25 |
+| AI only | 30 s+ (both) | 4,761 | 76.5 | 78.8 | +2.35 | +1.51 to +3.20 | < 0.0001 | 231 / 119 |
+| AI only | 3+ together | 3,138 | 73.1 | 74.5 | +1.40 | +0.09 to +2.72 | 0.0161 | 182 / 138 |
+| Hybrid | 30-60 s | 3,530 | 75.9 | 77.3 | +1.42 | +0.34 to +2.55 | 0.0062 | 186 / 136 |
+| Hybrid | 60 s+ | 1,231 | 78.3 | 78.9 | +0.57 | -0.97 to +2.23 | 0.5203 | 47 / 40 |
+| Hybrid | 30 s+ (both) | 4,761 | 76.5 | 77.7 | +1.20 | +0.27 to +2.12 | 0.0056 | 233 / 176 |
+| Hybrid | 3+ together | 3,138 | 73.0 | 73.2 | +0.25 | -1.04 to +1.60 | 0.7137 | 186 / 178 |
+
+| Feature set | Method | Re-entries | Top-1 % | Top-3 % | vs current model: points (95% CI), Holm p | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | current model | 57,051 | 92.5 | 98.8 | - | - |
+| AI only | current model + recent role | 57,051 | 92.8 | 98.8 | **+0.31** (+0.16 to +0.46), Holm p < 0.0001 - clear | 855 / 677 |
+| Hybrid | current model | 57,051 | 92.6 | 98.8 | - | - |
+| Hybrid | current model + recent role | 57,051 | 92.8 | 98.8 | **+0.22** (+0.06 to +0.38), Holm p 0.0019 - clear | 845 / 721 |
+
+Points per seed: AI only +0.31 / +0.29 / +0.42; Hybrid +0.22 / +0.15 / +0.29.
+
+**Top-1 % by time out of view** (subgroup tests not Holm-corrected)
+
+| Feature set | Time out of view | n | current model | + recent role | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 100.0 | 99.9 | -0.03 | -0.09 to +0.00 | 0.5000 |
+| AI only | 1-5 s | 22,116 | 98.4 | 98.3 | -0.10 | -0.22 to +0.00 | 0.0711 |
+| AI only | 5-10 s | 10,816 | 91.3 | 91.6 | +0.31 | -0.03 to +0.61 | 0.0793 |
+| AI only | 10-30 s | 12,053 | 84.5 | 85.0 | +0.48 | +0.01 to +0.96 | 0.0309 |
+| AI only | 30-60 s | 3,530 | 75.6 | 78.0 | +2.32 | +1.31 to +3.36 | < 0.0001 |
+| AI only | 60 s+ | 1,231 | 78.8 | 81.2 | +2.44 | +0.85 to +4.06 | 0.0011 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | +0.03 | +0.00 to +0.08 | 0.5000 |
+| Hybrid | 1-5 s | 22,116 | 98.4 | 98.5 | +0.05 | -0.06 to +0.17 | 0.3824 |
+| Hybrid | 5-10 s | 10,816 | 91.8 | 91.7 | -0.07 | -0.40 to +0.27 | 0.7059 |
+| Hybrid | 10-30 s | 12,053 | 84.4 | 84.9 | +0.51 | +0.06 to +0.99 | 0.0193 |
+| Hybrid | 30-60 s | 3,530 | 75.9 | 77.3 | +1.42 | +0.34 to +2.55 | 0.0062 |
+| Hybrid | 60 s+ | 1,231 | 78.3 | 78.9 | +0.57 | -0.97 to +2.23 | 0.5203 |
+
+**Top-1 % by group size** (subgroup tests not Holm-corrected)
+
+| Feature set | Group size | n | current model | + recent role | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 93.8 | 94.1 | +0.26 | +0.12 to +0.41 | < 0.0001 |
+| AI only | 2 together | 4,043 | 91.1 | 91.2 | +0.07 | -0.64 to +0.83 | 0.8699 |
+| AI only | 3+ together | 3,138 | 73.1 | 74.5 | +1.40 | +0.09 to +2.72 | 0.0161 |
+| Hybrid | alone | 49,870 | 94.0 | 94.2 | +0.16 | +0.02 to +0.31 | 0.0125 |
+| Hybrid | 2 together | 4,043 | 90.3 | 91.1 | +0.87 | +0.20 to +1.59 | 0.0100 |
+| Hybrid | 3+ together | 3,138 | 73.0 | 73.2 | +0.25 | -1.04 to +1.60 | 0.7137 |
+
+**"Truth ranked 2nd" errors of the current model: how many are fixed?**
+
+| Feature set | Current model errors with truth 2nd | of those fixed | fixed (all) | broken (all) | net |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 2,681 | 643 (24.0%) | 855 | 677 | +178 |
+| Hybrid | 2,657 | 631 (23.7%) | 845 | 721 | +124 |
+
+**Error types (Stage 8 rule, seed 1 of 3), current model -> current model + recent role**
+
+| Error type | AI only: before | after | change | Hybrid: before | after | change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| group swap | 725 | 695 | -30 | 730 | 724 | -6 |
+| Hungarian override | 46 | 53 | +7 | 49 | 44 | -5 |
+| nearest-position trap | 1,634 | 1,589 | -45 | 1,569 | 1,527 | -42 |
+| long-gap role mix-up | 314 | 284 | -30 | 332 | 310 | -22 |
+| other | 1,559 | 1,479 | -80 | 1,559 | 1,510 | -49 |
+
+Share of the model's total gain importance taken by the new inputs (mean over folds): AI only d_rrole 0.4%, rank_d_rrole 0.1%, gap_d_rrole 0.4%, d_rshape 0.6%, rank_d_rshape 1.3%, gap_d_rshape 6.7%, recent_n 0.4%, recent_move 0.3%; Hybrid d_rrole 0.7%, rank_d_rrole 0.2%, gap_d_rrole 0.6%, d_rshape 0.6%, rank_d_rshape 0.5%, gap_d_rshape 4.9%, recent_n 0.5%, recent_move 0.5%.
+
+**Gain by whether the TRUE player had a real recent role or the fallback** (not Holm-corrected)
+
+| Feature set | True player | n | before | after | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | true player: recent role | 56,560 | 92.5 | 92.8 | +0.32 | +0.16 to +0.47 | < 0.0001 |
+| AI only | true player: fallback | 491 | 93.9 | 93.5 | -0.41 | -1.60 to +0.85 | 0.7905 |
+| Hybrid | true player: recent role | 56,560 | 92.5 | 92.8 | +0.23 | +0.07 to +0.39 | 0.0011 |
+| Hybrid | true player: fallback | 491 | 94.9 | 93.7 | -1.22 | -2.95 to +0.00 | 0.1460 |
+
+**Gain on re-entries within 10 minutes after a substitution in the entering team** (not Holm-corrected)
+
+| Feature set | Re-entries | n | before | after | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | within 10 min after a sub | 14,089 | 91.2 | 92.1 | +0.89 | +0.52 to +1.27 | < 0.0001 |
+| AI only | otherwise | 42,962 | 92.9 | 93.0 | +0.12 | -0.02 to +0.28 | 0.1123 |
+| Hybrid | within 10 min after a sub | 14,089 | 91.7 | 92.1 | +0.41 | +0.04 to +0.81 | 0.0101 |
+| Hybrid | otherwise | 42,962 | 92.9 | 93.0 | +0.15 | -0.00 to +0.32 | 0.0473 |
+
+**Decision** (same rule as 9a, fixed before the results)
+
+* **AI only: keep current model + recent role.** clear gain (+0.31 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+* **Hybrid: keep current model + recent role.** clear gain (+0.22 points), no clear loss in any time bucket or group, gain in all 3 seeds.
+

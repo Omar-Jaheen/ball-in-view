@@ -103,6 +103,21 @@ role without / with the zone-based shift), each with rank and gap; ``zone_n``
 (0 = fallback); ``zone_move`` (zone role to plain slot).
 
     python -m app.reid compare-features --block zone --check | --outer K | --combine
+
+Stage 9b-6, recent role (``--block recent``)
+--------------------------------------------
+The usual slot averages the whole match so far; tactical changes and
+substitutions make it stale. Recent role = the average in-camera position over
+the last 5 minutes of play before the entry frame, from the frames of the
+person HOLDING that real ID at the entry (after a substitution: only the sub's
+own frames, never the replaced starter's), mirrored like ``role_mean``; at
+least 300 such frames, else the plain usual slot (fallback). The team shift is
+redone with the visible teammates' recent roles (same median rule as 9b-3).
+Inputs: ``d_rrole`` and ``d_rshape`` (recent role without / with the shift),
+each with rank and gap; ``recent_n`` (0 = fallback); ``recent_move``.
+Window chosen from coverage and drift measured on 3812 before any results.
+
+    python -m app.reid compare-features --block recent --check | --outer K | --combine
 """
 
 from __future__ import annotations
@@ -130,7 +145,7 @@ BLOCKS = {"reach": ["req_speed", "rank_req_speed", "gap_req_speed", "reachable",
 BLOCK = "reach"
 WITH = "W+reach"
 WINNER = "W"
-ORDER = ("reach", "dirrec", "speed", "shape", "zone")   # evaluation order; each builds on the earlier kept ones
+ORDER = ("reach", "dirrec", "speed", "shape", "zone", "recent")   # evaluation order; builds on earlier kept ones
 _DIR = ["rank_cos_dir", "gap_cos_dir", "rank_time_out", "gap_time_out"]
 BLOCK_INPUTS = {
     "reach": {fs: BLOCKS["reach"] for fs in FEATURE_SETS},
@@ -472,10 +487,137 @@ def zone_block(table: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out, index=table.index)[ZONE_INPUTS]
 
 
+RECENT_WINDOW_S = 300.0        # last 5 minutes of play before the entry (fixed before any results)
+MIN_RECENT_FRAMES = 300        # in-camera frames in the window needed for a recent role (else the plain slot)
+SUB_GROUP_S = 600.0            # report subgroup: entries within 10 min after a substitution in that team
+RECENT_COLS = ["d_rrole", "d_rshape", "recent_n", "recent_move", "rshape_n", "after_sub"]
+RECENT_INPUTS = ["d_rrole", "rank_d_rrole", "gap_d_rrole", "d_rshape", "rank_d_rshape", "gap_d_rshape", "recent_n",
+                 "recent_move"]                                # after_sub is a report subgroup, never an input
+BLOCK_INPUTS["recent"] = {fs: RECENT_INPUTS for fs in FEATURE_SETS}
+LABELS["recent"] = ("W9b3", "W9b3+recent")
+EARLY_COLS["recent"] = RECENT_INPUTS
+
+
+class RecentRoles:
+    """Recent role of one person (a slot): mean in-camera position over the window before a frame."""
+
+    def __init__(self, built):
+        self.built = built
+        self.sums = {}
+        for slot, a in built.history.by_slot.items():
+            t = a["play_time_s"].astype(float)
+            if np.any(np.diff(t) < 0):
+                raise ValueError(f"slot {slot}: play clock not monotonic")
+            sign = np.where(a["period"] % 2 == 1, 1.0, -1.0)
+            self.sums[int(slot)] = (a["frame_index"], t, np.concatenate([[0.0], np.cumsum(a["x"] * sign)]),
+                                    np.concatenate([[0.0], np.cumsum(a["y"] * sign)]))
+
+    def role(self, slot: int, frame: int, now: float) -> tuple[float, float, int]:
+        """(x, y, frames) over frames in [now - window, entry frame); (nan, nan, 0) below MIN_RECENT_FRAMES."""
+        data = self.sums.get(int(slot))
+        if data is None:
+            return np.nan, np.nan, 0
+        frames, t, sx, sy = data
+        stop = int(np.searchsorted(frames, frame, side="left"))
+        start = int(np.searchsorted(t[:stop], now - RECENT_WINDOW_S, side="left"))
+        n = stop - start
+        if n < MIN_RECENT_FRAMES:
+            return np.nan, np.nan, 0
+        return (sx[stop] - sx[start]) / n, (sy[stop] - sy[start]) / n, n
+
+
+def substitution_times(built) -> dict:
+    """Play time of each substitution per team (from the roster: a real ID changing holder); report use only."""
+    p = built.players
+    first = p.groupby(["team", "real_id", "player_slot"], observed=True).frame_index.min().reset_index()
+    clock = built.clock
+    out: dict = {}
+    for (team, rid), g in first.groupby(["team", "real_id"], observed=True):
+        for f in g.sort_values("frame_index").frame_index.iloc[1:]:
+            out.setdefault(team, []).append(float(clock.loc[int(f)]))
+    return {t: np.sort(v) for t, v in out.items()}
+
+
+def recent_profile(built, table: pd.DataFrame) -> pd.DataFrame:
+    """Per (entry, candidate): recent role of the current holder, without / with the recent-role team shift."""
+    rr = RecentRoles(built)
+    entries = built.entries
+    rows = entries.loc[table.entry_index.to_numpy()]
+    frame = rows.frame_index.to_numpy(np.int64)
+    now = rows.play_time_s.to_numpy(float)
+    sign = np.where(rows.period.to_numpy() % 2 == 1, 1.0, -1.0)
+    team = rows.team.to_numpy()
+    p = built.players
+    at = p[p.frame_index.isin(np.unique(frame))]
+    holder = dict(zip(zip(at.frame_index.to_numpy(np.int64), at.real_id.to_numpy(np.int64)),
+                      at.player_slot.to_numpy(np.int64)))
+    vis = at[at.in_synthetic_cam == 1]
+    entering = set(zip(entries.frame_index.to_numpy(np.int64), entries.player_slot.to_numpy(np.int64)))
+    keep = np.array([(f, s) not in entering for f, s in zip(vis.frame_index.to_numpy(np.int64),
+                                                             vis.player_slot.to_numpy(np.int64))], dtype=bool)
+    vis = vis[keep]
+    visible = {k: (g.real_id.to_numpy(np.int64), g.player_slot.to_numpy(np.int64), g.x.to_numpy(float),
+                   g.y.to_numpy(float)) for k, g in vis.groupby(["frame_index", "team"], observed=True)}
+    subs = substitution_times(built)
+
+    def role_of(rid, slot, f, t):
+        """(x, y, recent frames or 0, plain x, plain y, plain frames), odd-period coordinates."""
+        px, py, pn = built.history.role_mean(int(rid), int(f))
+        x, y, n = rr.role(int(slot), int(f), float(t)) if slot >= 0 else (np.nan, np.nan, 0)
+        return (x, y, n, px, py, pn) if n else (px, py, 0, px, py, pn)
+
+    per_entry = {}
+    for i, f, t, sg, tm in zip(table.entry_index.to_numpy(), frame, now, sign, team):
+        if i in per_entry:
+            continue
+        rid, slots, x, y = visible.get((int(f), tm), (np.empty(0, np.int64),) * 2 + (np.empty(0),) * 2)
+        dx, dy = [], []
+        for r, sl, px, py in zip(rid, slots, x, y):
+            rx, ry, _, _, _, pn = role_of(r, sl, f, t)
+            if pn >= MIN_ROLE_FRAMES:
+                dx.append(px - rx * sg)
+                dy.append(py - ry * sg)
+        shift = (np.median(dx), np.median(dy)) if len(dx) >= MIN_SHIFT_TEAMMATES else (np.nan, np.nan)
+        times = subs.get(tm, np.empty(0))
+        after = float(np.any((times <= t) & (times > t - SUB_GROUP_S)))
+        per_entry[i] = (shift, len(dx), after)
+    n = len(table)
+    d_rrole, d_rshape, recent_n, recent_move, rshape_n, after_sub = (np.full(n, np.nan) for _ in range(6))
+    ex, ey = table.entry_x.to_numpy(float), table.entry_y.to_numpy(float)
+    for j, (i, c, f, t, sg) in enumerate(zip(table.entry_index.to_numpy(), table.candidate.to_numpy(), frame, now,
+                                             sign)):
+        (shx, shy), k, after = per_entry[i]
+        rshape_n[j], after_sub[j] = k, after
+        rx, ry, rn, px, py, pn = role_of(c, holder.get((int(f), int(c)), -1), f, t)
+        recent_n[j] = rn
+        if pn == 0:
+            continue
+        recent_move[j] = float(np.hypot(rx - px, ry - py))
+        d_rrole[j] = float(np.hypot(ex[j] - rx * sg, ey[j] - ry * sg))
+        if not np.isnan(shx):
+            d_rshape[j] = float(np.hypot(ex[j] - (rx * sg + shx), ey[j] - (ry * sg + shy)))
+    return pd.DataFrame({"d_rrole": d_rrole, "d_rshape": d_rshape, "recent_n": recent_n, "recent_move": recent_move,
+                         "rshape_n": rshape_n, "after_sub": after_sub}, index=table.index)
+
+
+def recent_block(table: pd.DataFrame) -> pd.DataFrame:
+    """Pair inputs from the recent profile (``table`` must carry RECENT_COLS)."""
+    entry = table.entry_index.to_numpy()
+    out = {}
+    for name in ("d_rrole", "d_rshape"):
+        d = pd.Series(table[name].to_numpy(float), index=table.index)
+        out[name] = d
+        out[f"rank_{name}"] = d.groupby(entry).rank(method="min")
+        out[f"gap_{name}"] = d - d.groupby(entry).transform("min")
+    out["recent_n"] = table.recent_n.to_numpy(float)
+    out["recent_move"] = table.recent_move.to_numpy(float)
+    return pd.DataFrame(out, index=table.index)[RECENT_INPUTS]
+
+
 BLOCK_FUNCS = {"reach": reach_block, "dirrec": dirrec_block, "speed": speed_block, "shape": shape_block,
-               "zone": zone_block}
+               "zone": zone_block, "recent": recent_block}
 PRECOMPUTE = {"speed": (speed_profile, PROFILE_COLS, "prof_n"), "shape": (shape_profile, SHAPE_COLS, "shape_n"),
-              "zone": (zone_profile, ZONE_COLS, "zshape_n")}
+              "zone": (zone_profile, ZONE_COLS, "zshape_n"), "recent": (recent_profile, RECENT_COLS, "rshape_n")}
 NEEDS_PROFILE = set(PRECOMPUTE)
 
 
@@ -535,6 +677,33 @@ def zone_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict]:
                "pearson (real zone roles)": float(real.d_shape.corr(real.d_zshape)),
                "median abs diff (m)": float(diff.median()), "share within 1 m %": float(100 * (diff < 1).mean()),
                "median abs diff, real zone roles (m)": float((real.d_zshape - real.d_shape).abs().median())}
+    return out, overlap
+
+
+def recent_counts(caches: dict, key=KalmanParams()) -> tuple[pd.DataFrame, dict]:
+    """Per match: fallback shares and after-substitution entries; overlap of d_rshape with d_shape and d_last."""
+    rows, both = [], []
+    for m, cache in caches.items():
+        t = with_profile(cache, cache.tables[key], ["shape", "recent"])
+        entries = cache.entries
+        re_index = entries.index[entries.predicted & (entries.kind == "re_entry")]
+        true = (t.label == 1) & t.entry_index.isin(re_index)
+        fallback = t.recent_n == 0
+        rows.append({"match_id": m, "pairs": len(t), "pairs with fallback": int(fallback.sum()),
+                     "true players": int(true.sum()), "true players with fallback": int((true & fallback).sum()),
+                     "re-entries after a sub": int((true & (t.after_sub == 1)).sum()),
+                     "median recent_n (recent roles)": float(t.recent_n[~fallback].median()),
+                     "median recent_move (m)": float(t.recent_move.median())})
+        both.append(t[["d_shape", "d_rshape", "d_last", "recent_n"]])
+    out = pd.DataFrame(rows)
+    out["fallback %"] = 100 * out["pairs with fallback"] / out["pairs"]
+    b = pd.concat(both, ignore_index=True)
+    s = b.dropna(subset=["d_shape", "d_rshape"])
+    l = b.dropna(subset=["d_last", "d_rshape"])
+    overlap = {"pairs": len(s), "pearson d_shape": float(s.d_shape.corr(s.d_rshape)),
+               "spearman d_shape": float(s.d_shape.corr(s.d_rshape, method="spearman")),
+               "pearson d_last": float(l.d_last.corr(l.d_rshape)), "pairs d_last": len(l),
+               "median abs diff d_shape (m)": float((s.d_rshape - s.d_shape).abs().median())}
     return out, overlap
 
 
@@ -857,11 +1026,15 @@ def run_outer(k: int, caches: dict, rebuild, log=print, block: str = BLOCK) -> d
         out["reproduced"][fs] = bool(again.correct.reset_index(drop=True).equals(ref.correct)
                                      and again.entry_index.reset_index(drop=True).equals(ref.entry_index))
         before = error_types(model, s, test, fs, caches, use_block=False)
-        if block == "zone":                            # was the TRUE player's zone role a fallback?
+        if block in ("zone", "recent"):               # was the TRUE player's role a fallback? (report split)
+            col = "zone_n" if block == "zone" else "recent_n"
             for a in test:
                 t = a.table[a.table.label == 1]
                 out.setdefault("true_fallback", {}).update(
-                    {(fs, a.match_id, int(i)): bool(z == 0) for i, z in zip(t.entry_index, t.zone_n)})
+                    {(fs, a.match_id, int(i)): bool(z == 0) for i, z in zip(t.entry_index, t[col])})
+                if block == "recent":
+                    out.setdefault("after_sub", {}).update(
+                        {(fs, a.match_id, int(i)): bool(z == 1) for i, z in zip(t.entry_index, t.after_sub)})
         # 2) the winner with the block, 3 seeds.
         for seed in SEEDS:
             model = fit_winner(X, y, qid, s, seed)
@@ -923,8 +1096,14 @@ def combine(outers: list[dict], check: dict, block: str = BLOCK) -> dict:
         if all("true_fallback" in o for o in outers):
             flags = {k: v for o in outers for k, v in o["true_fallback"].items()}
             fb = np.array([flags.get((fs, m, int(i)), False) for m, i in zip(both.match_id, both.entry_index)])
-            row["by_fallback"] = {"true player: zone role": {**compare(both[~fb]), "n": int((~fb).sum())},
+            real = "zone role" if block == "zone" else "recent role"
+            row["by_fallback"] = {f"true player: {real}": {**compare(both[~fb]), "n": int((~fb).sum())},
                                   "true player: fallback": {**compare(both[fb]), "n": int(fb.sum())}}
+        if all("after_sub" in o for o in outers):
+            flags = {k: v for o in outers for k, v in o["after_sub"].items()}
+            sub = np.array([flags.get((fs, m, int(i)), False) for m, i in zip(both.match_id, both.entry_index)])
+            row["by_after_sub"] = {"within 10 min after a sub": {**compare(both[sub]), "n": int(sub.sum())},
+                                   "otherwise": {**compare(both[~sub]), "n": int((~sub).sum())}}
         comparisons.append(row)
     for row, adjusted in zip(comparisons, holm([r["p"] for r in comparisons])):
         row["p_holm"] = adjusted
@@ -990,12 +1169,19 @@ def main(argv: list[str] | None = None) -> int:
             print(counts.to_string(index=False))
             check = {"shape": counts}
             ok = True
-        else:
+        elif block == "zone":
             attach_profiles(caches, _, {"shape", block})
             counts, overlap = zone_counts(caches)
             print(counts.to_string(index=False))
             print("overlap with 9b-3 d_shape:", overlap)
             check = {"zone": counts, "overlap": overlap}
+            ok = True
+        else:
+            attach_profiles(caches, _, {"shape", block})
+            counts, overlap = recent_counts(caches)
+            print(counts.to_string(index=False))
+            print("overlap:", overlap)
+            check = {"recent": counts, "overlap": overlap}
             ok = True
         del caches
         leaks = leak_tests((3812, 3813, 3814), export_dir=args.export_dir, data_dir=args.data_dir, block=block)

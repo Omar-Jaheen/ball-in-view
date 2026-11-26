@@ -45,7 +45,7 @@ RETUNED = "W+reach retuned"
 WINNER_VARIANT = {"ai_only": "R2", "hybrid": "R1"}
 RETUNE_FS = {"reach": ("ai_only",), "dirrec": ("ai_only", "hybrid"),
              "speed": ("ai_only", "hybrid"), "shape": ("ai_only", "hybrid"),
-             "zone": ("ai_only", "hybrid")}       # feature sets that kept the block
+             "zone": ("ai_only", "hybrid"), "recent": ("ai_only", "hybrid")}   # feature sets that kept the block
 
 
 def labels(block: str) -> tuple[str, str]:
