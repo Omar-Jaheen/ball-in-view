@@ -1517,3 +1517,5 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 * **AI only: keep current model.** change on group entries -0.79 points, a clear LOSS (95% CI -1.55 to -0.06, Holm p 0.0281); clear loss in 60 s+, 2 together; not better on group entries in all 3 seeds.
 * **Hybrid: keep current model.** change on group entries -0.43 points, not clear (95% CI -1.27 to +0.39, Holm p 0.195); clear loss in 1-5 s, 2 together; not better on group entries in all 3 seeds.
 
+**Future work.** The order signal itself is strong: on 3812 the true candidates' expected slots have the same order as the entry points in 91.8% of pairs entering together. Per-candidate inputs cannot use it, because each candidate is checked against partners chosen on their own, so a wrong candidate can often find a partner that fits by chance. The right way to test it is a joint group assignment: score every permutation of the group (candidates to entering players) by the model's costs plus an order-violation penalty, with the penalty weight tuned on the inner folds only.
+

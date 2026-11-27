@@ -1097,6 +1097,15 @@ def stage9b_block_section(block: str) -> list[str]:
     for fs, d in r["decision"].items():
         add(f"* **{N[fs]}: keep {name[d['keep']]}.** {d['why']}.")
     add("")
+    if block == "group":
+        x = r["check"]["order3812"]
+        add(f"**Future work.** The order signal itself is strong: on 3812 the true candidates' expected slots have the "
+            f"same order as the entry points in {x['agree %']:.1f}% of pairs entering together. Per-candidate inputs "
+            "cannot use it, because each candidate is checked against partners chosen on their own, so a wrong "
+            "candidate can often find a partner that fits by chance. The right way to test it is a joint group "
+            "assignment: score every permutation of the group (candidates to entering players) by the model's costs "
+            "plus an order-violation penalty, with the penalty weight tuned on the inner folds only.")
+        add("")
     return L
 
 
