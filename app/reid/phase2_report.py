@@ -1336,6 +1336,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_block_section("group")
     L += stage9b_group_retune_section()
     L += stage10_section()
+    L += stage10b_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
@@ -1507,6 +1508,198 @@ def stage10_section() -> list[str]:
     add("")
     add("No keep/drop rule here: all four models go to the Stage 11 final test, whatever their Stage 10 scores "
         "(fixed in advance).")
+    return L
+
+
+NOISE_TYPES = (("camera corners", "corners", "m", ("corners 1 m", "corners 2 m", "corners 5 m"), (1, 2, 5)),
+               ("FOV angle", "FOV", "deg", ("FOV 2 deg", "FOV 5 deg"), (2, 5)),
+               ("player + ball positions", "positions", "m", ("positions 0.5 m", "positions 1 m", "positions 2 m"),
+                (0.5, 1, 2)),
+               ("dropped in-view frames", "drop", "%", ("drop 5%", "drop 10%", "drop 20%"), (5, 10, 20)))
+
+
+def chart_noise(r: dict, path: Path) -> None:
+    """Top-1 change vs the clean model for each single noise type, test-only and train + test."""
+    plt, fig, axes = _figure(11, 3.2, 4)
+    rows = {(x["feature_set"], x["variant"]): x for fam in ("test-only", "train + test") for x in r["families"][fam]}
+    color = {"ai_only": "#eb6834", "hybrid": "#1baf7a"}                 # the AI only / Hybrid colours used throughout
+    styles = (("ai_only", "test", "--"), ("ai_only", "train", "-"), ("hybrid", "test", "--"), ("hybrid", "train", "-"))
+    for ax, (title, _, unit, conds, levels) in zip(axes, NOISE_TYPES):
+        _style(ax, xgrid=False)
+        for fs, mode, ls in styles:
+            y = [0.0] + [rows[(fs, f"{mode}: {c}")]["diff"] for c in conds]
+            label = ("AI only" if fs == "ai_only" else "Hybrid") + (", noise in test only" if mode == "test"
+                                                                       else ", trained with noise")
+            ax.plot([0, *levels], y, ls, color=color[fs], marker="o",
+                    markersize=3, linewidth=1.4, label=label)
+        ax.axhline(0, color=INK_2, linewidth=0.6)
+        ax.set_title(title, fontsize=9, color=INK, loc="left")
+        ax.set_xlabel(unit, fontsize=8, color=INK_2)
+        ax.tick_params(labelsize=7, colors=INK_2)
+    axes[0].set_ylabel("top-1 change (points)", fontsize=8, color=INK_2)
+    axes[0].legend(fontsize=6.5, frameon=False, loc="lower left")
+    _title(fig, "How much accuracy is lost to real-world noise?",
+           "Top-1 change vs the clean model, 57,051 re-entries, 12 development matches (dashed: noise at test time "
+           "only; solid: trained and tested with noise)")
+    fig.tight_layout(rect=(0, 0, 1, 0.82))
+    fig.savefig(path, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def stage10b_section() -> list[str]:
+    """Stage 10b: importance and real-world noise (reads reports/phase2/stage10b.pkl)."""
+    from app.reid import noise_check as nc
+
+    L: list[str] = []
+    add = L.append
+    add("")
+    add("## Stage 10b: which inputs the model relies on, and how it copes with real-world noise")
+    add("")
+    path = nc.result_path()
+    if not path.is_file():
+        add("*Not computed yet: `python -m app.reid noise-check`.*")
+        return L
+    with open(path, "rb") as handle:
+        r = pickle.load(handle)
+    N = {"ai_only": "AI only", "hybrid": "Hybrid"}
+    acc = r["accuracy"]
+    fam = {f: {(x["feature_set"], x["variant"]): x for x in rows} for f, rows in r["families"].items()}
+
+    def pts(x):
+        return f"{x['diff']:+.2f}"
+
+    def ci(x):
+        return f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}"
+
+    clean = {fs: acc.loc[(fs, "clean"), "top1"] for fs in N}
+    add("### Summary (plain language)")
+    add("")
+    add("The simulation gives the model perfect information: the exact camera triangle, exact player and ball "
+        "positions, and every frame in which a player is in view. A real broadcast is noisier. This stage asks two "
+        "questions on the 12 development matches (never the 4 locked test matches), for the final AI only and "
+        "Hybrid XGBoost models: **which inputs does the model rely on**, and **how much accuracy is lost when the "
+        "inputs are noisy**?")
+    add("")
+    add("**Realistic broadcast (all noise types at once).** Clean top-1: "
+        + "; ".join(f"{N[fs]} {pct(clean[fs])}%" for fs in N) + ".")
+    add("")
+    rows = []
+    for name in ("moderate", "severe"):
+        for fs in N:
+            for f, label in (("test-only", "noise at test time only"), ("train + test", "trained with noise")):
+                key = "test" if f == "test-only" else "train"
+                x = fam[f][(fs, f"{key}: {name}")]
+                rows.append([name, N[fs], label, pct(x["new %"]), f"**{pts(x)}** ({ci(x)})",
+                             pts(x["30 s+"]), pts(x["3+ together"])])
+    add(md_table(["Broadcast", "Feature set", "Model", "Top-1 %", "vs clean: points (95% CI)", "30 s+ points",
+                  "3+ together points"], rows))
+    add("")
+    add("*Moderate* = camera corners off by about 2 m, field of view off by 2 degrees, player and ball positions off "
+        "by about 1 m, and 10% of in-view frames missing. *Severe* = 5 m, 5 degrees, 2 m and 20%.")
+    add("")
+    add("**Important caveat.** The camera still defines who is in view, and so when a player enters or leaves: "
+        "removing the camera inputs from the model is not removing the camera. That part of the task stays "
+        "perfect here; the dropped-frame test is the part that covers the quality of visibility (a real "
+        "detector misses players). Real detection misses would also split a player's time in view into extra short "
+        "entries; that is not simulated (the entries and true answers are kept fixed so every comparison is paired).")
+    add("")
+    for fs in N:
+        g = r["shap"][fs]["per_group"]
+        share = 100 * g / g.sum()
+        top = ", ".join(f"{name} {v:.0f}%" for name, v in share.head(3).items())
+        abl = {x["variant"].removeprefix("without: "): x for x in r["families"]["ablation"] if x["feature_set"] == fs}
+        worst = min(abl.values(), key=lambda x: x["diff"])
+        add(f"* **{N[fs]}** relies mostly on {top} of the total SHAP importance. Removing one source group at a time "
+            f"costs at most {pts(worst)} points ({worst['variant'].removeprefix('without: ')}); without all camera "
+            f"geometry inputs: {pts(abl['camera geometry'])} points; without the ball: {pts(abl['ball'])} points.")
+    add("")
+    add("### 1. Which inputs matter (SHAP)")
+    add("")
+    add("XGBoost's exact tree SHAP values (how much each input moves each candidate's score), mean absolute value "
+        "per candidate pair, on the outer test matches of the 5 folds (seed 1). Source groups sum their inputs.")
+    add("")
+    rows = []
+    for fs in N:
+        per = r["shap"][fs]["per_input"]
+        total = per.sum()
+        for i, (name, v) in enumerate(per.head(15).items(), 1):
+            rows.append([N[fs], str(i), f"`{name}`", nc.GROUP_OF[name], f"{v:.3f}", f"{100 * v / total:.1f}%"])
+    add("**Top 15 inputs**")
+    add("")
+    add(md_table(["Feature set", "Rank", "Input", "Source group", "mean abs SHAP", "share"], rows))
+    add("")
+    rows = []
+    groups = list(nc.GROUP_COLUMNS)
+    for g in groups:
+        row = [g]
+        for fs in N:
+            per = r["shap"][fs]["per_group"]
+            n_in = sum(nc.GROUP_OF[c] == g for c in nc.input_names(fs))
+            row += [f"{100 * per.get(g, 0) / per.sum():.1f}% ({n_in})" if n_in else "-"]
+        rows.append(row)
+    add("**By source group** (share of all SHAP importance; number of inputs in brackets)")
+    add("")
+    add(md_table(["Source group", "AI only", "Hybrid"], rows))
+    add("")
+    add("### 2. Ablation: retrain without one source group")
+    add("")
+    add("Each model is retrained without one group (same settings, folds and 3 seeds) and compared with the full "
+        "model on the same entries (paired block bootstrap and McNemar; Holm over the 15 comparisons).")
+    add("")
+    rows = []
+    for x in r["families"]["ablation"]:
+        rows.append([N[x["feature_set"]], x["variant"].removeprefix("without: "), pct(x["new %"]),
+                     f"**{pts(x)}** ({ci(x)})", f"Holm p {fmt_p(x['p_holm'])}",
+                     " / ".join(f"{d:+.2f}" for d in x["seeds"].values()), pts(x["30 s+"]), pts(x["3+ together"])])
+    add(md_table(["Feature set", "Without", "Top-1 %", "vs full: points (95% CI)", "p", "per seed", "30 s+",
+                  "3+ together"], rows))
+    add("")
+    add("### 3. Noise")
+    add("")
+    add("Noise levels and shapes were fixed before any results:")
+    add("")
+    add(f"* **Camera corners**: each triangle point gets a smooth offset (changing over about {nc.CORNER_TAU_S:g} s), "
+        "RMS 1, 2 or 5 m; the far corners are about 150 m away, so near the pitch each side edge moves by about that "
+        "much.")
+    add("* **FOV angle**: both side rays turned about the camera by half the error, so the estimated field of view is "
+        "2 or 5 degrees too wide or too narrow (random per match); 5 degrees moves an edge about 2 m at 50 m and 4 m "
+        "at 100 m from the camera.")
+    add("* **Player and ball positions**: independent noise in every frame, RMS 0.5, 1 or 2 m (no smoothing, so "
+        "speeds get noisy too; pessimistic, since real trackers smooth).")
+    add(f"* **Dropped in-view frames**: bursts of {nc.DROP_BURST} frames (0.5 s) removed until 5, 10 or 20% of each "
+        "player's in-view frames are gone (from the candidates' history and from the visible teammates); each "
+        "entry's own entry frame and 5-frame entry window are kept. Actual shares: " + "; ".join(
+            f"{name} {100 * np.mean(list(d.values())):.1f}%" for name, d in r["dropped"].items()) + ".")
+    add("")
+    add("Two ways: **noise at test time only** (the clean model answers noisy matches) and **trained with noise** "
+        "(retrained on noisy training matches with the same settings, then tested on noisy matches: the realistic "
+        "case). Hybrid's Kalman filter keeps its measurement noise r = 0.01 m at test time only; when trained with "
+        "position noise, r is set to the noise level by a fixed rule (not tuned): r is the filter's measurement "
+        "standard deviation, so r = sigma (variance sigma^2), with sigma the per-axis noise standard deviation "
+        "(level / sqrt 2). Holm over the 26 comparisons of each way.")
+    add("")
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    chart_noise(r, FIGURES / "stage10b_noise.png")
+    add("![Noise](figures/phase2/stage10b_noise.png)")
+    add("")
+    for f, label in (("test-only", "Noise at test time only"), ("train + test", "Trained and tested with noise")):
+        key = "test" if f == "test-only" else "train"
+        rows = []
+        for fs in N:
+            for name, _ in nc.CONDITIONS:
+                x = fam[f][(fs, f"{key}: {name}")]
+                rows.append([N[fs], name, pct(x["new %"]), f"**{pts(x)}** ({ci(x)})", f"Holm p {fmt_p(x['p_holm'])}",
+                             f"{pts(x['30 s+'])} ({ci(x['30 s+'])})", f"{pts(x['3+ together'])} ({ci(x['3+ together'])})"])
+        add(f"**{label}** (clean top-1: " + "; ".join(f"{N[fs]} {pct(clean[fs])}%" for fs in N) + ")")
+        add("")
+        add(md_table(["Feature set", "Condition", "Top-1 %", "vs clean: points (95% CI)", "p", "30 s+ points",
+                      "3+ together points"], rows))
+        add("")
+    rep = r["reproduced"]
+    add(f"Checks: the clean refits reproduced the stored final answers in {sum(rep.values())} of {len(rep)} (fold, "
+        "feature set) cases; the noise code with no noise gives byte-identical inputs; the entries and true answers "
+        "are identical under every condition (checked for every match). Run time: "
+        f"{r['runtime_s'] / 3600:.1f} h of job time.")
     return L
 
 

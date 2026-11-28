@@ -15,6 +15,7 @@
     python -m app.reid compare-features --check | --outer 0-4 | --combine  (Phase 2, Stage 9b, compare_features.py)
     python -m app.reid retune-reach --outer 0-4 | --combine  (Phase 2, Stage 9b-1 retune, retune_reach.py)
     python -m app.reid compare-models --pilot | --model M --outer 0-4 | --combine  (Phase 2, Stage 10)
+    python -m app.reid noise-check --prep I | --clean K | --ablate K | --train I --outer K | --combine  (Stage 10b)
 """
 
 from __future__ import annotations
@@ -124,6 +125,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.errors import main as errors_main
 
         return errors_main(argv[1:])
+    if argv and argv[0] == "noise-check":             # Phase 2, Stage 10b
+        from app.reid.noise_check import main as noise_main
+
+        return noise_main(argv[1:])
     if argv and argv[0] == "compare-models":          # Phase 2, Stage 10
         from app.reid.compare_models import main as compare_models_main
 

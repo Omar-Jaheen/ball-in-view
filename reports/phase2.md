@@ -1640,3 +1640,180 @@ XGBoost refits reproduced the stored 9b-6 answers in 10 of 10 (fold, feature set
 **Grid edges (caution).** All three tree models chose their largest setting in every fold (800 trees; XGBoost and CatBoost depth 8, LightGBM 255 leaves) and every model chose the sharpest temperature T = 0.5. The neural model always chose its shortest training, 10 epochs: it fits the training matches quickly and gets worse on new matches after that. So each model might gain a little from a wider grid (more trees, T below 0.5, fewer epochs or more regularisation for the neural model). Equal budgets were the rule fixed in advance, and the settings are not changed after seeing the results; Stage 11 uses the settings above.
 
 No keep/drop rule here: all four models go to the Stage 11 final test, whatever their Stage 10 scores (fixed in advance).
+
+## Stage 10b: which inputs the model relies on, and how it copes with real-world noise
+
+### Summary (plain language)
+
+The simulation gives the model perfect information: the exact camera triangle, exact player and ball positions, and every frame in which a player is in view. A real broadcast is noisier. This stage asks two questions on the 12 development matches (never the 4 locked test matches), for the final AI only and Hybrid XGBoost models: **which inputs does the model rely on**, and **how much accuracy is lost when the inputs are noisy**?
+
+**Realistic broadcast (all noise types at once).** Clean top-1: AI only 92.8%; Hybrid 92.8%.
+
+| Broadcast | Feature set | Model | Top-1 % | vs clean: points (95% CI) | 30 s+ points | 3+ together points |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| moderate | AI only | noise at test time only | 73.7 | **-19.14** (-19.57 to -18.69) | -4.22 | -27.53 |
+| moderate | AI only | trained with noise | 89.5 | **-3.34** (-3.60 to -3.09) | -2.88 | -8.13 |
+| moderate | Hybrid | noise at test time only | 52.5 | **-40.29** (-40.91 to -39.69) | -3.44 | -37.60 |
+| moderate | Hybrid | trained with noise | 89.7 | **-3.08** (-3.31 to -2.85) | -1.07 | -5.93 |
+| severe | AI only | noise at test time only | 65.2 | **-27.65** (-28.16 to -27.13) | -5.63 | -32.66 |
+| severe | AI only | trained with noise | 88.4 | **-4.42** (-4.69 to -4.14) | -3.40 | -10.64 |
+| severe | Hybrid | noise at test time only | 47.4 | **-45.36** (-46.00 to -44.73) | -4.12 | -37.79 |
+| severe | Hybrid | trained with noise | 88.5 | **-4.25** (-4.53 to -3.99) | -2.52 | -9.02 |
+
+*Moderate* = camera corners off by about 2 m, field of view off by 2 degrees, player and ball positions off by about 1 m, and 10% of in-view frames missing. *Severe* = 5 m, 5 degrees, 2 m and 20%.
+
+**Important caveat.** The camera still defines who is in view, and so when a player enters or leaves: removing the camera inputs from the model is not removing the camera. That part of the task stays perfect here; the dropped-frame test is the part that covers the quality of visibility (a real detector misses players). Real detection misses would also split a player's time in view into extra short entries; that is not simulated (the entries and true answers are kept fixed so every comparison is paired).
+
+* **AI only** relies mostly on candidate last-seen / motion 56%, team shape / roles 23%, camera geometry 8% of the total SHAP importance. Removing one source group at a time costs at most -8.39 points (candidate last-seen / motion); without all camera geometry inputs: -0.57 points; without the ball: -0.20 points.
+* **Hybrid** relies mostly on Kalman 46%, team shape / roles 24%, candidate last-seen / motion 10% of the total SHAP importance. Removing one source group at a time costs at most -1.54 points (team shape / roles); without all camera geometry inputs: -0.34 points; without the ball: -0.19 points.
+
+### 1. Which inputs matter (SHAP)
+
+XGBoost's exact tree SHAP values (how much each input moves each candidate's score), mean absolute value per candidate pair, on the outer test matches of the 5 folds (seed 1). Source groups sum their inputs.
+
+**Top 15 inputs**
+
+| Feature set | Rank | Input | Source group | mean abs SHAP | share |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| AI only | 1 | `req_speed` | candidate last-seen / motion | 0.999 | 15.5% |
+| AI only | 2 | `gap_d_last` | candidate last-seen / motion | 0.748 | 11.6% |
+| AI only | 3 | `gap_req_speed` | candidate last-seen / motion | 0.544 | 8.4% |
+| AI only | 4 | `slot_to_edge` | camera geometry | 0.398 | 6.2% |
+| AI only | 5 | `cos_last_velocity_to_entry` | candidate last-seen / motion | 0.347 | 5.4% |
+| AI only | 6 | `gap_d_rshape` | team shape / roles | 0.327 | 5.1% |
+| AI only | 7 | `d_last` | candidate last-seen / motion | 0.227 | 3.5% |
+| AI only | 8 | `gap_d_shape` | team shape / roles | 0.191 | 3.0% |
+| AI only | 9 | `entry_speed` | entering player | 0.182 | 2.8% |
+| AI only | 10 | `gap_cos_dir` | candidate last-seen / motion | 0.180 | 2.8% |
+| AI only | 11 | `time_out_s` | timing | 0.167 | 2.6% |
+| AI only | 12 | `last_speed` | candidate last-seen / motion | 0.155 | 2.4% |
+| AI only | 13 | `cos_entry_vs_last_velocity` | candidate last-seen / motion | 0.154 | 2.4% |
+| AI only | 14 | `gap_d_role` | team shape / roles | 0.147 | 2.3% |
+| AI only | 15 | `rank_d_last` | candidate last-seen / motion | 0.128 | 2.0% |
+| Hybrid | 1 | `gap_kalman_cost` | Kalman | 1.496 | 24.8% |
+| Hybrid | 2 | `gap_mahalanobis` | Kalman | 0.526 | 8.7% |
+| Hybrid | 3 | `slot_to_edge` | camera geometry | 0.388 | 6.4% |
+| Hybrid | 4 | `kalman_cost` | Kalman | 0.272 | 4.5% |
+| Hybrid | 5 | `mahalanobis` | Kalman | 0.243 | 4.0% |
+| Hybrid | 6 | `gap_d_rshape` | team shape / roles | 0.228 | 3.8% |
+| Hybrid | 7 | `entry_speed` | entering player | 0.182 | 3.0% |
+| Hybrid | 8 | `gap_d_role` | team shape / roles | 0.159 | 2.6% |
+| Hybrid | 9 | `gap_d_shape` | team shape / roles | 0.146 | 2.4% |
+| Hybrid | 10 | `cos_last_velocity_to_entry` | candidate last-seen / motion | 0.121 | 2.0% |
+| Hybrid | 11 | `cos_entry_vs_last_velocity` | candidate last-seen / motion | 0.118 | 2.0% |
+| Hybrid | 12 | `d_role` | team shape / roles | 0.115 | 1.9% |
+| Hybrid | 13 | `gap_d_last` | candidate last-seen / motion | 0.102 | 1.7% |
+| Hybrid | 14 | `d_kalman` | Kalman | 0.101 | 1.7% |
+| Hybrid | 15 | `ball_moved` | ball | 0.088 | 1.5% |
+
+**By source group** (share of all SHAP importance; number of inputs in brackets)
+
+| Source group | AI only | Hybrid |
+| :--- | ---: | ---: |
+| camera geometry | 8.2% (7) | 8.4% (7) |
+| ball | 3.2% (4) | 3.7% (4) |
+| entering player | 4.3% (4) | 4.6% (4) |
+| candidate last-seen / motion | 55.6% (13) | 9.7% (8) |
+| timing | 5.5% (4) | 3.3% (4) |
+| team shape / roles | 22.8% (21) | 23.6% (21) |
+| Kalman | - | 46.0% (8) |
+| context | 0.5% (2) | 0.6% (2) |
+
+### 2. Ablation: retrain without one source group
+
+Each model is retrained without one group (same settings, folds and 3 seeds) and compared with the full model on the same entries (paired block bootstrap and McNemar; Holm over the 15 comparisons).
+
+| Feature set | Without | Top-1 % | vs full: points (95% CI) | p | per seed | 30 s+ | 3+ together |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | camera geometry | 92.2 | **-0.57** (-0.73 to -0.40) | Holm p < 0.0001 | -0.57 / -0.50 / -0.67 | -1.68 | -0.92 |
+| AI only | ball | 92.6 | **-0.20** (-0.32 to -0.08) | Holm p 0.0046 | -0.20 / -0.16 / -0.21 | -0.86 | -0.51 |
+| AI only | entering player | 92.5 | **-0.35** (-0.48 to -0.23) | Holm p < 0.0001 | -0.35 / -0.37 / -0.40 | -0.11 | -1.59 |
+| AI only | candidate last-seen / motion | 84.4 | **-8.39** (-8.80 to -7.97) | Holm p < 0.0001 | -8.39 / -8.36 / -8.29 | -3.32 | -18.39 |
+| AI only | timing | 92.3 | **-0.48** (-0.63 to -0.34) | Holm p < 0.0001 | -0.48 / -0.42 / -0.47 | -1.66 | -1.91 |
+| AI only | team shape / roles | 91.2 | **-1.63** (-1.85 to -1.40) | Holm p < 0.0001 | -1.63 / -1.61 / -1.63 | -7.86 | -4.43 |
+| AI only | context | 92.7 | **-0.06** (-0.19 to +0.05) | Holm p 0.2704 | -0.06 / -0.10 / -0.10 | -0.63 | -0.73 |
+| Hybrid | camera geometry | 92.4 | **-0.34** (-0.49 to -0.19) | Holm p < 0.0001 | -0.34 / -0.41 / -0.46 | -0.44 | +0.70 |
+| Hybrid | ball | 92.6 | **-0.19** (-0.33 to -0.07) | Holm p 0.0077 | -0.19 / -0.08 / -0.25 | -0.48 | -0.10 |
+| Hybrid | entering player | 92.5 | **-0.33** (-0.47 to -0.20) | Holm p < 0.0001 | -0.33 / -0.30 / -0.40 | -0.13 | -0.57 |
+| Hybrid | candidate last-seen / motion | 92.4 | **-0.40** (-0.53 to -0.27) | Holm p < 0.0001 | -0.40 / -0.41 / -0.42 | +0.23 | -0.76 |
+| Hybrid | timing | 92.6 | **-0.18** (-0.30 to -0.05) | Holm p 0.0146 | -0.18 / -0.05 / -0.19 | -0.36 | +0.67 |
+| Hybrid | team shape / roles | 91.3 | **-1.54** (-1.74 to -1.33) | Holm p < 0.0001 | -1.54 / -1.38 / -1.56 | -6.32 | -2.80 |
+| Hybrid | Kalman | 92.4 | **-0.41** (-0.58 to -0.26) | Holm p < 0.0001 | -0.41 / -0.31 / -0.39 | +0.27 | -0.22 |
+| Hybrid | context | 92.7 | **-0.10** (-0.21 to +0.02) | Holm p 0.2072 | -0.10 / +0.04 / -0.06 | +0.17 | +0.13 |
+
+### 3. Noise
+
+Noise levels and shapes were fixed before any results:
+
+* **Camera corners**: each triangle point gets a smooth offset (changing over about 2 s), RMS 1, 2 or 5 m; the far corners are about 150 m away, so near the pitch each side edge moves by about that much.
+* **FOV angle**: both side rays turned about the camera by half the error, so the estimated field of view is 2 or 5 degrees too wide or too narrow (random per match); 5 degrees moves an edge about 2 m at 50 m and 4 m at 100 m from the camera.
+* **Player and ball positions**: independent noise in every frame, RMS 0.5, 1 or 2 m (no smoothing, so speeds get noisy too; pessimistic, since real trackers smooth).
+* **Dropped in-view frames**: bursts of 15 frames (0.5 s) removed until 5, 10 or 20% of each player's in-view frames are gone (from the candidates' history and from the visible teammates); each entry's own entry frame and 5-frame entry window are kept. Actual shares: moderate 9.9%; severe 19.8%; drop 5% 5.0%; drop 10% 9.9%; drop 20% 19.8%.
+
+Two ways: **noise at test time only** (the clean model answers noisy matches) and **trained with noise** (retrained on noisy training matches with the same settings, then tested on noisy matches: the realistic case). Hybrid's Kalman filter keeps its measurement noise r = 0.01 m at test time only; when trained with position noise, r is set to the noise level by a fixed rule (not tuned): r is the filter's measurement standard deviation, so r = sigma (variance sigma^2), with sigma the per-axis noise standard deviation (level / sqrt 2). Holm over the 26 comparisons of each way.
+
+![Noise](figures/phase2/stage10b_noise.png)
+
+**Noise at test time only** (clean top-1: AI only 92.8%; Hybrid 92.8%)
+
+| Feature set | Condition | Top-1 % | vs clean: points (95% CI) | p | 30 s+ points | 3+ together points |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | moderate | 73.7 | **-19.14** (-19.57 to -18.69) | Holm p < 0.0001 | -4.22 (-5.27 to -3.09) | -27.53 (-30.37 to -24.56) |
+| AI only | severe | 65.2 | **-27.65** (-28.16 to -27.13) | Holm p < 0.0001 | -5.63 (-6.99 to -4.29) | -32.66 (-35.63 to -29.75) |
+| AI only | corners 1 m | 92.7 | **-0.10** (-0.18 to -0.01) | Holm p 0.0814 | -0.48 (-0.97 to +0.02) | -0.22 (-0.96 to +0.53) |
+| AI only | corners 2 m | 92.7 | **-0.13** (-0.21 to -0.04) | Holm p 0.0202 | -0.36 (-0.85 to +0.12) | -0.38 (-1.26 to +0.48) |
+| AI only | corners 5 m | 92.5 | **-0.29** (-0.38 to -0.19) | Holm p < 0.0001 | -0.88 (-1.37 to -0.33) | -0.96 (-1.88 to -0.07) |
+| AI only | FOV 2 deg | 92.7 | **-0.09** (-0.16 to -0.01) | Holm p 0.1568 | -0.27 (-0.71 to +0.17) | +0.13 (-0.66 to +0.89) |
+| AI only | FOV 5 deg | 92.7 | **-0.15** (-0.24 to -0.05) | Holm p 0.0106 | -0.32 (-0.80 to +0.18) | -0.10 (-1.03 to +0.81) |
+| AI only | positions 0.5 m | 83.9 | **-8.90** (-9.25 to -8.54) | Holm p < 0.0001 | -2.81 (-3.74 to -1.90) | -17.14 (-19.43 to -14.86) |
+| AI only | positions 1 m | 74.1 | **-18.74** (-19.15 to -18.30) | Holm p < 0.0001 | -4.07 (-4.99 to -3.13) | -26.93 (-29.70 to -24.22) |
+| AI only | positions 2 m | 65.7 | **-27.13** (-27.60 to -26.62) | Holm p < 0.0001 | -5.02 (-6.12 to -3.91) | -33.30 (-36.02 to -30.52) |
+| AI only | drop 5% | 92.7 | **-0.13** (-0.23 to -0.03) | Holm p 0.0141 | -0.50 (-1.03 to -0.02) | -0.83 (-1.80 to +0.13) |
+| AI only | drop 10% | 92.6 | **-0.25** (-0.35 to -0.14) | Holm p < 0.0001 | -0.44 (-0.97 to +0.08) | -0.96 (-1.88 to -0.10) |
+| AI only | drop 20% | 92.3 | **-0.48** (-0.61 to -0.34) | Holm p < 0.0001 | -1.01 (-1.70 to -0.29) | -1.37 (-2.64 to -0.13) |
+| Hybrid | moderate | 52.5 | **-40.29** (-40.91 to -39.69) | Holm p < 0.0001 | -3.44 (-4.62 to -2.33) | -37.60 (-40.77 to -34.60) |
+| Hybrid | severe | 47.4 | **-45.36** (-46.00 to -44.73) | Holm p < 0.0001 | -4.12 (-5.33 to -2.97) | -37.79 (-40.64 to -34.98) |
+| Hybrid | corners 1 m | 92.8 | **-0.03** (-0.12 to +0.05) | Holm p 0.9068 | -0.02 (-0.52 to +0.47) | +0.41 (-0.43 to +1.28) |
+| Hybrid | corners 2 m | 92.8 | **-0.01** (-0.10 to +0.08) | Holm p 0.9068 | +0.04 (-0.46 to +0.56) | +0.41 (-0.53 to +1.35) |
+| Hybrid | corners 5 m | 92.6 | **-0.16** (-0.27 to -0.05) | Holm p 0.0121 | -0.04 (-0.68 to +0.57) | -0.25 (-1.37 to +0.86) |
+| Hybrid | FOV 2 deg | 92.7 | **-0.05** (-0.14 to +0.03) | Holm p 0.6962 | +0.27 (-0.25 to +0.81) | +0.35 (-0.68 to +1.40) |
+| Hybrid | FOV 5 deg | 92.7 | **-0.09** (-0.20 to +0.01) | Holm p 0.2515 | +0.00 (-0.64 to +0.60) | -0.22 (-1.30 to +0.85) |
+| Hybrid | positions 0.5 m | 62.5 | **-30.24** (-30.76 to -29.72) | Holm p < 0.0001 | -2.10 (-3.02 to -1.17) | -29.35 (-32.07 to -26.70) |
+| Hybrid | positions 1 m | 52.6 | **-40.22** (-40.85 to -39.58) | Holm p < 0.0001 | -3.34 (-4.37 to -2.27) | -36.78 (-39.63 to -34.08) |
+| Hybrid | positions 2 m | 48.1 | **-44.72** (-45.37 to -44.10) | Holm p < 0.0001 | -2.92 (-4.12 to -1.79) | -36.55 (-39.29 to -33.73) |
+| Hybrid | drop 5% | 92.7 | **-0.07** (-0.17 to +0.02) | Holm p 0.2905 | -0.50 (-1.09 to +0.04) | -1.08 (-2.22 to -0.10) |
+| Hybrid | drop 10% | 92.6 | **-0.19** (-0.29 to -0.09) | Holm p 0.0014 | -0.32 (-0.91 to +0.21) | -0.64 (-1.72 to +0.44) |
+| Hybrid | drop 20% | 92.3 | **-0.46** (-0.59 to -0.34) | Holm p < 0.0001 | -1.30 (-2.12 to -0.52) | -0.70 (-1.92 to +0.59) |
+
+**Trained and tested with noise** (clean top-1: AI only 92.8%; Hybrid 92.8%)
+
+| Feature set | Condition | Top-1 % | vs clean: points (95% CI) | p | 30 s+ points | 3+ together points |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | moderate | 89.5 | **-3.34** (-3.60 to -3.09) | Holm p < 0.0001 | -2.88 (-3.80 to -1.89) | -8.13 (-10.09 to -6.10) |
+| AI only | severe | 88.4 | **-4.42** (-4.69 to -4.14) | Holm p < 0.0001 | -3.40 (-4.46 to -2.29) | -10.64 (-12.87 to -8.27) |
+| AI only | corners 1 m | 92.8 | **-0.04** (-0.17 to +0.08) | Holm p 1.0000 | -0.44 (-1.17 to +0.30) | -0.13 (-1.36 to +1.04) |
+| AI only | corners 2 m | 92.7 | **-0.13** (-0.26 to -0.01) | Holm p 0.2216 | -0.80 (-1.49 to -0.11) | -1.02 (-2.21 to +0.13) |
+| AI only | corners 5 m | 92.6 | **-0.23** (-0.35 to -0.11) | Holm p 0.0011 | -1.01 (-1.70 to -0.28) | -0.64 (-1.77 to +0.45) |
+| AI only | FOV 2 deg | 92.8 | **-0.02** (-0.14 to +0.10) | Holm p 1.0000 | -0.23 (-0.96 to +0.51) | +0.16 (-1.05 to +1.34) |
+| AI only | FOV 5 deg | 92.8 | **+0.02** (-0.11 to +0.15) | Holm p 1.0000 | -0.17 (-1.03 to +0.65) | -0.99 (-2.20 to +0.30) |
+| AI only | positions 0.5 m | 90.5 | **-2.36** (-2.57 to -2.15) | Holm p < 0.0001 | -1.09 (-1.95 to -0.23) | -6.31 (-8.11 to -4.57) |
+| AI only | positions 1 m | 89.8 | **-2.99** (-3.24 to -2.73) | Holm p < 0.0001 | -1.26 (-2.26 to -0.21) | -7.84 (-9.84 to -5.76) |
+| AI only | positions 2 m | 89.0 | **-3.78** (-4.01 to -3.52) | Holm p < 0.0001 | -2.04 (-2.94 to -1.15) | -9.82 (-11.83 to -7.76) |
+| AI only | drop 5% | 92.7 | **-0.15** (-0.27 to -0.03) | Holm p 0.1721 | -0.76 (-1.54 to +0.04) | -0.67 (-1.92 to +0.55) |
+| AI only | drop 10% | 92.5 | **-0.33** (-0.45 to -0.20) | Holm p < 0.0001 | -1.18 (-1.91 to -0.43) | -2.14 (-3.27 to -0.93) |
+| AI only | drop 20% | 92.4 | **-0.43** (-0.58 to -0.28) | Holm p < 0.0001 | -1.76 (-2.62 to -0.90) | -1.43 (-2.76 to -0.06) |
+| Hybrid | moderate | 89.7 | **-3.08** (-3.31 to -2.85) | Holm p < 0.0001 | -1.07 (-1.95 to -0.21) | -5.93 (-7.68 to -4.16) |
+| Hybrid | severe | 88.5 | **-4.25** (-4.53 to -3.99) | Holm p < 0.0001 | -2.52 (-3.51 to -1.52) | -9.02 (-10.94 to -7.06) |
+| Hybrid | corners 1 m | 92.7 | **-0.04** (-0.15 to +0.07) | Holm p 1.0000 | -0.21 (-0.90 to +0.44) | +0.80 (-0.38 to +2.01) |
+| Hybrid | corners 2 m | 92.7 | **-0.05** (-0.18 to +0.07) | Holm p 1.0000 | -0.13 (-0.83 to +0.59) | +0.80 (-0.50 to +2.02) |
+| Hybrid | corners 5 m | 92.7 | **-0.10** (-0.22 to +0.02) | Holm p 0.7608 | +0.04 (-0.76 to +0.81) | +0.86 (-0.28 to +1.97) |
+| Hybrid | FOV 2 deg | 92.8 | **+0.06** (-0.06 to +0.17) | Holm p 1.0000 | +0.92 (+0.24 to +1.62) | +0.54 (-0.69 to +1.71) |
+| Hybrid | FOV 5 deg | 92.9 | **+0.15** (+0.02 to +0.26) | Holm p 0.1721 | +0.76 (+0.08 to +1.40) | +1.12 (-0.20 to +2.42) |
+| Hybrid | positions 0.5 m | 90.7 | **-2.06** (-2.27 to -1.86) | Holm p < 0.0001 | +0.08 (-0.79 to +0.95) | -4.78 (-6.71 to -2.83) |
+| Hybrid | positions 1 m | 89.9 | **-2.89** (-3.13 to -2.67) | Holm p < 0.0001 | -1.07 (-2.04 to -0.13) | -5.51 (-7.54 to -3.52) |
+| Hybrid | positions 2 m | 89.1 | **-3.71** (-3.95 to -3.48) | Holm p < 0.0001 | -1.18 (-2.06 to -0.25) | -7.58 (-9.27 to -5.87) |
+| Hybrid | drop 5% | 92.7 | **-0.12** (-0.25 to -0.00) | Holm p 0.3921 | -0.08 (-0.83 to +0.70) | -1.34 (-2.71 to +0.16) |
+| Hybrid | drop 10% | 92.6 | **-0.18** (-0.32 to -0.05) | Holm p 0.0628 | -0.38 (-1.19 to +0.41) | -0.48 (-1.77 to +0.88) |
+| Hybrid | drop 20% | 92.4 | **-0.36** (-0.52 to -0.22) | Holm p < 0.0001 | -1.09 (-2.09 to -0.13) | -1.82 (-3.31 to -0.34) |
+
+Checks: the clean refits reproduced the stored final answers in 10 of 10 (fold, feature set) cases; the noise code with no noise gives byte-identical inputs; the entries and true answers are identical under every condition (checked for every match). Run time: 6.6 h of job time.
