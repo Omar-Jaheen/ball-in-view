@@ -1335,8 +1335,179 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_blend_retune_section()
     L += stage9b_block_section("group")
     L += stage9b_group_retune_section()
+    L += stage10_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
+
+
+def stage10_section() -> list[str]:
+    """Stage 10: XGBoost vs LightGBM, CatBoost and the neural set model (reads reports/phase2/stage10.pkl)."""
+    from app.reid import compare_models as cm
+    from app.reid import compare_features as cf
+
+    L: list[str] = []
+    add = L.append
+    add("## Stage 10: model comparison")
+    add("")
+    path = cm.result_path()
+    if not path.is_file():
+        add("*Not computed yet: `python -m app.reid compare-models`.*")
+        return L
+    with open(path, "rb") as handle:
+        r = pickle.load(handle)
+    pilot = None
+    if cm.pilot_path().is_file():
+        with open(cm.pilot_path(), "rb") as handle:
+            pilot = pickle.load(handle)
+    N = {"ai_only": "AI only", "hybrid": "Hybrid"}
+    X = cm.NAMES["xgboost"]
+    add("**Question.** Is XGBoost the right learner, or does another ranking model do better on exactly the same "
+        "inputs? Three alternatives are compared with the final Stage 9b XGBoost models (AI only: R2 rank:ndcg + "
+        "reachability + direction/recency + team shape + recent role; Hybrid: R1 rank:pairwise + direction/recency + "
+        "team shape + recent role):")
+    add("")
+    add("* **LightGBM** (lambdarank) and **CatBoost** (YetiRank): other gradient-boosted tree rankers.")
+    add("* **Neural set model**: each candidate row goes through a small MLP; self-attention then lets the candidates "
+        "of one entry look at each other (there is no position encoding, so the candidate order cannot matter); one "
+        "score per candidate, trained with softmax cross-entropy over the candidates (the true one is the target).")
+    add("")
+    add("**Fair comparison.** Every model reads exactly the same input matrices (AI only 55 inputs, Hybrid 58; "
+        + ("checked identical by hash in every fold" if r["same_inputs"] else "**NOT identical by hash**")
+        + "), the same 12 development matches, the same 5 nested outer folds and 4 inner folds, the same 3 seeds for "
+          "the outer refit, the same costs (-log softmax(score / T)) and the same Hungarian step for groups. Each "
+          "outer fold's setting is chosen by pooled inner top-1 only; the outer test matches are never used to "
+          "choose a setting or to stop training. Tuning budget, the same for every model: 6 fitted settings x 3 "
+          "checkpoints x 3 temperatures T (0.5, 1, 2) = 54 scored settings per inner fold, as for XGBoost in 9a.")
+    add("")
+    g = r["grids"]
+    ck = r["checkpoints"]
+    rows = [["XGBoost (9a)", "depth {4, 6, 8} x pairs per sample {1, 4}", "trees {200, 400, 800}",
+             "learning rate 0.05, subsample 0.8, colsample 0.8"],
+            ["LightGBM", "num_leaves {15, 63, 255} x min_child_samples {20, 100}",
+             "trees {" + ", ".join(map(str, ck["lgbm"])) + "}",
+             "learning rate 0.05, bagging 0.8, feature fraction 0.8, deterministic"],
+            ["CatBoost", "depth {" + ", ".join(sorted({str(x["depth"]) for x in g["catboost"]})) + "} x l2_leaf_reg {"
+             + ", ".join(sorted({f"{x['l2_leaf_reg']:g}" for x in g["catboost"]})) + "}",
+             "iterations {" + ", ".join(map(str, ck["catboost"])) + "}", "learning rate 0.05, missing = Min"],
+            ["Neural", "width d {" + ", ".join(sorted({str(x["d"]) for x in g["neural"]})) + "} x attention layers {"
+             + ", ".join(sorted({str(x["layers"]) for x in g["neural"]})) + "}",
+             "epochs {" + ", ".join(map(str, ck["neural"])) + "} (early stopping on inner folds only)",
+             f"AdamW lr {cm.NN_LR:g}, weight decay {cm.NN_WEIGHT_DECAY:g}, {cm.NN_HEADS} heads, dropout "
+             f"{cm.NN_DROPOUT:g}, {cm.NN_BATCH} entries per batch; inputs scaled by median / IQR from the training "
+             f"rows, clipped to +-{cm.NN_CLIP:g}; missing -> 0 plus a missing indicator; CPU"]]
+    add(md_table(["Model", "Fitted settings (6)", "Checkpoints (3)", "Fixed"], rows))
+    add("")
+    if r["version"] != "full":
+        add("**Fairness caveat:** the smaller version was run (CatBoost and the neural model with 3 fitted settings "
+            "instead of 6), so they had half of XGBoost's tuning budget; this favours XGBoost.")
+        add("")
+    if pilot:
+        e = pilot["estimate full"]
+        add(f"Run time was planned with a timing-only pilot (one fit per setting on one inner training set; no "
+            f"accuracy looked at): about {e['wall_h']:.1f} h for the full plan, under the 5 h limit, so the full "
+            "version (equal budgets) was run. MPS (Mac GPU) was not faster than CPU for this small model "
+            f"({pilot.get('neural mps 1 epoch (d128 L3)', float('nan')):.1f} s vs "
+            f"{pilot[('neural', cm.setting_key(cm.GRIDS['full']['neural'][-1]))] / 30:.1f} s per epoch), so the "
+            "neural model ran on CPU (deterministic).")
+        add("")
+    rep = r["reproduced"]
+    add(f"XGBoost refits reproduced the stored 9b-6 answers in {sum(rep.values())} of {len(rep)} (fold, feature set) "
+        "cases (all 3 seeds).")
+    add("")
+    acc = r["accuracy"]
+    cmp_ = {(c["feature_set"], c["model"]): c for c in r["comparisons"]}
+    rows = []
+    for fs in N:
+        for m in cm.MODELS:
+            a = acc.loc[(fs, cm.NAMES[m])]
+            if m == "xgboost":
+                vs, fb, seeds = "-", "-", "-"
+            else:
+                c = cmp_[(fs, m)]
+                vs = (f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}), Holm p {fmt_p(c['p_holm'])}")
+                fb = f"{c['fixed']:,} / {c['broken']:,}"
+                seeds = " / ".join(f"{d:+.2f}" for d in c["seeds"].values())
+            rows.append([N[fs], cm.NAMES[m], f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), vs, seeds, fb])
+    add("**Overall** (re-entries; Holm over the 6 comparisons with XGBoost)")
+    add("")
+    add(md_table(["Feature set", "Model", "Re-entries", "Top-1 %", "Top-3 %", "vs XGBoost: points (95% CI)",
+                  "per seed", "fixed / broken"], rows))
+    add("")
+    rows = []
+    for fs in N:
+        for m in cm.MODELS[1:]:
+            c = cmp_[(fs, m)]
+            subs = {x["subgroup"]: x for x in c["subgroups"]}
+            for label, x in (("30-60 s", subs["30-60 s"]), ("60 s+", subs["60 s+"]), ("30 s+ (both)", c["focus"]["30 s+"]),
+                             ("3+ together", subs["3+ together"])):
+                rows.append([N[fs], cm.NAMES[m], label, f"{int(x['n']):,}", pct(x["base %"]), pct(x["new %"]),
+                             f"{x['diff']:+.2f}", f"{x['ci'][0]:+.2f} to {x['ci'][1]:+.2f}", fmt_p(x["p"])])
+    add("**The weakest groups** (vs XGBoost; not Holm-corrected)")
+    add("")
+    add(md_table(["Feature set", "Model", "Group", "n", "XGBoost", "model", "Points", "95% CI", "McNemar p"], rows))
+    add("")
+    for title, table, counts, labels in (
+            ("time out of view", r["by_bucket"], r["bucket_n"], [b[2] for b in FINE_BUCKETS]),
+            ("group size", r["by_group"], r["group_n"], list(GROUP_LABELS))):
+        rows = []
+        for fs in N:
+            for label in labels:
+                row = [N[fs], label, f"{int(counts.loc[(fs, label)]):,}"]
+                row += [pct(table.loc[(fs, label), cm.NAMES[m]]) for m in cm.MODELS]
+                rows.append(row)
+        add(f"**Top-1 % by {title}**")
+        add("")
+        add(md_table(["Feature set", title.capitalize(), "n", *[cm.NAMES[m] for m in cm.MODELS]], rows))
+        add("")
+    rows = []
+    for fs in N:
+        for m in cm.MODELS:
+            t = [r["times"][(m, fs, k)] for k in range(splits.N_FOLDS)]
+            refit = np.mean([x for tt in t for x in tt["refit_s"]])
+            infer = np.mean([1000 * i / tt["entries"] for tt in t for i in tt["infer_s"]])
+            inner = sum(tt["inner_fit_s"] for tt in t) / 3600
+            rows.append([N[fs], cm.NAMES[m], f"{refit:.0f} s", f"{infer:.2f} ms",
+                         "- (9a)" if m == "xgboost" else f"{inner:.2f} h"])
+    add("**Training and inference time** (MacBook Air M4, 4 threads each, 3 jobs in parallel; refit = one outer "
+        "training set of about 10 matches; inference = scores + costs + Hungarian per answered entry)")
+    add("")
+    add(md_table(["Feature set", "Model", "Refit (mean)", "Inference per entry", "Tuning fits (sum)"], rows))
+    add("")
+    if pilot:
+        jobs = sum(r["runtime_s"].values()) / 3600
+        add(f"**Run time vs plan.** The 20 jobs took {jobs:.1f} h of job time in total (about 11.2 h of wall time "
+            f"with 3 in parallel), against the pilot's estimate of {pilot['estimate full']['wall_h']:.1f} h. The pilot "
+            "timed single fits with the Mac otherwise idle; in the real run, 3 jobs x 4 threads shared 10 cores (4 "
+            "performance + 6 efficiency) on a fanless MacBook Air for 11 hours, and every fit was 2-3x slower "
+            "(e.g. neural tuning fits: 14.1 h of fit time vs 5.7 h estimated). The plan was not changed: all jobs "
+            "finished with the full, equal-budget grids.")
+        add("")
+    rows = []
+    for m in cm.MODELS:
+        for fs in N:
+            ch = [r["chosen"][(m, fs, k)] for k in range(splits.N_FOLDS)]
+            keys = [k for k in ch[0] if k not in ("inner_top1", "source", "objective", "min_child_weight",
+                                                  "learning_rate")]
+            folds = "; ".join(", ".join(f"{k} {c[k]:g}" if isinstance(c[k], float) else f"{k} {c[k]}" for k in keys)
+                              for c in ch)
+            s11 = r["stage11"][(m, fs)]
+            pick = ", ".join(f"{k} {s11['setting'][k]}" for k in keys)
+            rows.append([cm.NAMES[m], N[fs], folds, f"{pick} ({s11['count']} of 5)"])
+    add("**Settings chosen per outer fold, and the Stage 11 setting** (the setting chosen most often across the 5 "
+        "folds, ties by pooled inner top-1; rule fixed before any results)")
+    add("")
+    add(md_table(["Model", "Feature set", "Outer folds 0-4", "Stage 11 setting"], rows))
+    add("")
+    add("**Grid edges (caution).** All three tree models chose their largest setting in every fold (800 trees; "
+        "XGBoost and CatBoost depth 8, LightGBM 255 leaves) and every model chose the sharpest temperature T = 0.5. "
+        "The neural model always chose its shortest training, 10 epochs: it fits the training matches quickly and "
+        "gets worse on new matches after that. So each model might gain a little from a wider grid (more trees, "
+        "T below 0.5, fewer epochs or more regularisation for the neural model). Equal budgets were the rule fixed "
+        "in advance, and the settings are not changed after seeing the results; Stage 11 uses the settings above.")
+    add("")
+    add("No keep/drop rule here: all four models go to the Stage 11 final test, whatever their Stage 10 scores "
+        "(fixed in advance).")
+    return L
 
 
 def main(argv: list[str] | None = None) -> int:

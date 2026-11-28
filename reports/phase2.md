@@ -1519,3 +1519,124 @@ Share of the model's total gain importance taken by the new inputs (mean over fo
 
 **Future work.** The order signal itself is strong: on 3812 the true candidates' expected slots have the same order as the entry points in 91.8% of pairs entering together. Per-candidate inputs cannot use it, because each candidate is checked against partners chosen on their own, so a wrong candidate can often find a partner that fits by chance. The right way to test it is a joint group assignment: score every permutation of the group (candidates to entering players) by the model's costs plus an order-violation penalty, with the penalty weight tuned on the inner folds only.
 
+## Stage 10: model comparison
+
+**Question.** Is XGBoost the right learner, or does another ranking model do better on exactly the same inputs? Three alternatives are compared with the final Stage 9b XGBoost models (AI only: R2 rank:ndcg + reachability + direction/recency + team shape + recent role; Hybrid: R1 rank:pairwise + direction/recency + team shape + recent role):
+
+* **LightGBM** (lambdarank) and **CatBoost** (YetiRank): other gradient-boosted tree rankers.
+* **Neural set model**: each candidate row goes through a small MLP; self-attention then lets the candidates of one entry look at each other (there is no position encoding, so the candidate order cannot matter); one score per candidate, trained with softmax cross-entropy over the candidates (the true one is the target).
+
+**Fair comparison.** Every model reads exactly the same input matrices (AI only 55 inputs, Hybrid 58; checked identical by hash in every fold), the same 12 development matches, the same 5 nested outer folds and 4 inner folds, the same 3 seeds for the outer refit, the same costs (-log softmax(score / T)) and the same Hungarian step for groups. Each outer fold's setting is chosen by pooled inner top-1 only; the outer test matches are never used to choose a setting or to stop training. Tuning budget, the same for every model: 6 fitted settings x 3 checkpoints x 3 temperatures T (0.5, 1, 2) = 54 scored settings per inner fold, as for XGBoost in 9a.
+
+| Model | Fitted settings (6) | Checkpoints (3) | Fixed |
+| :--- | ---: | ---: | ---: |
+| XGBoost (9a) | depth {4, 6, 8} x pairs per sample {1, 4} | trees {200, 400, 800} | learning rate 0.05, subsample 0.8, colsample 0.8 |
+| LightGBM | num_leaves {15, 63, 255} x min_child_samples {20, 100} | trees {200, 400, 800} | learning rate 0.05, bagging 0.8, feature fraction 0.8, deterministic |
+| CatBoost | depth {4, 6, 8} x l2_leaf_reg {1, 10} | iterations {200, 400, 800} | learning rate 0.05, missing = Min |
+| Neural | width d {128, 64} x attention layers {1, 2, 3} | epochs {10, 20, 30} (early stopping on inner folds only) | AdamW lr 0.001, weight decay 0.0001, 4 heads, dropout 0.1, 256 entries per batch; inputs scaled by median / IQR from the training rows, clipped to +-5; missing -> 0 plus a missing indicator; CPU |
+
+Run time was planned with a timing-only pilot (one fit per setting on one inner training set; no accuracy looked at): about 3.4 h for the full plan, under the 5 h limit, so the full version (equal budgets) was run. MPS (Mac GPU) was not faster than CPU for this small model (4.1 s vs 4.2 s per epoch), so the neural model ran on CPU (deterministic).
+
+XGBoost refits reproduced the stored 9b-6 answers in 10 of 10 (fold, feature set) cases (all 3 seeds).
+
+**Overall** (re-entries; Holm over the 6 comparisons with XGBoost)
+
+| Feature set | Model | Re-entries | Top-1 % | Top-3 % | vs XGBoost: points (95% CI) | per seed | fixed / broken |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | XGBoost | 57,051 | 92.8 | 98.8 | - | - | - |
+| AI only | LightGBM | 57,051 | 92.8 | 98.9 | **-0.05** (-0.18 to +0.09), Holm p 0.8838 | -0.05 / +0.04 / -0.08 | 558 / 585 |
+| AI only | CatBoost | 57,051 | 92.6 | 98.8 | **-0.21** (-0.36 to -0.07), Holm p 0.0061 | -0.21 / -0.22 / -0.22 | 657 / 778 |
+| AI only | Neural set model | 57,051 | 92.5 | 98.8 | **-0.34** (-0.52 to -0.16), Holm p 0.0004 | -0.34 / -0.27 / -0.35 | 1,069 / 1,264 |
+| Hybrid | XGBoost | 57,051 | 92.8 | 98.8 | - | - | - |
+| Hybrid | LightGBM | 57,051 | 92.8 | 98.9 | **+0.03** (-0.09 to +0.14), Holm p 0.8838 | +0.03 / +0.18 / -0.04 | 602 / 586 |
+| Hybrid | CatBoost | 57,051 | 92.7 | 98.8 | **-0.12** (-0.24 to +0.00), Holm p 0.2150 | -0.12 / -0.01 / -0.01 | 658 / 726 |
+| Hybrid | Neural set model | 57,051 | 92.5 | 98.8 | **-0.32** (-0.50 to -0.15), Holm p 0.0006 | -0.32 / -0.08 / -0.19 | 1,061 / 1,246 |
+
+**The weakest groups** (vs XGBoost; not Holm-corrected)
+
+| Feature set | Model | Group | n | XGBoost | model | Points | 95% CI | McNemar p |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | LightGBM | 30-60 s | 3,530 | 78.0 | 77.2 | -0.79 | -1.73 to +0.09 | 0.0547 |
+| AI only | LightGBM | 60 s+ | 1,231 | 81.2 | 78.3 | -2.92 | -5.04 to -0.96 | < 0.0001 |
+| AI only | LightGBM | 30 s+ (both) | 4,761 | 78.8 | 77.5 | -1.34 | -2.26 to -0.46 | 0.0001 |
+| AI only | LightGBM | 3+ together | 3,138 | 74.5 | 72.6 | -1.91 | -3.38 to -0.48 | 0.0007 |
+| AI only | CatBoost | 30-60 s | 3,530 | 78.0 | 77.1 | -0.91 | -1.78 to -0.03 | 0.0398 |
+| AI only | CatBoost | 60 s+ | 1,231 | 81.2 | 79.9 | -1.38 | -2.63 to -0.15 | 0.0639 |
+| AI only | CatBoost | 30 s+ (both) | 4,761 | 78.8 | 77.8 | -1.03 | -1.75 to -0.32 | 0.0057 |
+| AI only | CatBoost | 3+ together | 3,138 | 74.5 | 73.3 | -1.15 | -2.68 to +0.38 | 0.0694 |
+| AI only | Neural set model | 30-60 s | 3,530 | 78.0 | 76.9 | -1.02 | -2.03 to -0.06 | 0.0560 |
+| AI only | Neural set model | 60 s+ | 1,231 | 81.2 | 79.0 | -2.27 | -3.88 to -0.66 | 0.0111 |
+| AI only | Neural set model | 30 s+ (both) | 4,761 | 78.8 | 77.5 | -1.34 | -2.29 to -0.45 | 0.0029 |
+| AI only | Neural set model | 3+ together | 3,138 | 74.5 | 72.7 | -1.75 | -3.52 to +0.03 | 0.0135 |
+| Hybrid | LightGBM | 30-60 s | 3,530 | 77.3 | 78.1 | +0.76 | -0.03 to +1.50 | 0.0691 |
+| Hybrid | LightGBM | 60 s+ | 1,231 | 78.9 | 79.1 | +0.24 | -1.12 to +1.65 | 0.8151 |
+| Hybrid | LightGBM | 30 s+ (both) | 4,761 | 77.7 | 78.3 | +0.63 | -0.04 to +1.30 | 0.0818 |
+| Hybrid | LightGBM | 3+ together | 3,138 | 73.2 | 73.4 | +0.19 | -1.12 to +1.58 | 0.7857 |
+| Hybrid | CatBoost | 30-60 s | 3,530 | 77.3 | 76.8 | -0.51 | -1.44 to +0.40 | 0.2880 |
+| Hybrid | CatBoost | 60 s+ | 1,231 | 78.9 | 79.4 | +0.57 | -0.85 to +1.94 | 0.4999 |
+| Hybrid | CatBoost | 30 s+ (both) | 4,761 | 77.7 | 77.5 | -0.23 | -1.00 to +0.52 | 0.5849 |
+| Hybrid | CatBoost | 3+ together | 3,138 | 73.2 | 72.6 | -0.64 | -1.91 to +0.52 | 0.3246 |
+| Hybrid | Neural set model | 30-60 s | 3,530 | 77.3 | 77.1 | -0.20 | -1.28 to +0.91 | 0.7548 |
+| Hybrid | Neural set model | 60 s+ | 1,231 | 78.9 | 79.7 | +0.81 | -0.78 to +2.50 | 0.3776 |
+| Hybrid | Neural set model | 30 s+ (both) | 4,761 | 77.7 | 77.8 | +0.06 | -0.86 to +0.98 | 0.9267 |
+| Hybrid | Neural set model | 3+ together | 3,138 | 73.2 | 72.5 | -0.70 | -2.32 to +0.89 | 0.3418 |
+
+**Top-1 % by time out of view**
+
+| Feature set | Time out of view | n | XGBoost | LightGBM | CatBoost | Neural set model |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 7,305 | 99.9 | 100.0 | 99.9 | 99.9 |
+| AI only | 1-5 s | 22,116 | 98.3 | 98.4 | 98.3 | 98.3 |
+| AI only | 5-10 s | 10,816 | 91.6 | 91.8 | 91.5 | 91.2 |
+| AI only | 10-30 s | 12,053 | 85.0 | 84.9 | 84.5 | 84.3 |
+| AI only | 30-60 s | 3,530 | 78.0 | 77.2 | 77.1 | 76.9 |
+| AI only | 60 s+ | 1,231 | 81.2 | 78.3 | 79.9 | 79.0 |
+| Hybrid | <1 s | 7,305 | 100.0 | 100.0 | 100.0 | 100.0 |
+| Hybrid | 1-5 s | 22,116 | 98.5 | 98.6 | 98.4 | 98.3 |
+| Hybrid | 5-10 s | 10,816 | 91.7 | 91.7 | 91.8 | 91.2 |
+| Hybrid | 10-30 s | 12,053 | 84.9 | 84.7 | 84.4 | 84.2 |
+| Hybrid | 30-60 s | 3,530 | 77.3 | 78.1 | 76.8 | 77.1 |
+| Hybrid | 60 s+ | 1,231 | 78.9 | 79.1 | 79.4 | 79.7 |
+
+**Top-1 % by group size**
+
+| Feature set | Group size | n | XGBoost | LightGBM | CatBoost | Neural set model |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 49,870 | 94.1 | 94.2 | 94.0 | 93.9 |
+| AI only | 2 together | 4,043 | 91.2 | 90.9 | 90.8 | 90.5 |
+| AI only | 3+ together | 3,138 | 74.5 | 72.6 | 73.3 | 72.7 |
+| Hybrid | alone | 49,870 | 94.2 | 94.2 | 94.1 | 93.9 |
+| Hybrid | 2 together | 4,043 | 91.1 | 90.7 | 90.8 | 90.6 |
+| Hybrid | 3+ together | 3,138 | 73.2 | 73.4 | 72.6 | 72.5 |
+
+**Training and inference time** (MacBook Air M4, 4 threads each, 3 jobs in parallel; refit = one outer training set of about 10 matches; inference = scores + costs + Hungarian per answered entry)
+
+| Feature set | Model | Refit (mean) | Inference per entry | Tuning fits (sum) |
+| :--- | ---: | ---: | ---: | ---: |
+| AI only | XGBoost | 34 s | 0.04 ms | - (9a) |
+| AI only | LightGBM | 72 s | 0.36 ms | 1.13 h |
+| AI only | CatBoost | 114 s | 0.01 ms | 2.58 h |
+| AI only | Neural set model | 215 s | 0.04 ms | 6.82 h |
+| Hybrid | XGBoost | 39 s | 0.04 ms | - (9a) |
+| Hybrid | LightGBM | 59 s | 0.31 ms | 1.09 h |
+| Hybrid | CatBoost | 113 s | 0.01 ms | 2.62 h |
+| Hybrid | Neural set model | 233 s | 0.05 ms | 7.27 h |
+
+**Run time vs plan.** The 20 jobs took 26.9 h of job time in total (about 11.2 h of wall time with 3 in parallel), against the pilot's estimate of 3.4 h. The pilot timed single fits with the Mac otherwise idle; in the real run, 3 jobs x 4 threads shared 10 cores (4 performance + 6 efficiency) on a fanless MacBook Air for 11 hours, and every fit was 2-3x slower (e.g. neural tuning fits: 14.1 h of fit time vs 5.7 h estimated). The plan was not changed: all jobs finished with the full, equal-budget grids.
+
+**Settings chosen per outer fold, and the Stage 11 setting** (the setting chosen most often across the 5 folds, ties by pooled inner top-1; rule fixed before any results)
+
+| Model | Feature set | Outer folds 0-4 | Stage 11 setting |
+| :--- | ---: | ---: | ---: |
+| XGBoost | AI only | depth 8, pairs 1, trees 800, temperature 0.5; depth 8, pairs 4, trees 800, temperature 0.5; depth 8, pairs 4, trees 800, temperature 0.5; depth 8, pairs 1, trees 800, temperature 0.5; depth 8, pairs 4, trees 800, temperature 0.5 | depth 8, pairs 4, trees 800, temperature 0.5 (3 of 5) |
+| XGBoost | Hybrid | depth 8, pairs 4, trees 800, temperature 0.5; depth 8, pairs 4, trees 800, temperature 0.5; depth 8, pairs 4, trees 800, temperature 0.5; depth 8, pairs 1, trees 800, temperature 0.5; depth 8, pairs 4, trees 800, temperature 0.5 | depth 8, pairs 4, trees 800, temperature 0.5 (4 of 5) |
+| LightGBM | AI only | num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 20, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 20, checkpoint 800, temperature 0.5 | num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5 (3 of 5) |
+| LightGBM | Hybrid | num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5; num_leaves 63, min_child_samples 100, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 20, checkpoint 800, temperature 0.5; num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5 | num_leaves 255, min_child_samples 100, checkpoint 800, temperature 0.5 (3 of 5) |
+| CatBoost | AI only | depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5 | depth 8, l2_leaf_reg 1.0, checkpoint 800, temperature 0.5 (5 of 5) |
+| CatBoost | Hybrid | depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5; depth 8, l2_leaf_reg 1, checkpoint 800, temperature 0.5 | depth 8, l2_leaf_reg 1.0, checkpoint 800, temperature 0.5 (5 of 5) |
+| Neural set model | AI only | d 64, layers 1, checkpoint 10, temperature 0.5; d 64, layers 1, checkpoint 10, temperature 0.5; d 64, layers 3, checkpoint 10, temperature 0.5; d 128, layers 2, checkpoint 10, temperature 0.5; d 64, layers 1, checkpoint 10, temperature 0.5 | d 64, layers 1, checkpoint 10, temperature 0.5 (3 of 5) |
+| Neural set model | Hybrid | d 64, layers 2, checkpoint 10, temperature 0.5; d 64, layers 2, checkpoint 10, temperature 0.5; d 64, layers 2, checkpoint 10, temperature 0.5; d 128, layers 1, checkpoint 10, temperature 0.5; d 64, layers 3, checkpoint 10, temperature 0.5 | d 64, layers 2, checkpoint 10, temperature 0.5 (3 of 5) |
+
+**Grid edges (caution).** All three tree models chose their largest setting in every fold (800 trees; XGBoost and CatBoost depth 8, LightGBM 255 leaves) and every model chose the sharpest temperature T = 0.5. The neural model always chose its shortest training, 10 epochs: it fits the training matches quickly and gets worse on new matches after that. So each model might gain a little from a wider grid (more trees, T below 0.5, fewer epochs or more regularisation for the neural model). Equal budgets were the rule fixed in advance, and the settings are not changed after seeing the results; Stage 11 uses the settings above.
+
+No keep/drop rule here: all four models go to the Stage 11 final test, whatever their Stage 10 scores (fixed in advance).
