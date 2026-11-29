@@ -1,0 +1,54 @@
+{
+ "reproduced": {
+  "Stage 10 XGBoost AI only": true,
+  "Stage 10 XGBoost Hybrid": true,
+  "Stage 10 LightGBM AI only": true,
+  "Stage 10 LightGBM Hybrid": true,
+  "Stage 10 CatBoost AI only": true,
+  "Stage 10 CatBoost Hybrid": true,
+  "Stage 10 Neural set model AI only": true,
+  "Stage 10 Neural set model Hybrid": true,
+  "Stage 7 Kalman tuned = Stage 8 fold 0": true,
+  "Stage 7 AI only (Stage 8 fold 0)": true,
+  "Stage 7 Hybrid (Stage 8 fold 0)": true,
+  "10b test-only moderate AI only": true,
+  "10b trained moderate AI only": true,
+  "10b test-only moderate Hybrid": true,
+  "10b trained moderate Hybrid": true
+ },
+ "leak": [
+  {
+   "match": 3812,
+   "ai_only inputs identical": true,
+   "hybrid inputs identical": true,
+   "Stage 5 inputs identical (all Kalman settings)": true
+  },
+  {
+   "match": 3835,
+   "ai_only inputs identical": true,
+   "hybrid inputs identical": true,
+   "Stage 5 inputs identical (all Kalman settings)": true
+  },
+  {
+   "match": 3852,
+   "ai_only inputs identical": true,
+   "hybrid inputs identical": true,
+   "Stage 5 inputs identical (all Kalman settings)": true
+  }
+ ],
+ "dropped": {
+  "3812": 0.0991633248204266,
+  "3835": 0.09911646625895762,
+  "3852": 0.09884792248546742
+ },
+ "same test inputs in both processes": true,
+ "same train inputs in both processes": true,
+ "runtime_s": {
+  "trees": 99.83760800026357,
+  "neural": 40.37086170818657
+ },
+ "train_runtime_s": {
+  "trees": 787,
+  "neural": 267
+ }
+}

@@ -1817,3 +1817,7 @@ Two ways: **noise at test time only** (the clean model answers noisy matches) an
 | Hybrid | drop 20% | 92.4 | **-0.36** (-0.52 to -0.22) | Holm p < 0.0001 | -1.09 (-2.09 to -0.13) | -1.82 (-3.31 to -0.34) |
 
 Checks: the clean refits reproduced the stored final answers in 10 of 10 (fold, feature set) cases; the noise code with no noise gives byte-identical inputs; the entries and true answers are identical under every condition (checked for every match). Run time: 6.6 h of job time.
+## Stage 11: final test on the 4 locked matches
+
+*Not run yet: `python -m app.reid final-test --rehearse`, `--train`, then (after approval) `--final-test` and `--combine`.*
+

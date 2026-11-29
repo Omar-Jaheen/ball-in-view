@@ -1337,6 +1337,7 @@ def write_report(path: Path | None = None) -> Path:
     L += stage9b_group_retune_section()
     L += stage10_section()
     L += stage10b_section()
+    L += stage11_section()
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
     return path
 
@@ -1700,6 +1701,211 @@ def stage10b_section() -> list[str]:
         "feature set) cases; the noise code with no noise gives byte-identical inputs; the entries and true answers "
         "are identical under every condition (checked for every match). Run time: "
         f"{r['runtime_s'] / 3600:.1f} h of job time.")
+    return L
+
+
+def _verdict(c: dict) -> str:
+    """Clear gain / loss: 95% CI excludes 0 and Holm p < 0.05 (the Phase 2 rule)."""
+    if c["p_holm"] < 0.05 and c["ci"][0] > 0:
+        return "a clear gain"
+    if c["p_holm"] < 0.05 and c["ci"][1] < 0:
+        return "a clear loss"
+    return "not clearly different"
+
+
+def _cmp_text(c: dict) -> str:
+    return (f"**{c['diff']:+.2f}** points (95% CI {c['ci'][0]:+.2f} to {c['ci'][1]:+.2f}; Holm p "
+            f"{fmt_p(c['p_holm'])}), {_verdict(c)}")
+
+
+def stage11_section(path: Path | None = None, tag: str = "final") -> list[str]:
+    """Stage 11: the final test on the 4 locked matches (reads reports/phase2/stage11.pkl). AI only first."""
+    import json
+
+    from app.reid import SEED as SEED_
+    from app.reid import compare_models as cm
+    from app.reid import final_test as ft
+    from app.reid.ranking import SEEDS as SEEDS_
+
+    L: list[str] = []
+    add = L.append
+    add("## Stage 11: final test on the 4 locked matches")
+    add("")
+    path = path or ft.result_path(tag)
+    if not path.is_file():
+        if ft.manifest_path("final").is_file():
+            with open(ft.manifest_path("final")) as handle:
+                n = len(json.load(handle)["models"])
+            add(f"*Models trained and frozen ({n} model files, hashes in `reports/phase2/stage11_manifest.json`); "
+                "the locked matches have not been read yet: `python -m app.reid final-test --final-test`.*")
+        else:
+            add("*Not run yet: `python -m app.reid final-test --rehearse`, `--train`, then (after approval) "
+                "`--final-test` and `--combine`.*")
+        add("")
+        return L
+    with open(path, "rb") as handle:
+        r = pickle.load(handle)
+    manifest = None
+    if ft.manifest_path(tag).is_file():
+        with open(ft.manifest_path(tag)) as handle:
+            manifest = json.load(handle)
+    N = ft.FS_NAMES
+    X, S7 = cm.NAMES["xgboost"], ft.STAGE7
+    acc = r["accuracy"]
+    A = {(c["feature_set"], c["new"], c["base"]): c for c in r["family_a"]}
+    B = {c["feature_set"]: c for c in r["family_b"]}
+    drop = {c["feature_set"]: c for c in r["noise_drop"]}
+    e = r["entries"]
+    re = e[(e.kind == "re_entry") & (e.seed == SEED_)]
+    n_re = int(acc.loc[("ai_only", X), "n"])
+    dev = None
+    if cm.result_path().is_file():
+        with open(cm.result_path(), "rb") as handle:
+            dev = pickle.load(handle)["accuracy"]
+
+    def top1(fs, variant, mask=None):
+        part = re[(re.feature_set == fs) & (re.variant == variant)]
+        if mask is not None:
+            part = part[mask(part)]
+        return 100 * part.correct.mean(), len(part)
+
+    long = lambda p: p.time_out_s >= 30
+    grp = lambda p: p.group_size >= 3
+
+    add("### Summary (plain language)")
+    add("")
+    names = ", ".join(f"{m} {splits.TEAMS[m][0]} vs {splits.TEAMS[m][1]}" for m in sorted(re.match_id.unique()))
+    add(f"The 4 locked matches ({names}; {n_re:,} re-entries) were never used for any design or tuning decision; their 8 "
+        "teams never appear in the development matches. Every model was trained on all 12 development matches with "
+        "settings fixed in advance, frozen (file hashes recorded), and then answered the locked matches once. "
+        "**AI only is the primary result**; Hybrid (which also uses the Kalman filter's inputs) is a secondary "
+        "comparison.")
+    add("")
+    a7 = A[("ai_only", X, S7)]
+    line = (f"* **AI only (primary).** XGBoost: **{acc.loc[('ai_only', X), 'top1']:.1f}%** top-1 "
+            f"(top-3 {acc.loc[('ai_only', X), 'top3']:.1f}%), vs the Stage 7 AI only model "
+            f"{acc.loc[('ai_only', S7), 'top1']:.1f}%: {_cmp_text(a7)}.")
+    if dev is not None:
+        line += (f" On the development matches (Stage 10, cross-validated) it had "
+                 f"{dev.loc[('ai_only', X), 'top1']:.1f}%.")
+    add(line)
+    for label, mask, key in (("30 s+ out of view", long, "30 s+"), ("3+ entering together", grp, "3+ together")):
+        f = a7["focus"][key]
+        add(f"  * {label} ({f['n']:,} re-entries): XGBoost {f['new %']:.1f}% vs Stage 7 {f['base %']:.1f}% "
+            f"({f['diff']:+.2f} points, 95% CI {f['ci'][0]:+.2f} to {f['ci'][1]:+.2f}; not Holm-corrected).")
+    others = "; ".join(f"{cm.NAMES[m]} {acc.loc[('ai_only', cm.NAMES[m]), 'top1']:.1f}% "
+                       f"({A[('ai_only', cm.NAMES[m], X)]['diff']:+.2f} vs XGBoost, "
+                       f"{_verdict(A[('ai_only', cm.NAMES[m], X)])})" for m in cm.MODELS[1:])
+    add(f"  * Other learners (AI only): {others}.")
+    b = B["ai_only"]
+    add(f"  * Realistic broadcast (moderate noise on the locked matches): the clean XGBoost falls to "
+        f"{b['base %']:.1f}% ({drop['ai_only']['diff']:+.2f} points vs its clean result); trained with the same "
+        f"kind of noise it reaches **{b['new %']:.1f}%**: {_cmp_text(b)} (Holm over the 2 noise comparisons).")
+    h7 = A[("hybrid", X, S7)]
+    add(f"* **Hybrid (secondary).** XGBoost: {acc.loc[('hybrid', X), 'top1']:.1f}% vs the Stage 7 Hybrid "
+        f"{acc.loc[('hybrid', S7), 'top1']:.1f}%: {_cmp_text(h7)}. With moderate noise: clean model "
+        f"{B['hybrid']['base %']:.1f}%, noise-trained {B['hybrid']['new %']:.1f}% ({B['hybrid']['diff']:+.2f}, "
+        f"{_verdict(B['hybrid'])}).")
+    add(f"* **Kalman + Hungarian** (the Stage 7 algorithm, reported only): {acc.loc[('kalman', ft.KALMAN), 'top1']:.1f}%.")
+    add("")
+
+    add("### What was fixed before the locked matches were read")
+    add("")
+    add("* **Models and settings** (CLAUDE.md, before any Stage 10 result): XGBoost, LightGBM, CatBoost and the neural "
+        "set model, each for AI only and Hybrid; setting = the one chosen most often across the 5 Stage 10 outer "
+        "folds; 3 seeds. Stage 7 models: Kalman + Hungarian (Kalman settings tuned on the 12 development matches "
+        "with the Stage 1-7 grid), AI only and Hybrid (Stage 5 classifier and inputs).")
+    add("* **Family A** (14 comparisons, Holm over 14): each of the 8 models vs the Stage 7 model of the same feature "
+        "set; within each feature set, LightGBM, CatBoost and neural vs XGBoost.")
+    add("* **Family B** (added after Stage 10b, before any Stage 11 run; 2 comparisons, Holm over 2): XGBoost trained "
+        "with the 10b moderate noise (corners 2 m, field of view 2 degrees, positions 1 m, 10% dropped frames; "
+        "Hybrid Kalman r = sigma = 1/sqrt 2 m) vs the clean XGBoost, both answering the locked matches with moderate "
+        "noise (same generator, noise seed 42).")
+    add("* **Statistics**: paired block bootstrap (5-minute blocks) and McNemar on seed 1's answers; all 3 seeds "
+        "shown. A clear gain / loss = 95% CI excluding 0 and Holm p < 0.05. Stage 7 models have one seed "
+        "(they were defined with seed 42); the per-seed columns pair each Phase 2 seed with the same Stage 7 answers.")
+    add("")
+
+    rows = []
+    for fs in (*ft.FS, "kalman"):
+        variants = [cm.NAMES[m] for m in cm.MODELS] + [S7] if fs != "kalman" else [ft.KALMAN]
+        for v in variants:
+            a = acc.loc[(fs, v)]
+            seeds = " / ".join(f"{r['seed_top1'].loc[(fs, v, s)]:.1f}" for s in SEEDS_) if v not in (
+                S7, ft.KALMAN) else "(one seed)"
+            rows.append([N.get(fs, "-"), v, f"{int(a['n']):,}", pct(a["top1"]), pct(a["top3"]), seeds,
+                         pct(top1(fs, v, long)[0]), pct(top1(fs, v, grp)[0])])
+    add("**Top-1 on the locked matches** (re-entries; AI only first)")
+    add("")
+    add(md_table(["Feature set", "Model", "Re-entries", "Top-1 %", "Top-3 %", "Top-1 per seed", "30 s+ %",
+                  "3+ together %"], rows))
+    add("")
+
+    rows = []
+    for fs, new, base in ft.family_a():
+        c = A[(fs, new, base)]
+        rows.append([N[fs], new, base, pct(c["base %"]), pct(c["new %"]),
+                     f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f})", fmt_p(c["p"]),
+                     fmt_p(c["p_holm"]), " / ".join(f"{d:+.2f}" for d in c["seeds"].values()),
+                     f"{c['fixed']:,} / {c['broken']:,}", _verdict(c)])
+    add("**Family A: the 14 fixed comparisons** (Holm over all 14)")
+    add("")
+    add(md_table(["Feature set", "Model", "vs", "base %", "model %", "points (95% CI)", "McNemar p", "Holm p",
+                  "per seed", "fixed / broken", "verdict"], rows))
+    add("")
+
+    rows = []
+    for fs, new, base in ft.family_a():
+        c = A[(fs, new, base)]
+        subs = {x["subgroup"]: x for x in c["subgroups"]}
+        rows.append([N[fs], new, base] + [f"{subs[label]['diff']:+.2f}" if subs[label]["n"] else "-"
+                                          for label in [b[2] for b in FINE_BUCKETS] + list(GROUP_LABELS)])
+    add("**Family A by time out of view and group size** (points; not Holm-corrected)")
+    add("")
+    add(md_table(["Feature set", "Model", "vs", *[b[2] for b in FINE_BUCKETS], *GROUP_LABELS], rows))
+    add("")
+
+    for title, table, counts, labels in (
+            ("time out of view", r["by_bucket"], r["bucket_n"], [b[2] for b in FINE_BUCKETS]),
+            ("group size", r["by_group"], r["group_n"], list(GROUP_LABELS))):
+        rows = []
+        for fs in ft.FS:
+            for label in labels:
+                if (fs, label) not in counts.index:
+                    continue
+                rows.append([N[fs], label, f"{int(counts.loc[(fs, label)]):,}"]
+                            + [pct(table.loc[(fs, label), v]) for v in [cm.NAMES[m] for m in cm.MODELS] + [S7]])
+        add(f"**Top-1 % by {title}**")
+        add("")
+        add(md_table(["Feature set", title.capitalize(), "n", *[cm.NAMES[m] for m in cm.MODELS], S7], rows))
+        add("")
+
+    rows = []
+    for fs in ft.FS:
+        c, d = B[fs], drop[fs]
+        rows.append([N[fs], pct(acc.loc[(fs, X), "top1"]), pct(c["base %"]), f"{d['diff']:+.2f}", pct(c["new %"]),
+                     f"**{c['diff']:+.2f}** ({c['ci'][0]:+.2f} to {c['ci'][1]:+.2f})", fmt_p(c["p_holm"]),
+                     " / ".join(f"{x:+.2f}" for x in c["seeds"].values()),
+                     f"{c['focus']['30 s+']['diff']:+.2f}", f"{c['focus']['3+ together']['diff']:+.2f}", _verdict(c)])
+    add("**Family B: realistic broadcast (moderate noise on the locked matches)** (Holm over 2)")
+    add("")
+    add(md_table(["Feature set", "clean XGBoost, clean matches %", "clean XGBoost, noisy matches %",
+                  "drop (reported only)", "noise-trained XGBoost, noisy matches %", "noise-trained vs clean (95% CI)",
+                  "Holm p", "per seed", "30 s+", "3+ together", "verdict"], rows))
+    add("")
+
+    add("### Checks")
+    add("")
+    leak_ok = all(v for x in r["leak"] for k, v in x.items() if k != "match")
+    add(f"* Off-camera positions blanked on every locked match: every input of every model "
+        f"{'identical' if leak_ok else '**NOT identical**'}.")
+    add(f"* Moderate noise: entries and true answers identical to the clean matches (checked per match); dropped "
+        "in-view frames: " + ", ".join(f"{m} {100 * v:.1f}%" for m, v in r["dropped"].items()) + ".")
+    add(f"* Same input matrices in the tree and neural processes: {'yes' if r['same_test_inputs'] else '**no**'}.")
+    if manifest:
+        add(f"* {len(manifest['models'])} frozen model files, each checked against its manifest hash before use "
+            f"(trained {manifest['created']}).")
+    add("")
     return L
 
 
