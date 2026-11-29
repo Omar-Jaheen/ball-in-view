@@ -43,6 +43,20 @@ def _point(source: Any) -> dict[str, float] | None:
     return {"x": float(source["x"]), "y": float(source["y"])}
 
 
+def _raw_ball(source: Any) -> dict[str, float] | None:
+    """PFF's raw ``balls`` field is a list of candidate points; use the first valid one.
+
+    A single point object is still accepted. ``None`` when no candidate has finite x and y.
+    """
+    if isinstance(source, list):
+        for candidate in source:
+            point = _point(candidate)
+            if point is not None:
+                return point
+        return None
+    return _point(source)
+
+
 class Dataset:
     """Resolve the extracted dataset first, then the supplied split ZIP files."""
 
@@ -409,7 +423,7 @@ def normalize_frame(row: Any, roster_by_side: dict[str, dict[str, dict[str, Any]
         row.get("awayPlayers"),
         roster_by_side.get("away", {}),
     )
-    ball = _point(row.get("ballsSmoothed")) or _point(row.get("balls"))
+    ball = _point(row.get("ballsSmoothed")) or _raw_ball(row.get("balls"))
     return {
         "timeMs": float(row["videoTimeMs"]),
         "frameNum": row.get("frameNum"),
