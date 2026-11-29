@@ -1819,5 +1819,118 @@ Two ways: **noise at test time only** (the clean model answers noisy matches) an
 Checks: the clean refits reproduced the stored final answers in 10 of 10 (fold, feature set) cases; the noise code with no noise gives byte-identical inputs; the entries and true answers are identical under every condition (checked for every match). Run time: 6.6 h of job time.
 ## Stage 11: final test on the 4 locked matches
 
-*Models trained and frozen (32 model files, hashes in `reports/phase2/stage11_manifest.json`); the locked matches have not been read yet: `python -m app.reid final-test --final-test`.*
+### Summary (plain language)
+
+The 4 locked matches (3824 Switzerland vs Cameroon, 3825 Uruguay vs South Korea, 3826 Portugal vs Ghana, 3827 Brazil vs Serbia; 18,775 re-entries) were never used for any design or tuning decision; their 8 teams never appear in the development matches. Every model was trained on all 12 development matches with settings fixed in advance, frozen (file hashes recorded), and then answered the locked matches once. **AI only is the primary result**; Hybrid (which also uses the Kalman filter's inputs) is a secondary comparison.
+
+* **AI only (primary).** XGBoost: **93.9%** top-1 (top-3 99.0%), vs the Stage 7 AI only model 88.5%: **+5.43** points (95% CI +4.76 to +6.14; Holm p < 0.0001), a clear gain. On the development matches (Stage 10, cross-validated) it had 92.8%.
+  * 30 s+ out of view (1,617 re-entries): XGBoost 81.1% vs Stage 7 68.5% (+12.62 points, 95% CI +10.10 to +15.10; not Holm-corrected).
+  * 3+ entering together (848 re-entries): XGBoost 73.0% vs Stage 7 65.0% (+8.02 points, 95% CI +4.84 to +11.21; not Holm-corrected).
+  * Other learners (AI only): LightGBM 94.0% (+0.11 vs XGBoost, not clearly different); CatBoost 93.8% (-0.11 vs XGBoost, not clearly different); Neural set model 93.6% (-0.33 vs XGBoost, not clearly different).
+  * Realistic broadcast (moderate noise on the locked matches): the clean XGBoost falls to 73.2% (-20.68 points vs its clean result); trained with the same kind of noise it reaches **90.7%**: **+17.51** points (95% CI +16.77 to +18.25; Holm p < 0.0001), a clear gain (Holm over the 2 noise comparisons).
+* **Hybrid (secondary).** XGBoost: 93.8% vs the Stage 7 Hybrid 90.0%: **+3.76** points (95% CI +3.26 to +4.28; Holm p < 0.0001), a clear gain. With moderate noise: clean model 53.1%, noise-trained 90.8% (+37.72, a clear gain).
+* **Kalman + Hungarian** (the Stage 7 algorithm, reported only): 87.7%.
+
+### What was fixed before the locked matches were read
+
+* **Models and settings** (CLAUDE.md, before any Stage 10 result): XGBoost, LightGBM, CatBoost and the neural set model, each for AI only and Hybrid; setting = the one chosen most often across the 5 Stage 10 outer folds; 3 seeds. Stage 7 models: Kalman + Hungarian (Kalman settings tuned on the 12 development matches with the Stage 1-7 grid), AI only and Hybrid (Stage 5 classifier and inputs).
+* **Family A** (14 comparisons, Holm over 14): each of the 8 models vs the Stage 7 model of the same feature set; within each feature set, LightGBM, CatBoost and neural vs XGBoost.
+* **Family B** (added after Stage 10b, before any Stage 11 run; 2 comparisons, Holm over 2): XGBoost trained with the 10b moderate noise (corners 2 m, field of view 2 degrees, positions 1 m, 10% dropped frames; Hybrid Kalman r = sigma = 1/sqrt 2 m) vs the clean XGBoost, both answering the locked matches with moderate noise (same generator, noise seed 42).
+* **Statistics**: paired block bootstrap (5-minute blocks) and McNemar on seed 1's answers; all 3 seeds shown. A clear gain / loss = 95% CI excluding 0 and Holm p < 0.05. Stage 7 models have one seed (they were defined with seed 42); the per-seed columns pair each Phase 2 seed with the same Stage 7 answers.
+
+**Top-1 on the locked matches** (re-entries; AI only first)
+
+| Feature set | Model | Re-entries | Top-1 % | Top-3 % | Top-1 per seed | 30 s+ % | 3+ together % |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | XGBoost | 18,775 | 93.9 | 99.0 | 93.9 / 93.8 / 93.9 | 81.1 | 73.0 |
+| AI only | LightGBM | 18,775 | 94.0 | 99.0 | 94.0 / 93.8 / 93.9 | 81.1 | 73.2 |
+| AI only | CatBoost | 18,775 | 93.8 | 99.0 | 93.8 / 93.8 / 93.7 | 80.7 | 73.7 |
+| AI only | Neural set model | 18,775 | 93.6 | 98.9 | 93.6 / 93.7 / 93.5 | 79.7 | 71.1 |
+| AI only | Stage 7 | 18,775 | 88.5 | 98.3 | (one seed) | 68.5 | 65.0 |
+| Hybrid | XGBoost | 18,775 | 93.8 | 99.0 | 93.8 / 93.9 / 93.8 | 80.3 | 72.3 |
+| Hybrid | LightGBM | 18,775 | 94.0 | 99.0 | 94.0 / 93.9 / 93.8 | 80.8 | 73.0 |
+| Hybrid | CatBoost | 18,775 | 93.7 | 99.0 | 93.7 / 93.7 / 93.7 | 80.1 | 72.8 |
+| Hybrid | Neural set model | 18,775 | 93.7 | 99.0 | 93.7 / 93.7 / 93.8 | 80.8 | 73.3 |
+| Hybrid | Stage 7 | 18,775 | 90.0 | 98.5 | (one seed) | 68.0 | 66.7 |
+| - | Kalman + Hungarian | 18,775 | 87.7 | 97.5 | (one seed) | 58.4 | 67.7 |
+
+**Family A: the 14 fixed comparisons** (Holm over all 14)
+
+| Feature set | Model | vs | base % | model % | points (95% CI) | McNemar p | Holm p | per seed | fixed / broken | verdict |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | XGBoost | Stage 7 | 88.5 | 93.9 | **+5.43** (+4.76 to +6.14) | < 0.0001 | < 0.0001 | +5.43 / +5.33 / +5.37 | 1,261 / 242 | a clear gain |
+| AI only | LightGBM | Stage 7 | 88.5 | 94.0 | **+5.54** (+4.85 to +6.25) | < 0.0001 | < 0.0001 | +5.54 / +5.29 / +5.40 | 1,266 / 226 | a clear gain |
+| AI only | CatBoost | Stage 7 | 88.5 | 93.8 | **+5.32** (+4.63 to +6.02) | < 0.0001 | < 0.0001 | +5.32 / +5.32 / +5.26 | 1,230 / 231 | a clear gain |
+| AI only | Neural set model | Stage 7 | 88.5 | 93.6 | **+5.10** (+4.47 to +5.81) | < 0.0001 | < 0.0001 | +5.10 / +5.24 / +5.07 | 1,303 / 346 | a clear gain |
+| AI only | LightGBM | XGBoost | 93.9 | 94.0 | **+0.11** (-0.07 to +0.28) | 0.2598 | 1.0000 | +0.11 / -0.04 / +0.03 | 168 / 147 | not clearly different |
+| AI only | CatBoost | XGBoost | 93.9 | 93.8 | **-0.11** (-0.32 to +0.09) | 0.3272 | 1.0000 | -0.11 / -0.01 / -0.11 | 178 / 198 | not clearly different |
+| AI only | Neural set model | XGBoost | 93.9 | 93.6 | **-0.33** (-0.60 to -0.09) | 0.0182 | 0.1092 | -0.33 / -0.09 / -0.30 | 303 / 365 | not clearly different |
+| Hybrid | XGBoost | Stage 7 | 90.0 | 93.8 | **+3.76** (+3.26 to +4.28) | < 0.0001 | < 0.0001 | +3.76 / +3.89 / +3.75 | 953 / 247 | a clear gain |
+| Hybrid | LightGBM | Stage 7 | 90.0 | 94.0 | **+3.97** (+3.47 to +4.48) | < 0.0001 | < 0.0001 | +3.97 / +3.87 / +3.80 | 969 / 224 | a clear gain |
+| Hybrid | CatBoost | Stage 7 | 90.0 | 93.7 | **+3.72** (+3.25 to +4.21) | < 0.0001 | < 0.0001 | +3.72 / +3.72 / +3.72 | 942 / 243 | a clear gain |
+| Hybrid | Neural set model | Stage 7 | 90.0 | 93.7 | **+3.71** (+3.20 to +4.25) | < 0.0001 | < 0.0001 | +3.71 / +3.71 / +3.75 | 1,046 / 349 | a clear gain |
+| Hybrid | LightGBM | XGBoost | 93.8 | 94.0 | **+0.21** (+0.00 to +0.43) | 0.0460 | 0.2298 | +0.21 / -0.02 / +0.05 | 201 / 162 | not clearly different |
+| Hybrid | CatBoost | XGBoost | 93.8 | 93.7 | **-0.04** (-0.29 to +0.19) | 0.7628 | 1.0000 | -0.04 / -0.17 / -0.03 | 194 / 201 | not clearly different |
+| Hybrid | Neural set model | XGBoost | 93.8 | 93.7 | **-0.05** (-0.35 to +0.26) | 0.7505 | 1.0000 | -0.05 / -0.18 / +0.01 | 312 / 321 | not clearly different |
+
+**Family A by time out of view and group size** (points; not Holm-corrected)
+
+| Feature set | Model | vs | <1 s | 1-5 s | 5-10 s | 10-30 s | 30-60 s | 60 s+ | alone | 2 together | 3+ together |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | XGBoost | Stage 7 | +0.00 | +1.86 | +6.82 | +11.50 | +14.19 | +7.55 | +5.26 | +5.96 | +8.02 |
+| AI only | LightGBM | Stage 7 | -0.08 | +1.88 | +6.94 | +11.98 | +13.79 | +8.59 | +5.28 | +7.25 | +8.25 |
+| AI only | CatBoost | Stage 7 | +0.04 | +1.85 | +6.50 | +11.45 | +13.38 | +8.33 | +5.05 | +6.74 | +8.73 |
+| AI only | Neural set model | Stage 7 | +0.04 | +1.66 | +6.70 | +10.96 | +12.73 | +6.25 | +4.93 | +6.82 | +6.13 |
+| AI only | LightGBM | XGBoost | -0.08 | +0.01 | +0.12 | +0.49 | -0.41 | +1.04 | +0.02 | +1.30 | +0.24 |
+| AI only | CatBoost | XGBoost | +0.04 | -0.01 | -0.33 | -0.05 | -0.81 | +0.78 | -0.21 | +0.78 | +0.71 |
+| AI only | Neural set model | XGBoost | +0.04 | -0.20 | -0.12 | -0.54 | -1.46 | -1.30 | -0.33 | +0.86 | -1.89 |
+| Hybrid | XGBoost | Stage 7 | +0.00 | +0.74 | +3.41 | +8.66 | +12.25 | +12.50 | +3.65 | +4.06 | +5.54 |
+| Hybrid | LightGBM | Stage 7 | +0.00 | +0.86 | +3.89 | +8.83 | +12.49 | +13.54 | +3.84 | +4.15 | +6.25 |
+| Hybrid | CatBoost | Stage 7 | +0.00 | +0.72 | +3.65 | +8.43 | +12.25 | +11.46 | +3.52 | +4.92 | +6.01 |
+| Hybrid | Neural set model | Stage 7 | -0.04 | +0.54 | +3.53 | +8.55 | +12.17 | +14.58 | +3.57 | +3.63 | +6.60 |
+| Hybrid | LightGBM | XGBoost | +0.00 | +0.12 | +0.48 | +0.18 | +0.24 | +1.04 | +0.19 | +0.09 | +0.71 |
+| Hybrid | CatBoost | XGBoost | +0.00 | -0.03 | +0.24 | -0.23 | +0.00 | -1.04 | -0.13 | +0.86 | +0.47 |
+| Hybrid | Neural set model | XGBoost | -0.04 | -0.20 | +0.12 | -0.10 | -0.08 | +2.08 | -0.08 | -0.43 | +1.06 |
+
+**Top-1 % by time out of view**
+
+| Feature set | Time out of view | n | XGBoost | LightGBM | CatBoost | Neural set model | Stage 7 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | <1 s | 2,510 | 99.9 | 99.8 | 100.0 | 100.0 | 99.9 |
+| AI only | 1-5 s | 7,402 | 98.9 | 98.9 | 98.9 | 98.7 | 97.0 |
+| AI only | 5-10 s | 3,341 | 93.2 | 93.3 | 92.9 | 93.1 | 86.4 |
+| AI only | 10-30 s | 3,905 | 86.5 | 87.0 | 86.4 | 85.9 | 75.0 |
+| AI only | 30-60 s | 1,233 | 80.8 | 80.4 | 80.0 | 79.3 | 66.6 |
+| AI only | 60 s+ | 384 | 82.3 | 83.3 | 83.1 | 81.0 | 74.7 |
+| Hybrid | <1 s | 2,510 | 100.0 | 100.0 | 100.0 | 99.9 | 100.0 |
+| Hybrid | 1-5 s | 7,402 | 98.9 | 99.0 | 98.8 | 98.7 | 98.1 |
+| Hybrid | 5-10 s | 3,341 | 92.8 | 93.3 | 93.1 | 93.0 | 89.4 |
+| Hybrid | 10-30 s | 3,905 | 86.5 | 86.7 | 86.3 | 86.4 | 77.9 |
+| Hybrid | 30-60 s | 1,233 | 79.2 | 79.5 | 79.2 | 79.2 | 67.0 |
+| Hybrid | 60 s+ | 384 | 83.9 | 84.9 | 82.8 | 85.9 | 71.4 |
+
+**Top-1 % by group size**
+
+| Feature set | Group size | n | XGBoost | LightGBM | CatBoost | Neural set model | Stage 7 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | alone | 16,769 | 95.2 | 95.2 | 95.0 | 94.9 | 90.0 |
+| AI only | 2 together | 1,158 | 90.2 | 91.5 | 90.9 | 91.0 | 84.2 |
+| AI only | 3+ together | 848 | 73.0 | 73.2 | 73.7 | 71.1 | 65.0 |
+| Hybrid | alone | 16,769 | 95.0 | 95.2 | 94.9 | 95.0 | 91.4 |
+| Hybrid | 2 together | 1,158 | 91.3 | 91.4 | 92.1 | 90.8 | 87.2 |
+| Hybrid | 3+ together | 848 | 72.3 | 73.0 | 72.8 | 73.3 | 66.7 |
+
+**Family B: realistic broadcast (moderate noise on the locked matches)** (Holm over 2)
+
+| Feature set | clean XGBoost, clean matches % | clean XGBoost, noisy matches % | drop (reported only) | noise-trained XGBoost, noisy matches % | noise-trained vs clean (95% CI) | Holm p | per seed | 30 s+ | 3+ together | verdict |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AI only | 93.9 | 73.2 | -20.68 | 90.7 | **+17.51** (+16.77 to +18.25) | < 0.0001 | +17.51 / +16.58 / +17.01 | +1.86 | +15.68 | a clear gain |
+| Hybrid | 93.8 | 53.1 | -40.66 | 90.8 | **+37.72** (+36.72 to +38.83) | < 0.0001 | +37.72 / +37.53 / +39.25 | +1.36 | +27.59 | a clear gain |
+
+### Checks
+
+* Off-camera positions blanked on every locked match: every input of every model identical.
+* Moderate noise: entries and true answers identical to the clean matches (checked per match); dropped in-view frames: 3824 9.9%, 3825 9.9%, 3826 9.9%, 3827 9.9%.
+* Same input matrices in the tree and neural processes: yes.
+* 32 frozen model files, each checked against its manifest hash before use (trained 2026-11-29 20:39:58).
 
