@@ -1,0 +1,689 @@
+{
+  "match_id": "3812",
+  "export": "exports\\3812",
+  "test_frames": [
+    60393,
+    86275
+  ],
+  "camera": {
+    "frozen": {
+      "held_pct": 42.0,
+      "held_pct_test_part": 44.0,
+      "held_stretches": 72,
+      "held_stretches_over_5s": 46,
+      "held_stretches_over_30s": 13,
+      "longest_held_s": 77.5,
+      "median_held_s": 14.3,
+      "held_minutes_total": 20.1
+    },
+    "fixed": {
+      "held_pct": 27.0,
+      "held_pct_test_part": 27.6,
+      "held_stretches": 102,
+      "held_stretches_over_5s": 39,
+      "held_stretches_over_30s": 4,
+      "longest_held_s": 55.3,
+      "median_held_s": 3.1,
+      "held_minutes_total": 12.9
+    },
+    "test_reentries": {
+      "frozen": 709,
+      "fixed": 831
+    },
+    "test_reentries_held": {
+      "frozen": 81,
+      "fixed": 31
+    }
+  },
+  "checks": {
+    "v1_runner_identical_to_v1_code": true
+  },
+  "settings_kept": {
+    "v2": {
+      "speed": 2.0,
+      "a": 5.0,
+      "w_max": 0.25,
+      "t_half": 15.0,
+      "cell": 5.0,
+      "T": 2.0
+    },
+    "v3": {
+      "speed": 2.0,
+      "a": 5.0,
+      "w_max": 0.25,
+      "t_half": 60.0,
+      "cell": 5.0,
+      "T": 2.0,
+      "t_cap": 3.0,
+      "window": 0.5,
+      "variant": "rel_xy"
+    }
+  },
+  "v3_retuned": {
+    "speed": 2.0,
+    "a": 3.0,
+    "w_max": 0.5,
+    "t_half": 30.0,
+    "cell": 5.0,
+    "T": 2.0,
+    "t_cap": 8.0,
+    "window": 0.5,
+    "variant": "rel_xy"
+  },
+  "tuning": {
+    "validation_events": 229,
+    "grid": {
+      "cell": [
+        "5.0",
+        "10.0"
+      ],
+      "dist": [
+        "10.0",
+        "20.0",
+        "inf"
+      ],
+      "who": [
+        "both",
+        "team",
+        "opp"
+      ],
+      "mix": [
+        "1.0",
+        "0.5"
+      ],
+      "u_max": [
+        0.0,
+        0.1,
+        0.25,
+        0.5,
+        1.0,
+        2.0
+      ],
+      "u_half": [
+        2.0,
+        15.0,
+        60.0
+      ]
+    },
+    "settings_tried": 541,
+    "chosen": {
+      "v4": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 60.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 3.0,
+        "window": 0.5,
+        "variant": "rel_xy",
+        "u_max": 0.25,
+        "u_half": 2.0,
+        "partner_cell": 5.0,
+        "partner_dist": 20.0,
+        "partner_who": "both",
+        "partner_mix": 1.0
+      },
+      "v4_team": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 60.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 3.0,
+        "window": 0.5,
+        "variant": "rel_xy",
+        "u_max": 0.25,
+        "u_half": 2.0,
+        "partner_cell": 10.0,
+        "partner_dist": Infinity,
+        "partner_who": "team",
+        "partner_mix": 1.0
+      },
+      "v4_opp": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 60.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 3.0,
+        "window": 0.5,
+        "variant": "rel_xy",
+        "u_max": 0.25,
+        "u_half": 2.0,
+        "partner_cell": 5.0,
+        "partner_dist": 20.0,
+        "partner_who": "opp",
+        "partner_mix": 0.5
+      },
+      "v4_free": {
+        "speed": 2.0,
+        "a": 5.0,
+        "w_max": 0.25,
+        "t_half": 60.0,
+        "cell": 5.0,
+        "T": 2.0,
+        "t_cap": 3.0,
+        "window": 0.5,
+        "variant": "rel_xy",
+        "u_max": 0.25,
+        "u_half": 2.0,
+        "partner_cell": 5.0,
+        "partner_dist": 20.0,
+        "partner_who": "both",
+        "partner_mix": 1.0
+      }
+    },
+    "validation_top1": {
+      "v3": 79.5,
+      "v4": 82.5,
+      "v4_team": 82.1,
+      "v4_opp": 82.5,
+      "v4_free": 82.5
+    }
+  },
+  "events": 831,
+  "hard_n": 615,
+  "all": {
+    "random": {
+      "top1": 23.9,
+      "top3": 61.2
+    },
+    "last_seen": {
+      "top1": 79.7,
+      "top3": 95.5
+    },
+    "v1": {
+      "top1": 57.6,
+      "top3": 85.9
+    },
+    "v2": {
+      "top1": 83.8,
+      "top3": 96.1
+    },
+    "v3": {
+      "top1": 88.8,
+      "top3": 97.2
+    },
+    "v4": {
+      "top1": 87.7,
+      "top3": 98.0
+    },
+    "v4_team": {
+      "top1": 87.0,
+      "top3": 97.1
+    },
+    "v4_opp": {
+      "top1": 88.3,
+      "top3": 97.5
+    },
+    "v4_free": {
+      "top1": 87.7,
+      "top3": 98.0
+    },
+    "v3_retuned": {
+      "top1": 88.6,
+      "top3": 97.4
+    }
+  },
+  "hard": {
+    "random": {
+      "top1": 23.5,
+      "top3": 60.9
+    },
+    "last_seen": {
+      "top1": 74.6,
+      "top3": 94.3
+    },
+    "v1": {
+      "top1": 45.7,
+      "top3": 82.0
+    },
+    "v2": {
+      "top1": 79.7,
+      "top3": 95.0
+    },
+    "v3": {
+      "top1": 85.7,
+      "top3": 96.4
+    },
+    "v4": {
+      "top1": 84.9,
+      "top3": 97.2
+    },
+    "v4_team": {
+      "top1": 83.9,
+      "top3": 96.3
+    },
+    "v4_opp": {
+      "top1": 85.7,
+      "top3": 96.6
+    },
+    "v4_free": {
+      "top1": 84.9,
+      "top3": 97.2
+    },
+    "v3_retuned": {
+      "top1": 85.5,
+      "top3": 96.6
+    }
+  },
+  "group_entries": {
+    "n": 113,
+    "random": 15.5,
+    "last_seen": 60.2,
+    "v1": 39.8,
+    "v2": 75.2,
+    "v3": 76.1,
+    "v4": 80.5,
+    "v4_team": 77.0,
+    "v4_opp": 76.1,
+    "v4_free": 80.5,
+    "v3_retuned": 78.8
+  },
+  "by_camera": {
+    "camera held": {
+      "n": 31,
+      "random": 25.1,
+      "last_seen": 71.0,
+      "v1": 41.9,
+      "v2": 64.5,
+      "v3": 83.9,
+      "v4": 74.2,
+      "v4_team": 83.9,
+      "v4_opp": 77.4,
+      "v4_free": 74.2,
+      "v3_retuned": 77.4
+    },
+    "camera moving": {
+      "n": 800,
+      "random": 23.8,
+      "last_seen": 80.0,
+      "v1": 58.2,
+      "v2": 84.5,
+      "v3": 89.0,
+      "v4": 88.2,
+      "v4_team": 87.1,
+      "v4_opp": 88.8,
+      "v4_free": 88.2,
+      "v3_retuned": 89.0
+    }
+  },
+  "by_time_away": {
+    "< 1 s": {
+      "n": 146,
+      "random": 21.5,
+      "last_seen": 100.0,
+      "v1": 74.0,
+      "v2": 99.3,
+      "v3": 99.3,
+      "v4": 99.3,
+      "v4_team": 99.3,
+      "v4_opp": 99.3,
+      "v4_free": 99.3,
+      "v3_retuned": 99.3
+    },
+    "1-5 s": {
+      "n": 326,
+      "random": 23.9,
+      "last_seen": 89.3,
+      "v1": 58.9,
+      "v2": 91.4,
+      "v3": 96.6,
+      "v4": 92.6,
+      "v4_team": 93.3,
+      "v4_opp": 93.6,
+      "v4_free": 92.6,
+      "v3_retuned": 97.2
+    },
+    "5-30 s": {
+      "n": 296,
+      "random": 23.6,
+      "last_seen": 63.5,
+      "v1": 49.0,
+      "v2": 72.6,
+      "v3": 79.1,
+      "v4": 79.4,
+      "v4_team": 76.7,
+      "v4_opp": 80.1,
+      "v4_free": 79.4,
+      "v3_retuned": 78.0
+    },
+    "> 30 s": {
+      "n": 63,
+      "random": 30.9,
+      "last_seen": 58.7,
+      "v1": 54.0,
+      "v2": 60.3,
+      "v3": 69.8,
+      "v4": 74.6,
+      "v4_team": 74.6,
+      "v4_opp": 74.6,
+      "v4_free": 74.6,
+      "v3_retuned": 68.3
+    }
+  },
+  "pairs": [
+    {
+      "pair": "Sabaly / Koulibaly",
+      "v1": 10,
+      "v2": 5,
+      "v3": 1,
+      "v4": 1
+    },
+    {
+      "pair": "Koulibaly / Cissé",
+      "v1": 10,
+      "v2": 6,
+      "v3": 2,
+      "v4": 2
+    },
+    {
+      "pair": "Kouyaté / N. Mendy (CM)",
+      "v1": 5,
+      "v2": 4,
+      "v3": 1,
+      "v4": 2
+    },
+    {
+      "pair": "Blind / de Jong",
+      "v1": 10,
+      "v2": 5,
+      "v3": 3,
+      "v4": 2
+    },
+    {
+      "pair": "Gakpo / Dumfries",
+      "v1": 5,
+      "v2": 5,
+      "v3": 2,
+      "v4": 1
+    }
+  ],
+  "significance": {
+    "v4_vs_v3": {
+      "only_first_right": 25,
+      "only_second_right": 34,
+      "p_value": 0.3
+    },
+    "v4_vs_last_seen": {
+      "only_first_right": 104,
+      "only_second_right": 37,
+      "p_value": 1.5e-08
+    },
+    "v4_team_vs_v3": {
+      "only_first_right": 18,
+      "only_second_right": 33,
+      "p_value": 0.049
+    },
+    "v4_opp_vs_v3": {
+      "only_first_right": 22,
+      "only_second_right": 26,
+      "p_value": 0.67
+    }
+  },
+  "quick_match": {
+    "v1": {
+      "decided_pct": 26.0,
+      "right_when_decided_pct": 91.7
+    },
+    "v2": {
+      "decided_pct": 31.2,
+      "right_when_decided_pct": 96.5
+    },
+    "v3": {
+      "decided_pct": 32.5,
+      "right_when_decided_pct": 98.1
+    },
+    "v4": {
+      "decided_pct": 32.5,
+      "right_when_decided_pct": 98.1
+    }
+  },
+  "before_after": {
+    "random": {
+      "top1": [
+        24.9,
+        23.9
+      ],
+      "top3": [
+        63.3,
+        61.2
+      ],
+      "hard_top1": [
+        24.2,
+        23.5
+      ],
+      "held_top1": [
+        24.4,
+        25.1
+      ],
+      "moving_top1": [
+        24.9,
+        23.8
+      ],
+      "away < 1 s": [
+        23.7,
+        21.5
+      ],
+      "away 1-5 s": [
+        24.4,
+        23.9
+      ],
+      "away 5-30 s": [
+        24.3,
+        23.6
+      ],
+      "away > 30 s": [
+        31.0,
+        30.9
+      ]
+    },
+    "last_seen": {
+      "top1": [
+        76.3,
+        79.7
+      ],
+      "top3": [
+        95.2,
+        95.5
+      ],
+      "hard_top1": [
+        71.5,
+        74.6
+      ],
+      "held_top1": [
+        63.0,
+        71.0
+      ],
+      "moving_top1": [
+        78.0,
+        80.0
+      ],
+      "away < 1 s": [
+        100.0,
+        100.0
+      ],
+      "away 1-5 s": [
+        87.7,
+        89.3
+      ],
+      "away 5-30 s": [
+        62.9,
+        63.5
+      ],
+      "away > 30 s": [
+        51.5,
+        58.7
+      ]
+    },
+    "v1": {
+      "top1": [
+        56.0,
+        57.6
+      ],
+      "top3": [
+        87.2,
+        85.9
+      ],
+      "hard_top1": [
+        45.5,
+        45.7
+      ],
+      "held_top1": [
+        45.7,
+        41.9
+      ],
+      "moving_top1": [
+        57.3,
+        58.2
+      ],
+      "away < 1 s": [
+        70.4,
+        74.0
+      ],
+      "away 1-5 s": [
+        58.1,
+        58.9
+      ],
+      "away 5-30 s": [
+        48.2,
+        49.0
+      ],
+      "away > 30 s": [
+        57.4,
+        54.0
+      ]
+    },
+    "v2": {
+      "top1": [
+        81.2,
+        83.8
+      ],
+      "top3": [
+        95.8,
+        96.1
+      ],
+      "hard_top1": [
+        77.8,
+        79.7
+      ],
+      "held_top1": [
+        60.5,
+        64.5
+      ],
+      "moving_top1": [
+        83.9,
+        84.5
+      ],
+      "away < 1 s": [
+        99.1,
+        99.3
+      ],
+      "away 1-5 s": [
+        90.5,
+        91.4
+      ],
+      "away 5-30 s": [
+        70.7,
+        72.6
+      ],
+      "away > 30 s": [
+        61.8,
+        60.3
+      ]
+    },
+    "v3": {
+      "top1": [
+        87.6,
+        88.8
+      ],
+      "top3": [
+        97.7,
+        97.2
+      ],
+      "hard_top1": [
+        84.9,
+        85.7
+      ],
+      "held_top1": [
+        76.5,
+        83.9
+      ],
+      "moving_top1": [
+        89.0,
+        89.0
+      ],
+      "away < 1 s": [
+        99.1,
+        99.3
+      ],
+      "away 1-5 s": [
+        96.8,
+        96.6
+      ],
+      "away 5-30 s": [
+        77.9,
+        79.1
+      ],
+      "away > 30 s": [
+        75.0,
+        69.8
+      ]
+    }
+  },
+  "before_after_n": {
+    "events": [
+      709,
+      831
+    ],
+    "hard": [
+      550,
+      615
+    ],
+    "held": [
+      81,
+      31
+    ],
+    "away < 1 s": [
+      108,
+      146
+    ],
+    "away 1-5 s": [
+      253,
+      326
+    ],
+    "away 5-30 s": [
+      280,
+      296
+    ],
+    "away > 30 s": [
+      68,
+      63
+    ]
+  },
+  "chained_v4": {
+    "top1": 25.6,
+    "top3": 43.9,
+    "truth_not_in_candidates_pct": 42.0,
+    "wrong_runs": 127,
+    "mean_wrong_run": 4.87,
+    "longest_wrong_run": 36,
+    "recovery_pct": 20.4,
+    "misnamed_on_screen_mean_pct": 68.3,
+    "misnamed_on_screen_last_5min_pct": 79.3
+  },
+  "headline": {
+    "v4_top1": 87.7,
+    "v3_top1": 88.8,
+    "v4_beats_v3": false,
+    "v4_vs_v3_discordant": [
+      25,
+      34
+    ],
+    "v4_vs_v3_p": 0.3,
+    "v4_chained_top1": 25.6
+  }
+}

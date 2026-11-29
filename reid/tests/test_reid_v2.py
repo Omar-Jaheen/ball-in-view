@@ -4,7 +4,10 @@ from pathlib import Path
 
 import numpy as np
 
-from reid.data import DEFAULT_EXPORT_DIR, build_view
+from reid.data import build_view
+
+# The V1-V3 numbers in the reports come from the frozen-camera export (kept after the camera fix).
+FROZEN_EXPORT = Path("exports") / "3812_frozen"
 from reid.model import Candidate, Grid, train_heatmaps
 from reid.tests.test_reid import make_match
 from reid.v2.model import V2Params, assign_group, heat_weight, predict_v2_score, quick_match_v2
@@ -177,11 +180,11 @@ class V1UnchangedTests(unittest.TestCase):
         for a, b in zip(v1, v2.results):
             self.assertEqual(ranking_for(a, "pipe_heatmap"), b.ranking)
 
-    @unittest.skipUnless((Path(DEFAULT_EXPORT_DIR) / "arrays.npz").exists(), "needs the 3812 export")
+    @unittest.skipUnless((FROZEN_EXPORT / "arrays.npz").exists(), "needs the frozen 3812 export")
     def test_v1_headline_numbers_are_unchanged(self):
         from reid.evaluate import run, summarise
 
-        s = summarise(run(DEFAULT_EXPORT_DIR, log=lambda *_: None))
+        s = summarise(run(FROZEN_EXPORT, log=lambda *_: None))
         saved = json.loads(Path("reid/results/results.json").read_text(encoding="utf-8"))
         for setting in ("a", "b"):
             self.assertEqual(s["settings"][setting]["events"], saved["settings"][setting]["events"])

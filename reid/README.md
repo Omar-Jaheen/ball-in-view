@@ -115,6 +115,46 @@ It takes the same options as the V1 and V2 commands.
 | `v3/plots.py` | The V3 plots. |
 | `tests/test_reid_v3.py` | V3 unit tests. |
 
+## Camera fix and V4
+
+[REPORT_V4.md](REPORT_V4.md) explains the camera fix, V1–V3 before vs after it, and V4 (the
+partner model).
+
+**The camera fix** is one small change in `app/data_source.py`: when the smoothed ball is missing,
+the camera now uses the first valid point in PFF's raw `balls` list. Since the fix:
+
+- `exports/3812/` holds the **fixed-camera** export, made with
+  `python -m app.export_camera --match 3812 --period 1`.
+- The old **frozen-camera** export is kept in `exports/3812_frozen/`.
+- The V1–V3 results in `reid/results/` (results.json, v2_summary.json, v3_summary.json) are the
+  frozen-camera numbers. Rerun them with `--export-dir exports/3812_frozen`.
+
+**6. Run V4.** It takes about 1.5 minutes and does three things:
+
+1. Re-runs V1–V3 on the fixed camera with their old settings, plus V3 re-tuned on the new
+   practice part.
+2. Tunes V4 on validation and runs it on the test, together with the extra rows (teammates only,
+   opponents only, free pick).
+3. Runs V4 in chained mode.
+
+It writes:
+
+- `reid/results/v4_summary.json`, `v4_tables.md` and `v4_tuning_grid.csv`;
+- `reid/plots/v4/*.png`.
+
+```powershell
+python -m reid.v4.evaluate
+```
+
+| File | What it does |
+| --- | --- |
+| `v4/partner.py` | The partner model: who is on camera with whom, where each player stands relative to each partner, and the partner clue. |
+| `v4/replay.py` | V4's pipeline (V3 + partner clue) in independent or chained scoring. |
+| `v4/tune.py` | Validation set and search for the partner settings. It never reads past 70 % of the half. |
+| `v4/evaluate.py` | Camera before/after numbers, V1–V3 re-run, V4 and its variants, V4 chained. |
+| `v4/plots.py` | The V4 plots. |
+| `tests/test_reid_v4.py` | V4 unit tests. The camera-fix test is `tests/test_raw_ball_list.py` (repository root). |
+
 ## Files
 
 | File | What it does |

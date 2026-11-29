@@ -6,7 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from reid.data import DEFAULT_EXPORT_DIR, build_view
+from reid.data import build_view
+
+# The V1-V3 numbers in the reports come from the frozen-camera export (kept after the camera fix).
+FROZEN_EXPORT = Path("exports") / "3812_frozen"
 from reid.model import Candidate, Grid, train_heatmaps
 from reid.tests.test_reid_v2 import long_match
 from reid.v2.model import V2Params, v2_log_score
@@ -17,7 +20,7 @@ from reid.v3.replay import collect_groups, score_groups, train_models
 from reid.v3.state import exit_velocity, training_points, walk
 from reid.v3.tune import build_validation_v3, tune_v3
 
-HAS_EXPORT = (Path(DEFAULT_EXPORT_DIR) / "arrays.npz").exists()
+HAS_EXPORT = (FROZEN_EXPORT / "arrays.npz").exists()
 
 
 def running_match():
@@ -168,11 +171,11 @@ class V1V2UnchangedTests(unittest.TestCase):
         from reid.v2.evaluate import acc
         from reid.v2.tune import build_validation, grid_search
 
-        s1 = summarise_v1(run_v1(DEFAULT_EXPORT_DIR, log=lambda *_: None))
+        s1 = summarise_v1(run_v1(FROZEN_EXPORT, log=lambda *_: None))
         self.assertEqual(s1["settings"]["a"]["all"]["pipe_heatmap"]["top1"], 56.0)
         self.assertEqual(s1["settings"]["a"]["all"]["last_seen"]["top1"], 76.3)
 
-        m = load_export()
+        m = load_export(FROZEN_EXPORT)
         view, key = build_view(m)
         teams = [s.team for s in m.slots]
         gk = {s.slot for s in m.slots if s.position == "GK"}
