@@ -1,0 +1,847 @@
+{
+  "checks": [
+    {
+      "check": "Offset direction is the same in training (X - P) and at a re-entry (entry - P)",
+      "pass": true,
+      "detail": "X always 10 m right of P in training: vote for an entry 10 m right of P = +3.96, 10 m left = -0.66"
+    },
+    {
+      "check": "Team sides / pitch orientation handled the same in training and test",
+      "pass": true,
+      "detail": "periods in the export: [1]; maps, validation and test all come from the same half, so nobody changes ends; positions are used as stored, no flipping anywhere"
+    },
+    {
+      "check": "Players entering on the same frame are not used as each other's partners",
+      "pass": true,
+      "detail": "0 of 1060 re-entries had a same-frame newcomer among the partners (partners = tracks already named before this frame's newcomers are revealed, replay.py line 107 vs 135)"
+    },
+    {
+      "check": "Only past training frames are used for the maps",
+      "pass": true,
+      "detail": "maps for validation use frames [0, 51765); validation re-entries start at 51765. Maps for the test use [0, 60393); test re-entries start at 60393. Re-entries before their map's end: 0. (Unit test test_training_uses_only_frames_before_end also changes future frames and gets identical maps.)"
+    },
+    {
+      "check": "Maps normalised per pair (no player gets large values just for having more data)",
+      "pass": null,
+      "detail": {
+        "validation": {
+          "min": -3.95,
+          "p5": -2.77,
+          "median": 0.65,
+          "p95": 2.54,
+          "max": 3.19,
+          "share_zero": 19.8,
+          "top_mean_players": [
+            [
+              "Cheikhou Kouyaté",
+              1.08
+            ],
+            [
+              "Youssouf Sabaly",
+              0.98
+            ],
+            [
+              "Krépin Diatta",
+              0.9
+            ]
+          ],
+          "bottom_mean_players": [
+            [
+              "Steven Bergwijn",
+              0.34
+            ],
+            [
+              "Edouard Mendy",
+              -0.3
+            ],
+            [
+              "Andries Noppert",
+              -0.38
+            ]
+          ]
+        },
+        "test": {
+          "min": -4.09,
+          "p5": -2.77,
+          "median": 1.24,
+          "p95": 2.48,
+          "max": 3.29,
+          "share_zero": 0.5,
+          "top_mean_players": [
+            [
+              "Cheikhou Kouyaté",
+              1.42
+            ],
+            [
+              "Frenkie de Jong",
+              1.3
+            ],
+            [
+              "Nampalys Mendy",
+              1.29
+            ]
+          ],
+          "bottom_mean_players": [
+            [
+              "Ismaïla Sarr",
+              0.29
+            ],
+            [
+              "Edouard Mendy",
+              -0.19
+            ],
+            [
+              "Andries Noppert",
+              -0.41
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "check": "With u = 0, V4 = V3 exactly (test part)",
+      "pass": true,
+      "detail": "831 re-entries compared, rankings identical: True"
+    }
+  ],
+  "measurements": {
+    "validation": {
+      "alone": {
+        "< 1 s": {
+          "n": 18,
+          "close": 100.0,
+          "clue": 66.7,
+          "v3": 100.0,
+          "v4": 100.0,
+          "clue_informative": 100.0
+        },
+        "1-2 s": {
+          "n": 36,
+          "close": 97.2,
+          "clue": 72.2,
+          "v3": 100.0,
+          "v4": 100.0,
+          "clue_informative": 100.0
+        },
+        "2-5 s": {
+          "n": 45,
+          "close": 75.6,
+          "clue": 62.6,
+          "v3": 97.8,
+          "v4": 97.8,
+          "clue_informative": 71.1
+        },
+        "5-10 s": {
+          "n": 27,
+          "close": 48.1,
+          "clue": 70.7,
+          "v3": 96.3,
+          "v4": 92.6,
+          "clue_informative": 96.3
+        },
+        "10-20 s": {
+          "n": 53,
+          "close": 37.7,
+          "clue": 69.8,
+          "v3": 60.4,
+          "v4": 69.8,
+          "clue_informative": 100.0
+        },
+        "20-30 s": {
+          "n": 32,
+          "close": 46.9,
+          "clue": 28.1,
+          "v3": 65.6,
+          "v4": 62.5,
+          "clue_informative": 65.6
+        },
+        "> 30 s": {
+          "n": 11,
+          "close": 54.5,
+          "clue": 46.3,
+          "v3": 63.6,
+          "v4": 54.5,
+          "clue_informative": 90.9
+        }
+      },
+      "nearest_k": {
+        "team, k=1": {
+          "all": 52.9,
+          "< 1 s": 55.6,
+          "1-2 s": 69.7,
+          "2-5 s": 53.7,
+          "5-10 s": 48.8,
+          "10-20 s": 54.7,
+          "20-30 s": 31.2,
+          "> 30 s": 55.4
+        },
+        "team, k=2": {
+          "all": 55.7,
+          "< 1 s": 66.7,
+          "1-2 s": 64.1,
+          "2-5 s": 60.4,
+          "5-10 s": 59.9,
+          "10-20 s": 54.7,
+          "20-30 s": 31.2,
+          "> 30 s": 55.4
+        },
+        "team, k=3": {
+          "all": 57.5,
+          "< 1 s": 66.7,
+          "1-2 s": 69.7,
+          "2-5 s": 58.2,
+          "5-10 s": 67.3,
+          "10-20 s": 54.7,
+          "20-30 s": 37.5,
+          "> 30 s": 46.3
+        },
+        "team, k=5": {
+          "all": 56.6,
+          "< 1 s": 61.1,
+          "1-2 s": 64.1,
+          "2-5 s": 62.6,
+          "5-10 s": 74.7,
+          "10-20 s": 56.6,
+          "20-30 s": 25.0,
+          "> 30 s": 46.3
+        },
+        "team, k=all": {
+          "all": 57.9,
+          "< 1 s": 66.7,
+          "1-2 s": 66.9,
+          "2-5 s": 62.6,
+          "5-10 s": 74.7,
+          "10-20 s": 58.5,
+          "20-30 s": 25.0,
+          "> 30 s": 46.3
+        },
+        "both, k=1": {
+          "all": 56.0,
+          "< 1 s": 61.1,
+          "1-2 s": 55.6,
+          "2-5 s": 56.0,
+          "5-10 s": 63.3,
+          "10-20 s": 64.2,
+          "20-30 s": 37.5,
+          "> 30 s": 46.3
+        },
+        "both, k=2": {
+          "all": 61.9,
+          "< 1 s": 77.8,
+          "1-2 s": 66.7,
+          "2-5 s": 58.2,
+          "5-10 s": 74.4,
+          "10-20 s": 64.2,
+          "20-30 s": 40.6,
+          "> 30 s": 55.4
+        },
+        "both, k=3": {
+          "all": 61.9,
+          "< 1 s": 72.2,
+          "1-2 s": 72.2,
+          "2-5 s": 62.6,
+          "5-10 s": 70.7,
+          "10-20 s": 64.2,
+          "20-30 s": 37.5,
+          "> 30 s": 46.3
+        },
+        "both, k=5": {
+          "all": 62.3,
+          "< 1 s": 66.7,
+          "1-2 s": 63.9,
+          "2-5 s": 67.1,
+          "5-10 s": 70.7,
+          "10-20 s": 69.8,
+          "20-30 s": 37.5,
+          "> 30 s": 46.3
+        },
+        "both, k=all": {
+          "all": 61.4,
+          "< 1 s": 66.7,
+          "1-2 s": 72.2,
+          "2-5 s": 62.6,
+          "5-10 s": 70.7,
+          "10-20 s": 69.8,
+          "20-30 s": 28.1,
+          "> 30 s": 46.3
+        }
+      },
+      "confidence": {
+        "true player, strong partners within 10 m": {
+          "0": {
+            "n": 121,
+            "clue_top1": 49.9
+          },
+          "1": {
+            "n": 52,
+            "clue_top1": 75.0
+          },
+          "2": {
+            "n": 32,
+            "clue_top1": 71.9
+          },
+          "3+": {
+            "n": 17,
+            "clue_top1": 82.4
+          }
+        },
+        "true player, strong partners within 20 m": {
+          "0": {
+            "n": 62,
+            "clue_top1": 34.5
+          },
+          "1": {
+            "n": 41,
+            "clue_top1": 65.9
+          },
+          "2": {
+            "n": 38,
+            "clue_top1": 55.3
+          },
+          "3+": {
+            "n": 81,
+            "clue_top1": 82.7
+          }
+        },
+        "V3's top candidate (usable by the system), strong partners within 10 m": {
+          "0": {
+            "n": 127,
+            "clue_top1": 50.7
+          },
+          "1": {
+            "n": 46,
+            "clue_top1": 73.9
+          },
+          "2": {
+            "n": 32,
+            "clue_top1": 75.0
+          },
+          "3+": {
+            "n": 17,
+            "clue_top1": 82.4
+          }
+        },
+        "V3's top candidate (usable by the system), strong partners within 20 m": {
+          "0": {
+            "n": 66,
+            "clue_top1": 38.4
+          },
+          "1": {
+            "n": 40,
+            "clue_top1": 65.0
+          },
+          "2": {
+            "n": 39,
+            "clue_top1": 56.4
+          },
+          "3+": {
+            "n": 77,
+            "clue_top1": 81.8
+          }
+        },
+        "agreement of the 3 nearest voters": {
+          "nearest voters agree": {
+            "n": 75,
+            "clue_top1": 88.0,
+            "v4_top1": 94.7,
+            "v3_top1": 93.3
+          },
+          "nearest voters disagree": {
+            "n": 121,
+            "clue_top1": 56.2,
+            "v4_top1": 76.9,
+            "v3_top1": 76.0
+          },
+          "no voter": {
+            "n": 26,
+            "clue_top1": 9.1,
+            "v4_top1": 84.6,
+            "v3_top1": 84.6
+          }
+        }
+      },
+      "ratio": {
+        "< 1 s": {
+          "n": 18,
+          "median_clue_ratio": 1.72,
+          "p90_clue_ratio": 6.1,
+          "median_after_u": 1.06,
+          "p90_after_u": 1.26
+        },
+        "1-2 s": {
+          "n": 36,
+          "median_clue_ratio": 1.48,
+          "p90_clue_ratio": 4.8,
+          "median_after_u": 1.06,
+          "p90_after_u": 1.23
+        },
+        "2-5 s": {
+          "n": 45,
+          "median_clue_ratio": 1.61,
+          "p90_clue_ratio": 35.5,
+          "median_after_u": 1.06,
+          "p90_after_u": 1.45
+        },
+        "5-10 s": {
+          "n": 27,
+          "median_clue_ratio": 1.58,
+          "p90_clue_ratio": 4.0,
+          "median_after_u": 1.08,
+          "p90_after_u": 1.28
+        },
+        "10-20 s": {
+          "n": 53,
+          "median_clue_ratio": 1.81,
+          "p90_clue_ratio": 6.2,
+          "median_after_u": 1.14,
+          "p90_after_u": 1.51
+        },
+        "20-30 s": {
+          "n": 32,
+          "median_clue_ratio": 1.1,
+          "p90_clue_ratio": 2.4,
+          "median_after_u": 1.04,
+          "p90_after_u": 1.22
+        },
+        "> 30 s": {
+          "n": 11,
+          "median_clue_ratio": 1.31,
+          "p90_clue_ratio": 17.2,
+          "median_after_u": 1.06,
+          "p90_after_u": 1.55
+        }
+      },
+      "overrule_close_exit": {
+        "events_truth_within_5m_not_quick_match": 60,
+        "v3_right": 53,
+        "v4_right": 53,
+        "v3_right_v4_wrong": 1,
+        "v3_wrong_v4_right": 1,
+        "clue_alone_against_truth": 14
+      },
+      "overrule_exit_alone_right": {
+        "events_exit_alone_right_not_quick_match": 88,
+        "v4_wrong": 8,
+        "v3_wrong": 2
+      },
+      "voters": {
+        "events": 222,
+        "on_screen_mean": 9.6,
+        "used_mean": 9.6,
+        "used_median": 10.0,
+        "effective_mean": 7.55,
+        "effective_median": 7.63,
+        "share_no_voter": 11.7,
+        "share_effective_below_2": 17.6,
+        "strength_p10_p50_p90": [
+          0.59,
+          0.77,
+          0.91
+        ]
+      }
+    },
+    "test": {
+      "alone": {
+        "< 1 s": {
+          "n": 143,
+          "close": 97.9,
+          "clue": 56.6,
+          "v3": 99.3,
+          "v4": 99.3,
+          "clue_informative": 100.0
+        },
+        "1-2 s": {
+          "n": 117,
+          "close": 90.6,
+          "clue": 63.2,
+          "v3": 99.1,
+          "v4": 99.1,
+          "clue_informative": 100.0
+        },
+        "2-5 s": {
+          "n": 200,
+          "close": 79.0,
+          "clue": 61.5,
+          "v3": 95.0,
+          "v4": 88.5,
+          "clue_informative": 100.0
+        },
+        "5-10 s": {
+          "n": 121,
+          "close": 53.7,
+          "clue": 62.0,
+          "v3": 79.3,
+          "v4": 78.5,
+          "clue_informative": 100.0
+        },
+        "10-20 s": {
+          "n": 101,
+          "close": 58.4,
+          "clue": 67.3,
+          "v3": 82.2,
+          "v4": 81.2,
+          "clue_informative": 100.0
+        },
+        "20-30 s": {
+          "n": 64,
+          "close": 48.4,
+          "clue": 56.5,
+          "v3": 70.3,
+          "v4": 75.0,
+          "clue_informative": 96.9
+        },
+        "> 30 s": {
+          "n": 57,
+          "close": 52.6,
+          "clue": 77.2,
+          "v3": 66.7,
+          "v4": 71.9,
+          "clue_informative": 100.0
+        }
+      },
+      "nearest_k": {
+        "team, k=1": {
+          "all": 51.5,
+          "< 1 s": 45.8,
+          "1-2 s": 53.1,
+          "2-5 s": 50.0,
+          "5-10 s": 50.6,
+          "10-20 s": 57.7,
+          "20-30 s": 45.7,
+          "> 30 s": 64.9
+        },
+        "team, k=2": {
+          "all": 57.6,
+          "< 1 s": 49.3,
+          "1-2 s": 57.4,
+          "2-5 s": 59.0,
+          "5-10 s": 60.5,
+          "10-20 s": 63.6,
+          "20-30 s": 50.4,
+          "> 30 s": 64.9
+        },
+        "team, k=3": {
+          "all": 58.3,
+          "< 1 s": 53.5,
+          "1-2 s": 56.6,
+          "2-5 s": 56.0,
+          "5-10 s": 62.1,
+          "10-20 s": 65.6,
+          "20-30 s": 55.1,
+          "> 30 s": 64.9
+        },
+        "team, k=5": {
+          "all": 58.8,
+          "< 1 s": 53.5,
+          "1-2 s": 54.9,
+          "2-5 s": 57.0,
+          "5-10 s": 59.7,
+          "10-20 s": 68.6,
+          "20-30 s": 52.0,
+          "> 30 s": 75.4
+        },
+        "team, k=all": {
+          "all": 58.7,
+          "< 1 s": 52.8,
+          "1-2 s": 54.9,
+          "2-5 s": 57.0,
+          "5-10 s": 58.8,
+          "10-20 s": 69.6,
+          "20-30 s": 52.0,
+          "> 30 s": 75.4
+        },
+        "both, k=1": {
+          "all": 58.6,
+          "< 1 s": 47.6,
+          "1-2 s": 59.8,
+          "2-5 s": 59.5,
+          "5-10 s": 65.3,
+          "10-20 s": 61.4,
+          "20-30 s": 44.0,
+          "> 30 s": 77.2
+        },
+        "both, k=2": {
+          "all": 57.8,
+          "< 1 s": 48.3,
+          "1-2 s": 54.7,
+          "2-5 s": 61.5,
+          "5-10 s": 66.1,
+          "10-20 s": 60.4,
+          "20-30 s": 44.0,
+          "> 30 s": 68.4
+        },
+        "both, k=3": {
+          "all": 61.5,
+          "< 1 s": 55.2,
+          "1-2 s": 59.0,
+          "2-5 s": 61.5,
+          "5-10 s": 62.0,
+          "10-20 s": 66.3,
+          "20-30 s": 58.1,
+          "> 30 s": 77.2
+        },
+        "both, k=5": {
+          "all": 63.2,
+          "< 1 s": 60.1,
+          "1-2 s": 63.2,
+          "2-5 s": 62.0,
+          "5-10 s": 66.1,
+          "10-20 s": 63.4,
+          "20-30 s": 56.5,
+          "> 30 s": 75.4
+        },
+        "both, k=all": {
+          "all": 62.4,
+          "< 1 s": 56.6,
+          "1-2 s": 63.2,
+          "2-5 s": 61.5,
+          "5-10 s": 62.0,
+          "10-20 s": 67.3,
+          "20-30 s": 56.5,
+          "> 30 s": 77.2
+        }
+      },
+      "confidence": {
+        "true player, strong partners within 10 m": {
+          "0": {
+            "n": 419,
+            "clue_top1": 57.3
+          },
+          "1": {
+            "n": 253,
+            "clue_top1": 64.0
+          },
+          "2": {
+            "n": 92,
+            "clue_top1": 77.2
+          },
+          "3+": {
+            "n": 39,
+            "clue_top1": 71.8
+          }
+        },
+        "true player, strong partners within 20 m": {
+          "0": {
+            "n": 139,
+            "clue_top1": 54.1
+          },
+          "1": {
+            "n": 198,
+            "clue_top1": 53.0
+          },
+          "2": {
+            "n": 202,
+            "clue_top1": 65.3
+          },
+          "3+": {
+            "n": 264,
+            "clue_top1": 71.6
+          }
+        },
+        "V3's top candidate (usable by the system), strong partners within 10 m": {
+          "0": {
+            "n": 426,
+            "clue_top1": 57.6
+          },
+          "1": {
+            "n": 243,
+            "clue_top1": 65.0
+          },
+          "2": {
+            "n": 97,
+            "clue_top1": 74.2
+          },
+          "3+": {
+            "n": 37,
+            "clue_top1": 70.3
+          }
+        },
+        "V3's top candidate (usable by the system), strong partners within 20 m": {
+          "0": {
+            "n": 145,
+            "clue_top1": 56.0
+          },
+          "1": {
+            "n": 196,
+            "clue_top1": 53.6
+          },
+          "2": {
+            "n": 198,
+            "clue_top1": 63.6
+          },
+          "3+": {
+            "n": 264,
+            "clue_top1": 71.6
+          }
+        },
+        "agreement of the 3 nearest voters": {
+          "1 voter": {
+            "n": 4,
+            "clue_top1": 25.0,
+            "v4_top1": 100.0,
+            "v3_top1": 100.0
+          },
+          "nearest voters agree": {
+            "n": 266,
+            "clue_top1": 82.0,
+            "v4_top1": 92.1,
+            "v3_top1": 91.4
+          },
+          "nearest voters disagree": {
+            "n": 531,
+            "clue_top1": 53.1,
+            "v4_top1": 84.7,
+            "v3_top1": 86.8
+          },
+          "no voter": {
+            "n": 2,
+            "clue_top1": 9.1,
+            "v4_top1": 100.0,
+            "v3_top1": 100.0
+          }
+        }
+      },
+      "ratio": {
+        "< 1 s": {
+          "n": 143,
+          "median_clue_ratio": 1.37,
+          "p90_clue_ratio": 3.6,
+          "median_after_u": 1.06,
+          "p90_after_u": 1.26
+        },
+        "1-2 s": {
+          "n": 117,
+          "median_clue_ratio": 1.55,
+          "p90_clue_ratio": 12.2,
+          "median_after_u": 1.07,
+          "p90_after_u": 1.31
+        },
+        "2-5 s": {
+          "n": 200,
+          "median_clue_ratio": 1.55,
+          "p90_clue_ratio": 7.2,
+          "median_after_u": 1.08,
+          "p90_after_u": 1.32
+        },
+        "5-10 s": {
+          "n": 121,
+          "median_clue_ratio": 1.79,
+          "p90_clue_ratio": 12.8,
+          "median_after_u": 1.11,
+          "p90_after_u": 1.61
+        },
+        "10-20 s": {
+          "n": 101,
+          "median_clue_ratio": 1.52,
+          "p90_clue_ratio": 6.4,
+          "median_after_u": 1.1,
+          "p90_after_u": 1.48
+        },
+        "20-30 s": {
+          "n": 64,
+          "median_clue_ratio": 1.42,
+          "p90_clue_ratio": 6.2,
+          "median_after_u": 1.07,
+          "p90_after_u": 1.58
+        },
+        "> 30 s": {
+          "n": 57,
+          "median_clue_ratio": 1.82,
+          "p90_clue_ratio": 28.6,
+          "median_after_u": 1.19,
+          "p90_after_u": 1.74
+        }
+      },
+      "overrule_close_exit": {
+        "events_truth_within_5m_not_quick_match": 204,
+        "v3_right": 194,
+        "v4_right": 181,
+        "v3_right_v4_wrong": 16,
+        "v3_wrong_v4_right": 3,
+        "clue_alone_against_truth": 78
+      },
+      "overrule_exit_alone_right": {
+        "events_exit_alone_right_not_quick_match": 342,
+        "v4_wrong": 28,
+        "v3_wrong": 14
+      },
+      "voters": {
+        "events": 803,
+        "on_screen_mean": 10.9,
+        "used_mean": 10.9,
+        "used_median": 11.0,
+        "effective_mean": 8.61,
+        "effective_median": 8.69,
+        "share_no_voter": 0.2,
+        "share_effective_below_2": 3.0,
+        "strength_p10_p50_p90": [
+          0.57,
+          0.77,
+          0.9
+        ]
+      }
+    }
+  },
+  "events": [
+    {
+      "label": "plot v4/6: partner clue fixed V3",
+      "track": 2582,
+      "frame": 76193,
+      "why": "V3's score preferred Sarr (18) by 0.05; the partner term moved it by +0.39 towards the truth, so the partner term flipped it."
+    },
+    {
+      "label": "plot v4/6: partner clue fixed V3",
+      "track": 2315,
+      "frame": 68686,
+      "why": "V3's score preferred Blind (17) by 0.07; the partner term moved it by +0.22 towards the truth, so the partner term flipped it."
+    },
+    {
+      "label": "plot v4/6: V4 still wrong",
+      "track": 2030,
+      "frame": 60500,
+      "why": "V3's score preferred the truth by 0.33; the partner term moved it by -0.69, so the partner term flipped it to Diatta (15)."
+    },
+    {
+      "label": "plot v4/6: V4 still wrong",
+      "track": 2079,
+      "frame": 61651,
+      "why": "Both scores prefer Janssen (18): V3 by 0.22, partner term -0.05. Nothing flipped."
+    },
+    {
+      "label": "V3 right, V4 wrong, away 1-5 s",
+      "track": 2153,
+      "frame": 64253,
+      "why": "V3's score preferred the truth by 0.01; the partner term moved it by -0.01, so the partner term flipped it to Jong (21)."
+    },
+    {
+      "label": "V3 right, V4 wrong, away 1-5 s",
+      "track": 2159,
+      "frame": 64439,
+      "why": "V3's score preferred the truth by 0.02; the partner term moved it by -0.07, so the partner term flipped it to Kouyaté (8)."
+    },
+    {
+      "label": "V3 right, V4 wrong, away 1-5 s",
+      "track": 2160,
+      "frame": 64454,
+      "why": "V3's score preferred the truth by 0.01; the partner term moved it by -0.07, so the partner term flipped it to Kouyaté (8)."
+    },
+    {
+      "label": "V4 right, V3 wrong, away > 30 s",
+      "track": 2080,
+      "frame": 61652,
+      "why": "V3's score preferred Koulibaly (3) by 0.04; the partner term moved it by +0.06 towards the truth, so the partner term flipped it."
+    },
+    {
+      "label": "V4 right, V3 wrong, away > 30 s",
+      "track": 2212,
+      "frame": 66196,
+      "why": "V3's score preferred Sarr (18) by 0.02; the partner term moved it by +0.08 towards the truth, so the partner term flipped it."
+    },
+    {
+      "label": "V4 right, V3 wrong, away > 30 s",
+      "track": 2474,
+      "frame": 74951,
+      "why": "Both scores prefer the truth (V3 +0.10, partner +0.27); the final answer came from the group step."
+    }
+  ]
+}
