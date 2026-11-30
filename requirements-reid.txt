@@ -5,3 +5,7 @@
 scipy>=1.11
 scikit-learn>=1.4
 xgboost>=2.0
+# Phase 2, Stage 10 model comparison (pinned: the versions the results were produced with).
+lightgbm==4.7.0
+catboost==1.2.10
+torch==2.15.0

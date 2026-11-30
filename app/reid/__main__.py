@@ -8,6 +8,16 @@
     python -m app.reid report     --matches 3812 3813 3814   (reports/summary.md + charts)
     python -m app.reid improve    --step abstain|swap|anchor|combined|offline   (Stage 7, see improve.py)
     python -m app.reid overlay    --match 3812   (re-ID overlay for the web app, see overlay.py)
+    python -m app.reid errors     --plan lomo3|cv12   (Phase 2, Stage 8 error analysis, see errors.py)
+    python -m app.reid phase2-report                  (reports/phase2.md)
+    python -m app.reid ranking    --outer 0-4 | --combine   (Phase 2, Stage 9a, see ranking.py)
+    python -m app.reid ranking-ext --outer 0-4 | --combine  (Phase 2, Stage 9a-ext, see ranking_ext.py)
+    python -m app.reid compare-features --check | --outer 0-4 | --combine  (Phase 2, Stage 9b, compare_features.py)
+    python -m app.reid retune-reach --outer 0-4 | --combine  (Phase 2, Stage 9b-1 retune, retune_reach.py)
+    python -m app.reid compare-models --pilot | --model M --outer 0-4 | --combine  (Phase 2, Stage 10)
+    python -m app.reid noise-check --prep I | --clean K | --ablate K | --train I --outer K | --combine  (Stage 10b)
+    python -m app.reid final-test --rehearse | --train | --final-test | --combine  (Phase 2, Stage 11, final_test.py)
+    python -m app.reid final-report [--no-pdf]       (Stage 12: reports/final_report.md/.pdf, final_report.py)
 """
 
 from __future__ import annotations
@@ -113,6 +123,46 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.overlay import main as overlay_main
 
         return overlay_main(argv[1:])
+    if argv and argv[0] == "errors":                  # Phase 2, Stage 8
+        from app.reid.errors import main as errors_main
+
+        return errors_main(argv[1:])
+    if argv and argv[0] == "final-report":            # Phase 2, Stage 12
+        from app.reid.final_report import main as final_report_main
+
+        return final_report_main(argv[1:])
+    if argv and argv[0] == "final-test":              # Phase 2, Stage 11
+        from app.reid.final_test import main as final_main
+
+        return final_main(argv[1:])
+    if argv and argv[0] == "noise-check":             # Phase 2, Stage 10b
+        from app.reid.noise_check import main as noise_main
+
+        return noise_main(argv[1:])
+    if argv and argv[0] == "compare-models":          # Phase 2, Stage 10
+        from app.reid.compare_models import main as compare_models_main
+
+        return compare_models_main(argv[1:])
+    if argv and argv[0] == "retune-reach":            # Phase 2, Stage 9b-1 confirming retune
+        from app.reid.retune_reach import main as retune_main
+
+        return retune_main(argv[1:])
+    if argv and argv[0] == "compare-features":        # Phase 2, Stage 9b
+        from app.reid.compare_features import main as compare_main
+
+        return compare_main(argv[1:])
+    if argv and argv[0] == "ranking-ext":             # Phase 2, Stage 9a-ext
+        from app.reid.ranking_ext import main as ranking_ext_main
+
+        return ranking_ext_main(argv[1:])
+    if argv and argv[0] == "ranking":                 # Phase 2, Stage 9a
+        from app.reid.ranking import main as ranking_main
+
+        return ranking_main(argv[1:])
+    if argv and argv[0] == "phase2-report":
+        from app.reid.phase2_report import main as phase2_main
+
+        return phase2_main(argv[1:])
     parser.add_argument("command", choices=["build", "baselines", "kalman", "model", "chained", "report", "improve"])
     parser.add_argument("--matches", nargs="+", default=["3812", "3813", "3814"])
     parser.add_argument("--export-dir")
