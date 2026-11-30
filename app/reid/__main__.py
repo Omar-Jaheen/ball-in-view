@@ -17,6 +17,7 @@
     python -m app.reid compare-models --pilot | --model M --outer 0-4 | --combine  (Phase 2, Stage 10)
     python -m app.reid noise-check --prep I | --clean K | --ablate K | --train I --outer K | --combine  (Stage 10b)
     python -m app.reid final-test --rehearse | --train | --final-test | --combine  (Phase 2, Stage 11, final_test.py)
+    python -m app.reid final-report [--no-pdf]       (Stage 12: reports/final_report.md/.pdf, final_report.py)
 """
 
 from __future__ import annotations
@@ -126,6 +127,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.errors import main as errors_main
 
         return errors_main(argv[1:])
+    if argv and argv[0] == "final-report":            # Phase 2, Stage 12
+        from app.reid.final_report import main as final_report_main
+
+        return final_report_main(argv[1:])
     if argv and argv[0] == "final-test":              # Phase 2, Stage 11
         from app.reid.final_test import main as final_main
 
