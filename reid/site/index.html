@@ -19,7 +19,8 @@
   <nav id="toc">
     <a href="#problem">Problem</a><a href="#setup">Setup</a><a href="#testing">Testing</a><a href="#rules">Key rules</a>
     <a href="#v1">V1</a><a href="#v2">V2</a><a href="#v3">V3</a><a href="#progress">Progress</a>
-    <a href="#system">How V3 works</a><a href="#wrong">Still wrong</a><a href="#v4">V4</a>
+    <a href="#system">How V3 works</a><a href="#wrong">Still wrong</a><a href="#changed">Camera fix</a><a href="#v44">V4.4</a>
+    <a href="#training">Training</a><a href="#flow">How V4.4 works</a><a href="#results44">Results</a><a href="#well">Does well</a><a href="#cant">Can't yet</a><a href="#next44">Next</a>
     <a href="#lessons">Lessons</a><a href="#glossary">Glossary</a>
   </nav>
 </header>
@@ -35,20 +36,21 @@
   <div class="wrap">
     <div class="kicker">Player re-identification · Senegal vs Netherlands · first half</div>
     <h1>Who is the player coming back into the camera?</h1>
-    <p class="lead">A TV camera only shows part of the pitch. Players walk out of the picture and come back. When one comes back, the system has to say who he is, using only where players are. We built three versions and tested each one on the same {{v1/settings/a/events}} moments when a player came back.</p>
+    <p class="lead">A TV camera only shows part of the pitch. Players walk out of the picture and come back. When one comes back, the system has to say who he is, using only where players are. We built four versions and tested each one on the same {{v44/test/events}} moments when a player came back.</p>
     <div class="stats">
-      <div class="statcard" style="--c: var(--random)"><span class="lbl">Random guess</span><span class="num">{{v1/settings/a/all/random/top1|1}}<small>%</small></span></div>
-      <div class="statcard" style="--c: var(--last)"><span class="lbl">Last seen (simple rule)</span><span class="num">{{v1/settings/a/all/last_seen/top1|1}}<small>%</small></span></div>
-      <div class="statcard" style="--c: var(--v1)"><span class="lbl">V1</span><span class="num">{{v1/settings/a/all/pipe_heatmap/top1|1}}<small>%</small></span></div>
-      <div class="statcard" style="--c: var(--v2)"><span class="lbl">V2</span><span class="num">{{v2/settings/a/all/v2/top1|1}}<small>%</small></span></div>
-      <div class="statcard main" style="--c: var(--v3)"><span class="lbl">V3 · now</span><span class="num">{{v3/settings/a/all/v3/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--random)"><span class="lbl">Random guess</span><span class="num">{{v4/all/random/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--last)"><span class="lbl">Last seen (simple rule)</span><span class="num">{{v4/all/last_seen/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--v1)"><span class="lbl">V1</span><span class="num">{{v4/all/v1/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--v2)"><span class="lbl">V2</span><span class="num">{{v4/all/v2/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--v3)"><span class="lbl">V3</span><span class="num">{{v4/all/v3/top1|1}}<small>%</small></span></div>
+      <div class="statcard main" style="--c: var(--v44)"><span class="lbl">V4.4 · now</span><span class="num">{{v44/test/all/v44/top1|1}}<small>%</small></span></div>
     </div>
-    <p class="statnote">How often the system's first guess is the right player.</p>
+    <p class="statnote">How often the system's first guess is the right player (fixed camera, {{v44/test/events}} test re-entries).</p>
     <div class="bigbtns">
       <button class="bigbtn" data-open="sim.html#mode=full">Open the simulator</button>
-      <button class="bigbtn ghost" data-open="sim.html#mode=tour">Start the highlights tour</button>
+      <button class="bigbtn ghost" data-open="sim.html#mode=tour">Start the tour: V4.4 in 6 examples</button>
     </div>
-    <p class="who">Zeyad Khaled · week of 22–25 Nov 2026 · mentor meeting</p>
+    <p class="who">Zeyad Khaled · mentor meeting · 2 Dec 2026</p>
   </div>
 </section>
 
@@ -415,14 +417,135 @@
 
 <section id="v4">
   <div class="wrap">
-    <div class="eyebrow">11 · Next</div>
-    <h2>V4 plan</h2>
+    <div class="eyebrow">11 · Last week's plan</div>
+    <h2>Last week's plan (V4)</h2>
     <div class="grid3">
       <div class="card"><h3>Partner / group model</h3><p>Learn who usually plays next to whom. If a player is on screen near the spot, the newcomer is probably his usual partner. Later: groups of 3 or 4 players.</p></div>
       <div class="card"><h3>Re-check names</h3><p>Let the system keep its own guesses again, but check every few seconds and fix a name that now looks wrong.</p></div>
       <div class="card"><h3>Fix the frozen camera</h3><p>Fix the bug that freezes the camera. Until then, trust positions less when the camera is frozen.</p></div>
       <div class="card"><h3>Realistic cut-aways</h3><p>Real TV shows replays and close-ups, where nobody on the pitch is seen for a while. Test with those.</p></div>
       <div class="card"><h3>More data</h3><p>More matches and the second half, so the results can be trusted (the small practice part and the test disagreed about fix B).</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="changed" class="tint">
+  <div class="wrap">
+    <div class="eyebrow">00 · This week <span class="tag main">new</span></div>
+    <h2>What changed since last week: the camera fix</h2>
+    <div class="cols">
+      <div class="col">
+        <div class="minis big3">
+          <div><span class="mnum">{{v4/camera/frozen/held_pct|0}}% → {{v4/camera/fixed/held_pct|0}}%</span><span>of the time the camera was frozen</span></div>
+          <div><span class="mnum">{{v4/camera/test_reentries/frozen}} → {{v4/camera/test_reentries/fixed}}</span><span>re-entries in the test part</span></div>
+          <div><span class="mnum">{{v4/all/v3/top1|1}}%</span><span>V3 on the fixed camera (was {{v3/settings/a/all/v3/top1|1}}%)</span></div>
+        </div>
+        <p>The pretend camera follows the ball. When the smoothed ball was missing, the code tried to read the raw ball but read it the wrong way, so the camera <b>froze</b>. One small fix in Omar's code: read the raw ball correctly. The rest (27 %) are moments with no ball in the data at all.</p>
+        <p class="means">From here on, every number is on the fixed camera ({{v4/camera/test_reentries/fixed}} test re-entries). The numbers in the slides above (V1–V3) were on the old, frozen camera.</p>
+      </div>
+      <div class="col">
+        <figure class="fig zoom flat"><div class="figtitle">The camera now follows the ball (green) where it used to be stuck (red)</div>
+          <img src="../plots/v4/0_camera_fix.png" alt="Camera fix before and after">
+          <figcaption>Over 18 seconds that used to be frozen, the camera direction now moves with the ball.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v44" class="feature">
+  <div class="wrap">
+    <div class="eyebrow">00 · V4.4 <span class="tag main">this week's result</span></div>
+    <h2>V4.4: V3 + a coach's view of partners</h2>
+    <p class="lead">We tried several partner designs this week; V4.4 is the result.</p>
+    <div class="grid3">
+      <div class="card fix"><div class="fixlbl">Idea</div><h3>Everyone has a place in the shape</h3><p>Every player has a <b>lane</b> (left wing … right wing) and a <b>line</b> (defence, midfield, attack), and usual partners: his <b>flank triangle</b>, his <b>line neighbour</b> and his <b>direct opponent</b>.</p></div>
+      <div class="card fix"><div class="fixlbl">Use</div><h3>The players around him help</h3><p>When someone comes back, the partners who are on screen near him say "this is where <i>he</i> usually stands next to me". Their votes are <b>compared</b> across the candidates.</p></div>
+      <div class="card fix"><div class="fixlbl">Safety</div><h3>Only when the exit point can't decide</h3><p>If the favourite left less than 5 s ago, the partners are switched off. The partner clue only gets a small weight and only breaks near-ties.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="training" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">00 · Training</div>
+    <h2>What the system learns (first 70 % of the half, on-camera only)</h2>
+    <figure class="fig zoom"><div class="figtitle">1. The learned formation: each player's usual place relative to his team</div>
+      <img src="../plots/v4_3/1_learned_formation.png" alt="Learned formation">
+      <figcaption>Learned from tracking only, and it matches the real line-ups: both goalkeepers, the centre-backs, the back three, every winger on the right side. The roster was only used to check it.</figcaption></figure>
+    <figure class="fig zoom"><div class="figtitle">2. The partner network: flank triangle, line neighbours, direct opponents</div>
+      <img src="../plots/v4_3/2_partner_network.png" alt="Partner network">
+      <figcaption>It makes football sense: full-back ↔ winger on the same flank (Diallo–Sarr), centre-back ↔ centre-back, winger ↔ the opposing full-back (Dumfries–Sarr), striker ↔ the centre-backs marking him.</figcaption></figure>
+    <div class="fig"><div class="figtitle">3. The company table: who is usually around {{company/player}} ({{company/jersey}})</div>
+      <div id="company-chart"></div>
+      <div class="figcaption">In his most common zone (column {{company/zone_col}} of {{company/nx}}, row {{company/zone_row}} of {{company/ny}}; {{company/frames}} frames), these players are within {{company/radius|0}} m of him more often than they are near anyone else there. 1.9× = almost twice as often as usual.</div></div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="wrap">
+    <div class="eyebrow">00 · How V4.4 works</div>
+    <h2>Step by step: training, then every re-entry</h2>
+    <div class="fig flat"><div class="figtitle">A. Training (once)</div><div id="flow-train"></div></div>
+    <div class="fig flat"><div class="figtitle">B. Every time a player comes back</div><div id="flow-reentry"></div></div>
+    <p class="means">Most re-entries are settled by the quick match or by V3's score. The partner clue only acts when the exit point can't decide.</p>
+    <h3 class="sub3">The same steps on a real test event</h3>
+    <p class="lead">At {{flow/minute}} minutes on the simulator clock, a {{flow/team}} player comes back with {{flow/n_cands}} candidates. The truth is {{flow/truth}}. V3 said {{flow/v3_said}}; V4.4 says {{flow/v44_said}}.</p>
+    <div class="fig flat"><div id="flow-example"></div></div>
+    <p class="means">V3 had a near-tie and picked the wrong player. The partners on screen agreed on {{flow/truth}}, and that small push was enough.</p>
+  </div>
+</section>
+
+<section id="results44" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">00 · Results</div>
+    <h2>Results on the fixed camera ({{v44/test/events}} test re-entries)</h2>
+    <div class="fig chartfig"><div class="figtitle">How often the first guess is right, with 95 % confidence intervals</div><div id="chart-ci"></div>
+      <div class="figcaption">V4.4 ties V3 ({{v44/test/all/v44/top1|1}} % vs {{v44/test/all/v3/top1|1}} %). On this half the versions are within ±2 points of each other, so we need more data to separate them.</div></div>
+    <div class="fig chartfig"><div class="figtitle">By time away from the camera: V3 vs V4.4</div><div id="chart-away44"></div>
+      <div class="figcaption">The two lines nearly overlap: V4.4 changes only a few decisions, mostly after 10+ seconds away.</div></div>
+  </div>
+</section>
+
+<section id="well">
+  <div class="wrap">
+    <div class="eyebrow">00 · What it does well</div>
+    <h2>What V4.4 does well</h2>
+    <div class="grid3 facts">
+      <div class="card"><span class="mnum">gate</span><p><b>The safety gate:</b> if the favourite has just left, partners stay quiet and the exit point decides (Aké, below).</p></div>
+      <div class="card"><span class="mnum">{{v44/test/group/v44|1}}%</span><p><b>Group entries:</b> the best of all versions when several teammates come back together (V3: {{v44/test/group/v3|1}} %).</p></div>
+      <div class="card"><span class="mnum">{{v44/test/close_exit/v44/broke}} of {{v44/test/close_exit/n}}</span><p><b>No longer overrules a good exit point</b> (the player came back right where we expected him).</p></div>
+    </div>
+    <figure class="fig zoom"><div class="figtitle">The safety gate on a real event: Aké vs de Jong</div>
+      <img src="../plots/v4_4/6_worked_example_ake.png" alt="Aké example">
+      <figcaption>Aké left 3.2 s ago, 2 m from the entry. Without the gate, de Jong's partners gave him a push and won; with the gate, nothing is added and Aké is named.</figcaption></figure>
+  </div>
+</section>
+
+<section id="cant" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">00 · Limits</div>
+    <h2>What it can't do yet</h2>
+    <div class="fig chartfig"><div class="figtitle">The hardest situations (test part): accuracy of V3 and V4.4</div><div id="chart-scen"></div>
+      <div class="figcaption">In these situations position alone can't tell the players apart, and every version struggles.</div></div>
+    <div class="grid3">
+      <figure class="fig zoom flat"><div class="figtitle">Neighbour pair</div><img src="img/scenario_neighbour_pair.png" alt="neighbour pair"><figcaption>Two partners come back close together; one frame can't separate them.</figcaption></figure>
+      <figure class="fig zoom flat"><div class="figtitle">Crowded box</div><img src="img/scenario_crowded_box.png" alt="crowded box"><figcaption>Near the goal the shape breaks; another defender had just left right there.</figcaption></figure>
+      <figure class="fig zoom flat"><div class="figtitle">Long absence, many in reach</div><img src="img/scenario_long_absence.png" alt="long absence"><figcaption>After 30+ s away, several players could all have reached the spot.</figcaption></figure>
+    </div>
+    <p><b>Same spot</b> (two players left the same place within 5 s): {{v44/failures/table/7/v3/acc|1}} % for every version, because the gate rightly leaves it to the exit point, which can't decide either.</p>
+    <p class="means">These need TIME: the next 2–5 seconds (which lane he runs into, who he joins) would tell. A better single-moment score won't.</p>
+  </div>
+</section>
+
+<section id="next44">
+  <div class="wrap">
+    <div class="eyebrow">00 · Next</div>
+    <h2>Next</h2>
+    <div class="grid2x">
+      <div class="card"><h3>Re-check over a few seconds</h3><p>Watch a newcomer for 2–5 s, then confirm or swap the name, using his role and partners as evidence ("a left-back who runs into the right-wing lane is probably misnamed").</p></div>
+      <div class="card"><h3>A goalkeeper rule</h3><p>Keepers almost never come back in midfield; their old exit point should not win there.</p></div>
+      <div class="card"><h3>Memory of who left together</h3><p>Who was next to whom when they left the picture is a sharper clue than long-term averages.</p></div>
+      <div class="card"><h3>Another match</h3><p>Every setting so far was chosen on 2–4 practice events. Another match (and the second half, mirrored) is needed to confirm anything.</p></div>
     </div>
   </div>
 </section>
@@ -465,7 +588,14 @@
       <dt>Independent / chained</dt><dd>Told the truth after each guess / keeps its own names.</dd>
       <dt>Ablation</dt><dd>Switching one fix on or off to see what it adds.</dd>
       <dt>p-value</dt><dd>Chance of a difference this big if the two methods were equally good.</dd>
-      <dt>Held (frozen) camera</dt><dd>The camera picture stops moving (a known bug).</dd>
+      <dt>Held (frozen) camera</dt><dd>The camera picture stops moving (fixed this week; now only when there is no ball in the data).</dd>
+      <dt>Role</dt><dd>A player's usual place in his team's shape: a lane and a line.</dd>
+      <dt>Lane</dt><dd>Left-to-right strip of the pitch he usually plays in (left wing … right wing).</dd>
+      <dt>Line</dt><dd>Defence, midfield or attack: how far forward he usually plays.</dd>
+      <dt>Structural partner</dt><dd>A player linked to him by the shape: flank triangle, line neighbour or direct opponent.</dd>
+      <dt>Company</dt><dd>How much more often a player is near him than near anyone else, in one zone.</dd>
+      <dt>Confidence interval</dt><dd>The range the real accuracy probably lies in (95 %), given how few test events we have.</dd>
+      <dt>Time gate</dt><dd>If V3's favourite left less than 5 s ago, the partner clue is switched off.</dd>
     </dl>
   </div>
 </section>
@@ -473,12 +603,13 @@
 <section id="try" class="dark">
   <div class="wrap center">
     <h2>See it in action</h2>
-    <p class="lead">Every test re-entry, decided by V1, V2 and V3, with the numbers behind each decision.</p>
+    <p class="lead">Every test re-entry, decided by V1, V2, V3 and V4.4, with the numbers behind each decision. Pause on a re-entry with V4.4 selected and press "Explain step by step".</p>
     <div class="bigbtns">
       <button class="bigbtn" data-open="sim.html#mode=full">Open the simulator</button>
-      <button class="bigbtn ghost" data-open="sim.html#mode=tour">Start the highlights tour</button>
+      <button class="bigbtn ghost" data-open="sim.html#mode=tour">Tour: V4.4 in 6 examples</button>
+      <button class="bigbtn ghost" data-open="sim.html#mode=tour&amp;old=1">Full tour (last week)</button>
     </div>
-    <p class="statnote">The simulator shows {{sim/events}} re-entries; its accuracy is V1 {{sim/accuracy/v1|1}} %, V2 {{sim/accuracy/v2|1}} %, V3 {{sim/accuracy/v3|1}} % (the same as the reports).</p>
+    <p class="statnote">The simulator shows {{sim/events}} re-entries on the fixed camera; its accuracy is V1 {{sim/accuracy/v1|1}} %, V2 {{sim/accuracy/v2|1}} %, V3 {{sim/accuracy/v3|1}} %, V4.4 {{sim/accuracy/v44|1}} % (the same as the reports).</p>
   </div>
 </section>
 

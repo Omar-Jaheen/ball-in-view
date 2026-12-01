@@ -1,6 +1,6 @@
 # reid presentation + simulator (local only)
 
-A one-page presentation website and an interactive simulator for the V1 → V2 → V3 work. Everything runs **offline on
+A one-page presentation website and an interactive simulator for the V1 → V2 → V3 → V4.4 work. Everything runs **offline on
 this laptop**. There is no internet, no CDN and no external library: just plain HTML, CSS and
 JavaScript.
 
@@ -38,11 +38,19 @@ in `exports/3812/` (see `reid/README.md`) and the result files in `reid/results/
 One scrolling web page with two tabs at the top:
 
 - **Presentation**: the story, top to bottom.
-  - The sections are problem, setup, fair testing, V1 (short), V2 (short), V3 (in full),
-    progress, how V3 works (flow chart), what V3 still gets wrong, V4 plan, lessons and glossary.
+  - Last week's sections: problem, setup, fair testing, V1 (short), V2 (short), V3 (in full),
+    progress, how V3 works (flow chart), what V3 still gets wrong, last week's plan.
+  - New this week (V4.4 only): camera fix · V4.4 idea · training (learned formation, partner
+    network, Diallo's company table) · how V4.4 works (training and re-entry flow charts, then the
+    same flow chart with a real test event's numbers) · results (accuracy with 95 % confidence
+    intervals, accuracy by time away) · what it does well · what it can't do yet · next.
+  - Then lessons and the glossary (new words: role, lane, line, structural partner, company,
+    confidence interval, time gate).
+  - The hero numbers and everything from "camera fix" on are on the **fixed camera** (831 test
+    re-entries). Last week's slides keep last week's frozen-camera numbers.
   - The menu next to the tabs jumps to a section and shows where you are.
-- **Simulator**: the full simulator inside the page. The buttons "Open the simulator" and "Start
-  the highlights tour" (at the top and at the bottom of the presentation) open it in that tab.
+- **Simulator**: the full simulator inside the page. The buttons "Open the simulator", "Tour: V4.4
+  in 6 examples" and "Full tour (last week)" open it in that tab.
   Leaving the tab pauses playback.
 
 Every number on the page is read from `reid/results/*.json` when the page loads; none is typed in
@@ -55,8 +63,8 @@ by hand. Each chart or number has a "What this means" line. `index.html#simulato
 
 | Control | What it does |
 | --- | --- |
-| Full match / Highlights tour | switch between the two modes |
-| Version V1 / V2 / V3 (keys 1, 2, 3) | which version decides the re-entries: the timeline marks, the names on the pitch, the counter and the explanation all follow it |
+| Full match / Tour | switch between the two modes |
+| Version V1 / V2 / V3 / V4.4 (keys 1, 2, 3, 4) | which version decides the re-entries: the timeline marks, the names on the pitch, the counter and the explanation all follow it |
 | View: What the system sees / Truth (key T) | see below |
 | Overlays: circles / all candidates / heatmaps (top 2) | what is drawn at a re-entry |
 | Counter (top right) | re-entries so far in the test part, and how many the selected version got right |
@@ -104,12 +112,41 @@ On the pitch, the re-entry overlays are:
 - the heatmaps of the top 2 candidates. For V3 these are the relative heatmaps, placed on the team
   centre.
 
-### Highlights tour mode
+### Step-by-step explanation (V4.4)
+
+At any paused re-entry with **V4.4** selected (in the tour or in Full match), press **Explain step
+by step ▶** in the right-hand panel (with V1–V3 selected the button says "See how V4.4 decides
+this"). Then **Next step ▶** (key N) reveals one step at a time, for the top 2–3 candidates only:
+
+1. **What we know from training:** each candidate's role (line and lane), usual partners and
+   direct opponents; on the pitch, a ◆ at his usual spot in the team's shape around the team centre.
+2. **What we measure now:** exit point, running arrow, predicted spot, reach circle; a table of
+   time away, distance, circle, closeness and V3 score.
+3. **What the partners say:** the on-screen partners within 20 m, with lines to the entry (thick =
+   votes for, dashed = against); each candidate's partner clue and centred clue; ON/OFF badges for
+   the time gate, the near-tie, agreement and crowd.
+4. **Decision:** V3 score + partner term = total for each candidate, V4.4's name, ✓/✗ against the
+   truth, and one plain sentence.
+
+◀ back goes one step back; ✕ close (or Esc) or pressing play returns to the normal view.
+
+### Tour mode
+
+Two tours, switched with the buttons at the top of the tour panel:
+
+- **V4.4 in 6 examples** (the default): quick match · the exit point decides (he kept running) ·
+  partners help (a near-tie flipped) · the safety gate (Aké vs de Jong) · group entry · still
+  fails (long absence). Each starts about 5 s before the entry, plays, and pauses at the re-entry
+  with V4.4 selected. Then use "Explain step by step".
+- **Full tour (last week)**: last week's highlights (see below), re-picked on the fixed camera
+  with the same rules. `sim.html#mode=tour&old=1` opens it directly.
+
+Last week's tour:
 
 - There are 14 categories of real test events, chosen by fixed rules (see `NOTES.md`).
 - Each highlight starts about 5 s before the entry at normal speed, with the player highlighted. It
   pauses at the entry and opens the explanation.
-- The cards show the V1 / V2 / V3 answers side by side. Click a card to switch to that version.
+- The cards show the V1 / V2 / V3 / V4.4 answers side by side. Click a card to switch to that version.
 - Buttons: **previous**, **replay**, **next** (or ← →). The bar at the top shows where you are
   (e.g. 6 / 17).
 - **All highlights + My highlights** lists every highlight and your bookmarks.
@@ -121,7 +158,8 @@ On the pitch, the re-entry overlays are:
 | File | What it is |
 | --- | --- |
 | `serve.py` | the one-command local server |
-| `build_data.py` | builds `data/sim_data.js` and `data/summaries.js` by running the V1/V2/V3 code, adding the explanation numbers, checking them and picking the highlights |
+| `build_data.py` | builds `data/sim_data.js` and `data/summaries.js` by running the V1/V2/V3 and V4.4 code on the fixed-camera export, adding the explanation numbers, checking them against the reports and picking the highlights, the 6 tour examples and the flow-chart event |
+| `img/` | three scenario pictures cropped from `reid/plots/v4_4/4_top3_scenario_examples.png` |
 | `index.html`, `page.css`, `page.js` | the one-page presentation and the Simulator tab |
 | `sim.html`, `sim.css`, `sim.js` | the simulator |
 | `common.css` | shared colours and fonts |

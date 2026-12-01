@@ -17,11 +17,11 @@
   <a href="index.html" class="back" title="Back to the presentation">◀ Presentation</a>
   <div class="tabs" role="tablist">
     <button data-mode="full" class="tab">Full match</button>
-    <button data-mode="tour" class="tab">Highlights tour</button>
+    <button data-mode="tour" class="tab">Tour</button>
   </div>
   <div class="seg" id="ver-seg" title="Which version decides the re-entries">
     <span class="lbl">Version</span>
-    <button data-ver="v1">V1</button><button data-ver="v2">V2</button><button data-ver="v3">V3</button>
+    <button data-ver="v1">V1</button><button data-ver="v2">V2</button><button data-ver="v3">V3</button><button data-ver="v44">V4.4</button>
   </div>
   <div class="seg" id="view-seg" title="What to draw on the pitch">
     <span class="lbl">View</span>
@@ -79,6 +79,7 @@
       </details>
     </div>
     <div id="tour-side" hidden>
+      <div class="seg" id="tour-kind"><button data-kind="v44">V4.4 in 6 examples</button><button data-kind="old">Full tour (last week)</button></div>
       <div id="tour-progress"><div id="tour-bar"></div><span id="tour-pos"></span></div>
       <h2 id="tour-title"></h2>
       <p id="tour-narr"></p>
@@ -88,8 +89,9 @@
         <button id="tour-next">next ▶</button>
       </div>
       <div id="vcards"></div>
-      <details id="tour-list-wrap"><summary>All highlights + My highlights</summary><ol id="tour-list"></ol><h3>My highlights</h3><ul id="my-list"></ul></details>
+      <details id="tour-list-wrap"><summary id="tour-list-sum">All highlights + My highlights</summary><ol id="tour-list"></ol><h3>My highlights</h3><ul id="my-list"></ul></details>
     </div>
+    <div id="steps" hidden></div>
     <div id="explain"></div>
   </aside>
 </main>

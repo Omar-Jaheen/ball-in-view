@@ -23,15 +23,16 @@ from pathlib import Path
 
 import numpy as np
 
-from ..data import DEFAULT_EXPORT_DIR, find_tracks
+from ..data import find_tracks
 from ..model import QM_BASE_M, QM_CAP_M, qm_radius, quick_match_fits
 from ..v2.model import heat_weight, log_closeness, reach_radius, v2_log_score
-from ..v3 import evaluate as v3eval
 from ..v3.model import distance_v3, log_closeness_v3, model_xy, predicted_point, v3_log_score
 
 SITE = Path(__file__).resolve().parent
 DATA = SITE / "data"
 RESULTS = SITE.parent / "results"
+EXPORT_FIXED = Path("exports") / "3812"
+VERSIONS = ("v1", "v2", "v3", "v44")
 TEST_STEP = 3  # 30 fps -> 10 fps
 TRAIN_STEP = 6  # 30 fps -> 5 fps (context only)
 V1_T = 3.0
@@ -167,72 +168,137 @@ def pack_rows(rows):
 # --------------------------------------------------------------------------- build
 
 
-def build(export_dir=DEFAULT_EXPORT_DIR, log=print) -> dict:
+def run_models(log=print):
+    """Fixed-camera export; V1/V2/V3 with their kept settings, V4.4 with its validation-chosen settings."""
+    from ..data import build_view, load_export, split_frame
+    from ..model import Grid, train_heatmaps
+    from ..v2.replay import METHODS, Context, replay_v2
+    from ..v3.replay import train_models
+    from ..v41.core import GateParams, replay_clue
+    from ..v41.evaluate import saved_params
+    from ..v42.company import train_company
+    from ..v43.clue import Clue43Cfg
+    from ..v43.evaluate import v42_settings
+    from ..v43.structure import learn_structure
+    from ..v44.model import Score44, make_clue_fn, replay44
+
+    m = load_export(EXPORT_FIXED)
+    view, key = build_view(m)
+    teams = [s.team for s in m.slots]
+    gk = {s.slot for s in m.slots if s.position == "GK"}  # only for V3's team picture, as in V3
+    split = split_frame(m.n_frames)
+    v2, p3, _ = saved_params()
+    abs_models = {c: train_heatmaps(view, key, m.n_slots, split, Grid(c)) for c in {5.0, v2.cell, p3.cell}}
+    models = train_models(view, key, teams, gk, split, {(p3.variant, p3.cell)} | {("abs", c) for c in abs_models}, abs_models)
+    ctx = Context(abs_models, v2)
+    res = {k: replay_v2(view, key, teams, split, METHODS[k], ctx).results for k in ("v1", "v2", "last_seen")}
+    res["v3"] = replay_clue(view, key, teams, gk, split, models, p3, None, GateParams(0.0)).results
+    c42, _ = v42_settings()
+    cm = train_company(view, key, m.n_slots, split, grids=(c42.grid,), radii=(c42.radius,))[(c42.grid, c42.radius)]
+    st = learn_structure(view, key, teams, gk, split)
+    ch = json.loads((RESULTS / "v4_4_summary.json").read_text(encoding="utf-8"))["chosen"]["v44"]
+    cfg = Clue43Cfg("structural", ch["dist"], ch["a"], ch["b"], ch["crowd_factor"], float(ch["crowd_n"]), True, c42)
+    sp = Score44(ch["u_max"], ch["u_half"], True, True, float(ch["margin"]), 0.0)
+    res["v44"] = replay44(view, key, teams, gk, split, models, p3, make_clue_fn(st, cm, cfg, True), sp).results
+    log("models run")
+    return m, split, res, models, v2, p3, st, cm, cfg, sp
+
+
+def explain_v44(r, models, p3, st, cm, cfg, sp) -> dict:
+    """V4.4's decision step by step (same functions as reid/v44/model.py)."""
+    from ..v41.core import GATE_S, gated_u
+    from ..v44.model import centred, make_clue_fn
+
+    ev = r.event
+    base = explain_v3(r, models, p3)  # V3 part: rule, closeness rows
+    info = getattr(ev, "info", None) or (make_clue_fn(st, cm, cfg, True)(ev) if len(ev.candidates) >= 2 else None)
+    ls3 = {c.slot: v3_log_score(c, ev, models, p3) for c in ev.candidates}
+    fav = max(ev.candidates, key=lambda c: (ls3[c.slot], -c.slot))
+    srt = sorted(ls3.values(), reverse=True)
+    gap = srt[0] - srt[1] if len(srt) >= 2 else math.inf
+    gate_open = fav.time_away(ev.t) >= GATE_S
+    near_tie = gap <= sp.margin
+    active = info is not None and len(ev.candidates) >= 2 and gate_open and near_tie
+    cen = centred(info.clue, info.has) if info is not None else {}
+    p44, total = [], {}
+    for c in ev.candidates:
+        u = gated_u(c.time_away(ev.t), sp.u_max, sp.u_half)
+        add = u * info.agree * cen.get(c.slot, 0.0) if active else 0.0
+        total[c.slot] = ls3[c.slot] + add
+        p44.append([int(c.slot), rnd(info.clue.get(c.slot, 0.0) if info else 0.0, 3), rnd(cen.get(c.slot, 0.0), 3), rnd(u, 3), rnd(add, 3),
+                    rnd(total[c.slot], 3), 1 if (info is not None and c.slot in info.has) else 0, rnd(ls3[c.slot], 3)])
+    if base["rule"] in ("only", "qm_single", "qm_closest"):
+        own = base["own"]
+    else:
+        own = max(ev.candidates, key=lambda c: (total[c.slot], -c.slot)).slot
+    voters = [[int(v["voter"]), int(v["cand"]), rnd(v["d"], 1), rnd(v["w"], 3), rnd(v["vote"], 3), rnd(v.get("lift"), 3)] for v in (info.voters if info else [])]
+    sw = {"favourite": int(fav.slot), "favAway": rnd(fav.time_away(ev.t), 2), "gateOpen": bool(gate_open), "gap": rnd(gap, 3), "margin": sp.margin,
+          "nearTie": bool(near_tie), "agree": info.agree if info else 0.0, "crowded": bool(getattr(info, "crowded", False)) if info else False,
+          "crowdFactor": getattr(info, "crowd_factor", 1.0) if info else 1.0, "active": bool(active), "v3own": int(base["own"])}
+    # usual spot of each candidate's role, placed on the pitch around his team's current centre
+    spots = []
+    for c in ev.candidates:
+        centre = ev.centres.get(c.team)
+        role = st.roles[c.slot]
+        if centre is None:
+            continue
+        d = st.attack_dir[c.team]
+        spots.append([int(c.slot), rnd(centre[0] + d * role.forward, 1), rnd(centre[1] + d * role.left, 1)])
+    return {"rule": base["rule"], "own": own, "rows": base["rows"], "p44": p44, "voters": voters, "sw": sw, "spots": spots,
+            "centre": None if ev.centres.get(ev.team) is None else [rnd(ev.centres[ev.team][0]), rnd(ev.centres[ev.team][1])]}
+
+
+def build(log=print) -> dict:
     started = time.time()
-    run_ = v3eval.run(Path(export_dir), log=log)
-    m = run_.match
-    split = run_.split
+    m, split, res, models, p2, p3, st, cm, cfg, sp = run_models(log)
     t0 = float(m.time_s[0])
-    res = {"v1": run_.results[("a", "v1")], "v2": run_.results[("a", "v2_own")], "v3": run_.results[("a", "v3")]}
-    last_seen = {r.event.track: r.correct for r in run_.results[("a", "last_seen")]}
-    p2, p3 = run_.v2_params, run_.params["v3"]
-    models = run_.models
+    last_seen = {r.event.track: r.correct for r in res["last_seen"]}
     by = {k: {r.event.track: r for r in v} for k, v in res.items()}
     tracks = [r.event.track for r in sorted(res["v1"], key=lambda r: (r.event.frame, r.event.track))]
 
-    # accuracy check against the reports
-    acc = {k: round(100 * float(np.mean([r.correct for r in v])), 1) for k, v in res.items()}
-    expected = {
-        "v1": json.loads((RESULTS / "results.json").read_text(encoding="utf-8"))["settings"]["a"]["all"]["pipe_heatmap"]["top1"],
-        "v2": json.loads((RESULTS / "v2_summary.json").read_text(encoding="utf-8"))["settings"]["a"]["all"]["v2"]["top1"],
-        "v3": json.loads((RESULTS / "v3_summary.json").read_text(encoding="utf-8"))["settings"]["a"]["all"]["v3"]["top1"],
-    }
+    # accuracy check against the reports (fixed camera: REPORT_V4 for V1-V3, REPORT_V4_4 for V4.4)
+    from ..evaluate import topk_hit
+
+    acc = {k: round(100 * float(np.mean([r.correct for r in res[k]])), 1) for k in VERSIONS}
+    s4 = json.loads((RESULTS / "v4_summary.json").read_text(encoding="utf-8"))
+    s44 = json.loads((RESULTS / "v4_4_summary.json").read_text(encoding="utf-8"))
+    expected = {"v1": s4["all"]["v1"]["top1"], "v2": s4["all"]["v2"]["top1"], "v3": s4["all"]["v3"]["top1"], "v44": s44["test"]["all"]["v44"]["top1"]}
     if acc != expected:
         raise SystemExit(f"accuracy mismatch: simulator {acc} vs reports {expected}")
+    # confidence intervals: same bootstrap as reid/v44/evaluate.py (2,000 resamples, seed 0)
+    C = {k: np.array([topk_hit(by[k][t].ranking, by[k][t].truth, 1) for t in sorted(tracks)]) for k in ("v1", "v2", "v3", "v44", "last_seen")}
+    idx = np.random.default_rng(0).integers(0, len(tracks), size=(2000, len(tracks)))  # as in reid/v44/evaluate.py bootstrap()
+    ci = {k: [round(100 * float(np.percentile(v[idx].mean(axis=1), q)), 1) for q in (2.5, 97.5)] for k, v in C.items()}
+    for k in ("v3", "v44", "last_seen"):
+        if ci[k] != s44["test"]["all"][k]["ci"]:
+            raise SystemExit(f"CI mismatch for {k}: {ci[k]} vs {s44['test']['all'][k]['ci']}")
 
     events, mismatches = [], 0
     for i, tr in enumerate(tracks):
-        r1, r2, r3 = by["v1"][tr], by["v2"][tr], by["v3"][tr]
+        r1, r2, r3, r4 = by["v1"][tr], by["v2"][tr], by["v3"][tr], by["v44"][tr]
         ev = r3.event
-        ex = {
-            "v1": explain_v1(r1, models[("abs", V1_CELL)]),
-            "v2": explain_v2(r2, models[("abs", p2.cell)], p2),
-            "v3": explain_v3(r3, models, p3),
-        }
+        ex = {"v1": explain_v1(r1, models[("abs", V1_CELL)]), "v2": explain_v2(r2, models[("abs", p2.cell)], p2),
+              "v3": explain_v3(r3, models, p3), "v44": explain_v44(r4, models, p3, st, cm, cfg, sp)}
         vers = {}
-        for k, r in (("v1", r1), ("v2", r2), ("v3", r3)):
+        for k, r in (("v1", r1), ("v2", r2), ("v3", r3), ("v44", r4)):
             e = ex[k]
             rule = e["rule"]
             if r.guess != e["own"]:
                 if k != "v1" and r.group_size >= 2:
-                    rule = "group"  # the joint naming changed his own best answer
+                    rule = "group"
                 else:
                     mismatches += 1
-            vers[k] = {
-                "rule": rule,
-                "own": e["own"],
-                "guess": r.guess,
-                "ok": bool(r.correct),
-                "top3": [s for s, _ in r.ranking[:3]],
-                "cands": pack_rows(e["rows"]),
-            }
+            vers[k] = {"rule": rule, "own": e["own"], "guess": r.guess, "ok": bool(r.correct), "top3": [s for s, _ in r.ranking[:3]], "cands": pack_rows(e["rows"])}
+            if k == "v44":
+                vers[k].update({"p44": e["p44"], "voters": e["voters"], "sw": e["sw"], "spots": e["spots"]})
         truth_c = next(c for c in ev.candidates if c.slot == r3.truth)
         centre = ev.centres.get(ev.team)
         events.append({
-            "id": i,
-            "track": tr,
-            "f": int(ev.frame),
-            "t": rnd(ev.t - t0, 2),
-            "x": rnd(ev.entry_xy[0]),
-            "y": rnd(ev.entry_xy[1]),
-            "team": ev.team,
-            "truth": int(r3.truth),
-            "held": bool(ev.camera_held),
-            "group": int(r3.group_size),
-            "lastSeenOk": bool(last_seen[tr]),
-            "away": rnd(truth_c.time_away(ev.t), 2),
+            "id": i, "track": tr, "f": int(ev.frame), "t": rnd(ev.t - t0, 2), "x": rnd(ev.entry_xy[0]), "y": rnd(ev.entry_xy[1]),
+            "team": ev.team, "truth": int(r3.truth), "held": bool(ev.camera_held), "group": int(r3.group_size),
+            "lastSeenOk": bool(last_seen[tr]), "away": rnd(truth_c.time_away(ev.t), 2),
             "centre": None if centre is None else [rnd(centre[0]), rnd(centre[1])],
-            "v": vers,
+            "partners": [[int(p), rnd(x, 1), rnd(y, 1)] for p, x, y in ev.partners], "v": vers,
         })
     if mismatches:
         raise SystemExit(f"{mismatches} events where the explanation's winner differs from the real decision")
@@ -283,16 +349,14 @@ def build(export_dir=DEFAULT_EXPORT_DIR, log=print) -> dict:
         "nFramesFull": int(F),
         "pitch": [m.pitch_length, m.pitch_width],
         "roster": roster,
-        "params": {"v1": {"T": V1_T, "speed": 8.0, "cell": V1_CELL}, "v2": p2.as_dict(), "v3": p3.as_dict()},
+        "params": {"v1": {"T": V1_T, "speed": 8.0, "cell": V1_CELL}, "v2": p2.as_dict(), "v3": p3.as_dict(), "v44": {**p3.as_dict(),
+                   "u_max": sp.u_max, "u_half": sp.u_half, "margin": sp.margin, "dist": cfg.dist}},
+        "ci": ci,
         "fields": list(FIELDS),
         "accuracy": acc,
-        "facts": {
-            "heldPct": rnd(100 * float(np.mean(m.camera_held)), 1),
-            "halfMinutes": rnd((float(m.time_s[-1]) - t0) / 60, 1),
-            "trainMinutes": rnd((float(m.time_s[split]) - t0) / 60, 1),
-            "testMinutes": rnd((float(m.time_s[-1]) - float(m.time_s[split])) / 60, 1),
-            "heldEntryPct": rnd(100 * float(np.mean([e["held"] for e in events])), 1),
-        },
+        "facts": frozen_facts(m, split, t0),
+        "factsFixed": {"heldPct": rnd(100 * float(np.mean(m.camera_held)), 1),
+                       "heldEntryPct": rnd(100 * float(np.mean([e["held"] for e in events])), 1)},
         "frames": {
             "f": frames.tolist(),
             "t": [rnd(v - t0, 2) for v in m.time_s[frames]],
@@ -305,14 +369,12 @@ def build(export_dir=DEFAULT_EXPORT_DIR, log=print) -> dict:
         "heatmaps": heatmaps,
         "events": events,
     }
-    # the report's two worked examples (REPORT_V3 / plot v3/7), found by the same rule as the plot
-    from ..v3.plots import _examples
-
-    picks, _ = _examples(run_)
-    ev_id = {e["track"]: e["id"] for e in events}
-    report = {label.split(":")[0]: ev_id[tr] for label, tr in picks}
-    data["reportExamples"] = report
+    data["roles"] = [{"role": r.name, "flank": [int(x) for x in st.partners[r.slot]["flank"]], "line": [int(x) for x in st.partners[r.slot]["line"]],
+                      "opponents": [int(x) for x in st.partners[r.slot]["opponents"]]} for r in st.roles]
+    data["company"] = company_table(m, cm)
     data["highlights"] = pick_highlights(data)
+    data["tour44"] = pick_tour44(data)
+    data["flow"] = flow_example(data)
     log(f"built in {time.time() - started:.0f} s")
     return data
 
@@ -458,6 +520,147 @@ def pick_highlights(data: dict) -> list[dict]:
     return H
 
 
+
+# --------------------------------------------------------------------------- V4.4 additions
+
+
+def frozen_facts(m, split, t0) -> dict:
+    """Last week's slides describe the frozen camera: those two numbers come from REPORT_V4's table."""
+    cam = json.loads((RESULTS / "v4_summary.json").read_text(encoding="utf-8"))["camera"]
+    return {
+        "heldPct": cam["frozen"]["held_pct"],
+        "heldPctFixed": cam["fixed"]["held_pct"],
+        "heldEntryPct": rnd(100 * cam["test_reentries_held"]["frozen"] / cam["test_reentries"]["frozen"], 1),
+        "halfMinutes": rnd((float(m.time_s[-1]) - t0) / 60, 1),
+        "trainMinutes": rnd((float(m.time_s[split]) - t0) / 60, 1),
+        "testMinutes": rnd((float(m.time_s[-1]) - float(m.time_s[split])) / 60, 1),
+    }
+
+
+def company_table(m, cm) -> dict:
+    """Who is usually around Diallo in the zone where he spends most time (V4.2's table, test maps)."""
+    from ..v43.evaluate import v42_settings
+
+    c42, _ = v42_settings()
+    x = next(s.slot for s in m.slots if s.team == "home" and s.jersey == 22)
+    z = int(np.argmax(cm.N[:, x]))
+    nx, ny = cm.grid
+    rows = []
+    for p in range(len(m.slots)):
+        if p == x:
+            continue
+        lift = cm.lift(z, x, p, c42.alpha)
+        if lift is None:
+            continue
+        rows.append({"slot": p, "name": short_name(m.slots[p].name), "jersey": m.slots[p].jersey, "team": m.slots[p].team,
+                     "near": int(cm.C[z, x, p]), "lift": rnd(lift, 2)})
+    rows.sort(key=lambda r: -r["lift"])
+    return {"player": short_name(m.slots[x].name), "jersey": m.slots[x].jersey, "zone_col": z // ny + 1, "zone_row": z % ny + 1,
+            "nx": nx, "ny": ny, "frames": int(cm.N[z, x]), "radius": c42.radius, "rows": rows[:6]}
+
+
+def _row(e, k, slot):
+    i = FIELDS.index
+    for r in e["v"][k]["cands"]:
+        if r[0] == slot:
+            return {f: r[i(f)] for f in FIELDS}
+    return None
+
+
+def _p44(e, slot):
+    for r in e["v"]["v44"]["p44"]:
+        if r[0] == slot:
+            return dict(zip(("slot", "raw", "centred", "u", "add", "total", "has", "v3"), r))
+    return None
+
+
+def pick_tour44(data: dict) -> list[dict]:
+    ev = data["events"]
+    ro = data["roster"]
+    nm = lambda s: f"{ro[s]['short']} ({ro[s]['jersey']})"  # noqa: E731
+    nc = lambda e: len(e["v"]["v44"]["cands"])  # noqa: E731
+    slot = lambda team, j: next(p["slot"] for p in ro if p["team"] == team and p["jersey"] == j)  # noqa: E731
+    by_group = {}
+    for e in ev:
+        by_group.setdefault((e["f"], e["team"]), []).append(e)
+    used = set()
+
+    def first(pred, key=lambda e: (nc(e) > 3, nc(e), e["t"])):
+        pool = sorted((e for e in ev if e["id"] not in used and pred(e)), key=key)
+        if pool:
+            used.add(pool[0]["id"])
+            return pool[0]
+        return None
+
+    def speed(e):
+        r = _row(e, "v3", e["truth"])
+        return math.hypot(r["vx"] or 0, r["vy"] or 0) if r else 0
+
+    T = []
+
+    def add(title, e, narr):
+        T.append({"title": title, "event": None if e is None else e["id"], "narration": "(no event found)" if e is None else narr(e)})
+
+    e = first(lambda e: e["v"]["v44"]["rule"] == "qm_single" and e["v"]["v44"]["ok"] and 0.8 <= (e["away"] or 0) <= 1.5 and e["group"] == 1)
+    add("1. Easy: the quick match", e, lambda e: f"{nm(e['truth'])} left the picture {e['away']:.1f} s ago, {_row(e, 'v44', e['truth'])['d']:.1f} m from where he comes back. "
+        "Nobody else could have got there so fast, so the quick match names him at once.")
+    e = first(lambda e: e["v"]["v44"]["ok"] and e["v"]["v3"]["ok"] and not e["v"]["v2"]["ok"] and e["group"] == 1 and e["v"]["v44"]["rule"] == "score"
+              and speed(e) > 3 and 3 <= (e["away"] or 0) <= 15)
+    add("2. The exit point decides: he kept running", e, lambda e: f"{nm(e['truth'])} left running at {speed(e):.1f} m/s, {e['away']:.0f} s ago. "
+        f"V4.4 looks for him further along his running direction (his predicted spot is {_row(e, 'v44', e['truth'])['d']:.0f} m from the entry), so it picks him; "
+        f"V2, which only used the exit point, said {nm(e['v']['v2']['guess'])}.")
+    e = first(lambda e: e["v"]["v44"]["ok"] and not e["v"]["v3"]["ok"] and e["v"]["v44"]["sw"]["active"] and e["group"] == 1 and e["v"]["v44"]["rule"] == "score")
+    add("3. Partners help: a near-tie broken the right way", e, lambda e: f"{nm(e['truth'])} was away {e['away']:.0f} s, and V3 had a near-tie: it said {nm(e['v']['v3']['guess'])}. "
+        f"The players around the entry who usually stand next to {ro[e['truth']]['short']} tipped it, and V4.4 names him correctly.")
+    ake = slot("away", 5)
+    dejong = slot("away", 21)
+    # the REPORT_V4_4 worked example: Aké back after 3.2 s, minute 35.8 of the video, V4.3 had said de Jong
+    e = first(lambda e: e["truth"] == ake and not e["v"]["v44"]["sw"]["gateOpen"] and e["v"]["v44"]["ok"] and any(r[0] == dejong for r in e["v"]["v44"]["cands"]),
+              key=lambda e: abs((e["t"] + data["t0"]) / 60 - 35.8))
+    if e is None:
+        e = first(lambda e: not e["v"]["v44"]["sw"]["gateOpen"] and e["v"]["v44"]["ok"] and e["v"]["v44"]["rule"] == "score" and e["group"] == 1)
+    add("4. The safety gate: Aké vs de Jong", e, lambda e: f"V3's favourite, {nm(e['v']['v44']['sw']['favourite'])}, left only {e['v']['v44']['sw']['favAway']:.1f} s ago, "
+        "so the partner clue is switched off for everyone and V3's distance evidence decides. Without this gate (V4.3), the partners wrongly picked de Jong here.")
+    e = first(lambda e: e["group"] in (2, 3) and all(x["v"]["v44"]["ok"] for x in by_group[(e["f"], e["team"])]), key=lambda e: (-e["group"], e["t"]))
+    add("5. Group entry: named together", e, lambda e: f"{e['group']} {('Senegal' if e['team'] == 'home' else 'Netherlands')} players come in on the same frame. "
+        "They are named together, so no name is used twice, and all of them are right.")
+
+    def in_reach(e):
+        return sum(1 for r in e["v"]["v44"]["cands"] if r[FIELDS.index("d")] is not None and r[FIELDS.index("r")] is not None and r[FIELDS.index("d")] <= r[FIELDS.index("r")])
+
+    e = first(lambda e: not e["v"]["v44"]["ok"] and e["group"] == 1 and (e["away"] or 0) > 20 and in_reach(e) >= 2 and e["v"]["v44"]["rule"] == "score")
+    add("6. Still fails: long absence, several players in reach", e, lambda e: f"{nm(e['truth'])} was away {e['away']:.0f} s; {in_reach(e)} players could all have reached the spot, "
+        f"and V4.4 picks {nm(e['v']['v44']['guess'])}. One frame is not enough here: the next few seconds (which lane he runs into) would tell.")
+    return T
+
+
+def flow_example(data: dict) -> dict:
+    """The real event for the flowchart slide: the partner clue flips V3's near-tie to the right answer, few candidates."""
+    ro = data["roster"]
+    pool = [e for e in data["events"] if e["v"]["v44"]["ok"] and not e["v"]["v3"]["ok"] and e["v"]["v44"]["sw"]["active"]
+            and e["group"] == 1 and e["v"]["v44"]["rule"] == "score"]
+    if not pool:
+        return {}
+    e = min(pool, key=lambda e: (len(e["v"]["v44"]["cands"]), e["t"]))
+    v = e["v"]["v44"]
+    order = sorted(v["p44"], key=lambda r: -r[5])
+    cands = []
+    for r in order[:3]:
+        row = _row(e, "v44", r[0])
+        cands.append({"name": ro[r[0]]["short"], "jersey": ro[r[0]]["jersey"], "truth": r[0] == e["truth"], "away": rnd(row["away"], 1),
+                      "d": rnd(row["d"], 1), "r": rnd(row["r"], 1), "close": rnd(row["close"], 2), "v3": rnd(r[7], 2), "raw": rnd(r[1], 2),
+                      "centred": rnd(r[2], 2), "u": rnd(r[3], 2), "add": rnd(r[4], 3), "total": rnd(r[5], 2)})
+    voters = {}
+    for p, c, d, w, vote, lift in v["voters"]:
+        voters.setdefault(p, {"name": f"{ro[p]['short']} ({ro[p]['jersey']})", "d": d})
+    sw = v["sw"]
+    return {"event": e["id"], "minute": rnd(e["t"] / 60, 1), "n_cands": len(v["cands"]), "team": "Senegal" if e["team"] == "home" else "Netherlands",
+            "truth": ro[e["truth"]]["short"], "v3_said": ro[e["v"]["v3"]["guess"]]["short"], "v44_said": ro[v["guess"]]["short"],
+            "c": cands, "voters": ", ".join(f"{x['name']} ({x['d']:.0f} m)" for x in list(voters.values())[:4]) or "none",
+            "fav": ro[sw["favourite"]]["short"], "fav_away": rnd(sw["favAway"], 1), "gap": rnd(sw["gap"], 2), "margin": sw["margin"],
+            "agree": sw["agree"], "crowd": "crowded" if sw["crowded"] else "not crowded", "u_max": data["params"]["v44"]["u_max"]}
+
+
 def main() -> int:
     data = build()
     DATA.mkdir(parents=True, exist_ok=True)
@@ -466,13 +669,20 @@ def main() -> int:
         "v1": json.loads((RESULTS / "results.json").read_text(encoding="utf-8")),
         "v2": json.loads((RESULTS / "v2_summary.json").read_text(encoding="utf-8")),
         "v3": json.loads((RESULTS / "v3_summary.json").read_text(encoding="utf-8")),
-        "sim": {"accuracy": data["accuracy"], "events": len(data["events"]), "facts": data["facts"]},
+        "v4": json.loads((RESULTS / "v4_summary.json").read_text(encoding="utf-8")),
+        "v44": json.loads((RESULTS / "v4_4_summary.json").read_text(encoding="utf-8")),
+        "sim": {"accuracy": data["accuracy"], "events": len(data["events"]), "facts": data["facts"], "factsFixed": data["factsFixed"], "ci": data["ci"]},
+        "flow": data["flow"],
+        "company": data["company"],
     }
     (DATA / "summaries.js").write_text("window.SUMMARIES = " + json.dumps(summaries, ensure_ascii=False) + ";\n", encoding="utf-8")
     size = (DATA / "sim_data.js").stat().st_size / 1e6
     print(f"wrote {DATA / 'sim_data.js'} ({size:.1f} MB) and {DATA / 'summaries.js'}")
     for h in data["highlights"]:
         print(h["cat"], h["title"], h["events"], h.get("missing") or h.get("note") or "")
+    for t in data["tour44"]:
+        print(t["title"], t["event"], t["narration"])
+    print("flow:", data["flow"].get("event"), data["flow"].get("truth"), data["flow"].get("v3_said"))
     return 0
 
 

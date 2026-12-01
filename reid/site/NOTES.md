@@ -3,6 +3,78 @@
 The site was built while you were away. Where something was unclear, I picked the simplest sensible
 option and wrote it down here.
 
+## This week's update: V4.4 (branch `zeyad/reid-site-v4`)
+
+Made from `zeyad/reid-v4-4`, with last week's site merged in (`git merge zeyad/reid-site`). Same
+look, same start command, same structure; only V4.4 was added as new work.
+
+### Choices
+
+1. **The simulator now uses the fixed camera** (`exports/3812`, 831 test re-entries) for every
+   version. V1–V3 use their kept settings and give REPORT_V4's fixed-camera numbers (57.6 / 83.8 /
+   88.8 %); V4.4 uses the settings chosen on validation in `v4_4_summary.json` and gives 89.0 %.
+   `build_data.py` stops if any of these differ from the result files.
+2. **Last week's slides keep last week's numbers** (frozen camera, 709 re-entries). The new
+   "camera fix" slide says so. The hero cards switched to the fixed-camera numbers, with a V4.4
+   card, and are labelled "fixed camera, 831 test re-entries". Last week's setup slide still says
+   42 % frozen, because that slide describes last week's camera (`facts` = REPORT_V4's frozen
+   numbers; `factsFixed` has the fixed ones).
+3. **Confidence intervals:** V3, V4.4, last seen and random are taken from `v4_4_summary.json`.
+   V1 and V2 are not in that file, so `build_data.py` computes them with exactly the same bootstrap
+   (2,000 resamples, seed 0, same events); it checks that its V3 / V4.4 / last-seen intervals equal
+   the file's.
+4. **Only V4.4 is shown as new work.** V4, V4.1, V4.2 and V4.3 have no slides; one line says "We
+   tried several partner designs this week; V4.4 is the result." The scenario chart shows V3 and
+   V4.4 only. The Aké tour stop mentions V4.3 once, because the report's point is that V4.3
+   (without the gate) got it wrong.
+5. **Last week's highlights were re-picked on the fixed-camera events** by the same rules (so some
+   events changed; the old "REPORT example" pins could not be kept exactly). The table further down
+   is last week's list; the current events are printed by `build_data.py`.
+6. **Flow-chart event** (slide "How V4.4 works"): the rule is "V4.4 right, V3 wrong, partner clue
+   active, single entry, decided by the score; fewest candidates, then earliest". That gives
+   Gakpo (8), Netherlands, at 34:05 on the simulator clock (minute 34.1), 3 candidates (Gakpo,
+   Bergwijn, Janssen). V3 said Janssen (gap 0.12, a near-tie); the partners added Gakpo +0.17,
+   Bergwijn +0.05, Janssen −0.21, so Gakpo's total (−0.38) became the highest. It is also tour
+   example 3 (and last week's highlight 11 on the fixed camera).
+7. **The 6 tour examples** are picked by fixed rules in `pick_tour44` (earliest matching event,
+   no event used twice):
+
+   | # | Shows | Event |
+   | --- | --- | --- |
+   | 1 | quick match | Noppert (23), 34:06, away 1.2 s, 0.2 m from the entry |
+   | 2 | the exit point decides (he kept running) | Gakpo (8), 39:10, away 7 s at 7.5 m/s; V2 said Dumfries |
+   | 3 | partners flip V3's near-tie | Gakpo (8), 34:05, away 20 s; V3 said Janssen |
+   | 4 | the safety gate | Aké (5), 33:27, away 3.2 s; de Jong among the 6 candidates. Pinned to the REPORT_V4_4 worked example (away 3.2 s) |
+   | 5 | group entry, all named right | Aké (5) + 2 Netherlands teammates, 37:59 |
+   | 6 | still fails: long absence, 2 in reach | Diallo (22), 35:30, away 29 s; V4.4 said Diatta |
+
+8. **Step-by-step overlay:** it only shows numbers stored by `build_data.py` from
+   `reid/v44/model.py` (per candidate: V3 log score, partner clue, centred clue, weight u, added
+   term, total; the voters; the switches; the role spots). `explain_v44` re-adds them and checks
+   the winner equals V4.4's real decision for all 831 events (0 mismatches). The time gate (5 s)
+   is V4.1's `GATE_S`. "Usual spot" = team centre now + the role's learned offset (forward, left)
+   in the team's attacking direction.
+9. **Scenario pictures:** neighbour pair, crowded box and long absence are cropped from
+   `reid/plots/v4_4/4_top3_scenario_examples.png` into `img/`. "Same spot" is not in that plot, so
+   it has no picture, only a line of text (76.5 % for every version).
+10. **Company table:** Diallo's most common zone (column 8 of 9, row 1 of 4), the 6 players with
+    the highest lift, from V4.2's zone-company table (training part only). "Mendy (16)" there is the
+    Senegal goalkeeper; "Mendy (6)" in the flow chart is the midfielder.
+11. **Section numbers** are now added by `page.js` in page order, so inserting slides keeps them
+    in sequence.
+
+### Checks (this week)
+
+1. Simulator accuracy: V1 57.6, V2 83.8, V3 88.8, V4.4 89.0 % over 831 events (`SIMCHECK.accuracy()`
+   in the browser) = REPORT_V4 / REPORT_V4_4.
+2. Every number placeholder on the page filled (no `??`), no console errors.
+3. All 6 tour stops pause exactly on their re-entry with V4.4 selected; the old tour still has
+   its 16 stops.
+4. The step-by-step overlay was opened on all 831 events and stepped to the end: no errors, no
+   "undefined"/"NaN".
+5. Viewed at 1440×900 (laptop) and 1920×1080 (projector) in the app's Chromium browser; no external
+   URLs, works offline.
+
 ## Choices made
 
 1. **Branch and folder.**

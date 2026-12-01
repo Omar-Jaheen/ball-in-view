@@ -71,3 +71,31 @@ table.cands tr.guess.wrong td { background: #fbe7e7; }
 .missing-note { background: #fdf4e3; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
 @media (max-width: 1300px) { #side { width: 460px; } }
 @media (min-width: 1800px) { body { font-size: 18px; } table.cands { font-size: 15px; } .sentence { font-size: 18px; } }
+
+/* ---------------------------------------------------------------- V4.4 */
+.seg button[data-ver="v44"].on { background: var(--v44); border-color: var(--v44); }
+#vcards { grid-template-columns: 1fr 1fr; }
+#tour-kind { margin-bottom: 10px; }
+#tour-kind button.on { background: var(--v44); border-color: var(--v44); }
+.stepbtn { font-size: 17px; font-weight: 700; padding: 8px 16px; border-radius: 8px; border: 2px solid var(--v44); background: var(--v44); color: #fff; cursor: pointer; margin: 4px 0 8px; }
+.stepbtn.ghost { background: #fff; color: var(--v44); }
+#steps { font-size: 17px; }
+#steps h3 { margin: 4px 0; font-size: 20px; }
+.sstep { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.sstep h4 { margin: 0; font-size: 18px; color: var(--ink-3); }
+.sstep.cur { border-color: var(--v44); background: #fdf6f9; }
+.sstep.cur h4 { color: var(--v44); font-size: 21px; margin-bottom: 8px; }
+table.cands.st { font-size: 15px; }
+table.cands.st td, table.cands.st th { white-space: normal; }
+.cdot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+.snote { font-size: 14px; color: var(--ink-2); margin: 6px 0 0; }
+.sbadges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.sbadge { font-size: 14px; font-weight: 600; padding: 4px 9px; border-radius: 6px; }
+.sbadge.on { background: #e6f6e6; color: #076b07; border: 1px solid #9fd59f; }
+.sbadge.off { background: var(--panel); color: var(--ink-2); border: 1px solid var(--line); }
+.vlist { font-size: 15px; margin: 4px 0 8px; padding-left: 20px; }
+.vlist li { margin: 2px 0; }
+.sbtns { display: flex; gap: 8px; margin-top: 8px; }
+.sbtns button { font-size: 16px; padding: 7px 14px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; cursor: pointer; }
+.sbtns button.stepbtn { background: var(--v44); color: #fff; border-color: var(--v44); margin: 0; }
+@media (min-width: 1800px) { #steps { font-size: 19px; } table.cands.st { font-size: 17px; } .snote { font-size: 16px; } }
