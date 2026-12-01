@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re-entry simulator</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="sim.css">
+<script src="data/sim_data.js"></script>
+</head>
+<body>
+<div id="missing" hidden>
+  <h1>The simulator data is missing</h1>
+  <p>Start the site with <code>python -m reid.site.serve</code> from the repository root.</p>
+</div>
+<header id="top">
+  <a href="index.html" class="back" title="Back to the presentation">◀ Presentation</a>
+  <div class="tabs" role="tablist">
+    <button data-mode="full" class="tab">Full match</button>
+    <button data-mode="tour" class="tab">Highlights tour</button>
+  </div>
+  <div class="seg" id="ver-seg" title="Which version decides the re-entries">
+    <span class="lbl">Version</span>
+    <button data-ver="v1">V1</button><button data-ver="v2">V2</button><button data-ver="v3">V3</button>
+  </div>
+  <div class="seg" id="view-seg" title="What to draw on the pitch">
+    <span class="lbl">View</span>
+    <button data-view="system">What the system sees</button><button data-view="truth">Truth</button>
+  </div>
+  <div class="seg" id="ovl-seg">
+    <span class="lbl">Overlays</span>
+    <label><input type="checkbox" id="ov-circles" checked> circles</label>
+    <label><input type="checkbox" id="ov-all"> all candidates</label>
+    <label><input type="checkbox" id="ov-heat" checked> heatmaps (top 2)</label>
+  </div>
+  <span id="counter" class="counter"></span>
+</header>
+
+<main id="main">
+  <section id="left">
+    <div id="pitch-wrap">
+      <canvas id="pitch"></canvas>
+      <div id="badges"><span id="held-badge" class="badge held" hidden>Frozen camera</span><span id="clock" class="badge"></span></div>
+      <div id="legend"></div>
+    </div>
+    <div id="transport">
+      <button id="play" class="big" title="Play / pause (space)">▶</button>
+      <select id="speed" title="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+      <button id="prev-ev" title="Previous re-entry (←)">⏮ re-entry</button>
+      <button id="next-ev" title="Next re-entry (→)">re-entry ⏭</button>
+      <button id="next-err" title="Next mistake of the selected version (M)">next mistake</button>
+      <label title="Stop at every re-entry and explain it"><input type="checkbox" id="autopause" checked> auto-pause</label>
+      <label title="Also show the training part (first 70 %), for context"><input type="checkbox" id="show-train"> training part</label>
+      <button id="bookmark" title="Save this moment in My highlights (B)">☆ bookmark</button>
+      <canvas id="scrub" title="Timeline: click or drag. Marks = re-entries (green right, red wrong for the selected version)"></canvas>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div id="full-side">
+      <details id="filters" open>
+        <summary>Find re-entries</summary>
+        <div class="frow">
+          <label>Rule <select id="f-rule"><option value="all">any</option><option value="only">only candidate</option><option value="qm_single">quick match, one fit</option><option value="qm_closest">quick match, closest of 2+</option><option value="score">score / heatmap</option><option value="group">group matching</option></select></label>
+          <label>Time away <select id="f-away"><option value="all">any</option><option value="0-1">&lt; 1 s</option><option value="1-5">1–5 s</option><option value="5-30">5–30 s</option><option value="30-1e9">&gt; 30 s</option></select></label>
+          <label>Result <select id="f-ok"><option value="all">any</option><option value="right">right</option><option value="wrong">wrong</option></select></label>
+        </div>
+        <div class="frow">
+          <label><input type="checkbox" id="f-held"> camera held</label>
+          <label><input type="checkbox" id="f-group"> group entry</label>
+          <label><input type="checkbox" id="f-v2v3"> V2 wrong but V3 right</label>
+          <span id="f-count" class="muted"></span>
+        </div>
+        <div class="frow">
+          <label>Player <select id="player"><option value="">(none)</option></select></label>
+        </div>
+        <canvas id="strip" title="The picked player's stays in the camera (blue) over the half; marks = his re-entries"></canvas>
+        <div id="player-evs"></div>
+      </details>
+    </div>
+    <div id="tour-side" hidden>
+      <div id="tour-progress"><div id="tour-bar"></div><span id="tour-pos"></span></div>
+      <h2 id="tour-title"></h2>
+      <p id="tour-narr"></p>
+      <div class="tour-btns">
+        <button id="tour-prev">◀ previous</button>
+        <button id="tour-replay">↻ replay</button>
+        <button id="tour-next">next ▶</button>
+      </div>
+      <div id="vcards"></div>
+      <details id="tour-list-wrap"><summary>All highlights + My highlights</summary><ol id="tour-list"></ol><h3>My highlights</h3><ul id="my-list"></ul></details>
+    </div>
+    <div id="explain"></div>
+  </aside>
+</main>
+<script src="sim.js"></script>
+</body>
+</html>

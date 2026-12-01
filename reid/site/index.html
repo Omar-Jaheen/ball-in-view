@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who came back?</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="page.css">
+<script src="data/summaries.js"></script>
+<script src="data/sim_data.js"></script>
+</head>
+<body>
+<header id="nav">
+  <div class="brand"><span class="dot"></span>Who came back?</div>
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="pres" role="tab">Presentation</button>
+    <button class="tab" data-tab="sim" role="tab">Simulator</button>
+  </div>
+  <nav id="toc">
+    <a href="#problem">Problem</a><a href="#setup">Setup</a><a href="#testing">Testing</a><a href="#rules">Key rules</a>
+    <a href="#v1">V1</a><a href="#v2">V2</a><a href="#v3">V3</a><a href="#progress">Progress</a>
+    <a href="#system">How V3 works</a><a href="#wrong">Still wrong</a><a href="#v4">V4</a>
+    <a href="#lessons">Lessons</a><a href="#glossary">Glossary</a>
+  </nav>
+</header>
+
+<div id="missing" hidden>
+  <h1>The site data is missing</h1>
+  <p>Start the site with <code>python -m reid.site.serve</code> from the repository root. It builds the data (about 1 minute) and opens this page.</p>
+</div>
+
+<main id="pres">
+
+<section id="hero">
+  <div class="wrap">
+    <div class="kicker">Player re-identification · Senegal vs Netherlands · first half</div>
+    <h1>Who is the player coming back into the camera?</h1>
+    <p class="lead">A TV camera only shows part of the pitch. Players walk out of the picture and come back. When one comes back, the system has to say who he is, using only where players are. We built three versions and tested each one on the same {{v1/settings/a/events}} moments when a player came back.</p>
+    <div class="stats">
+      <div class="statcard" style="--c: var(--random)"><span class="lbl">Random guess</span><span class="num">{{v1/settings/a/all/random/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--last)"><span class="lbl">Last seen (simple rule)</span><span class="num">{{v1/settings/a/all/last_seen/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--v1)"><span class="lbl">V1</span><span class="num">{{v1/settings/a/all/pipe_heatmap/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--v2)"><span class="lbl">V2</span><span class="num">{{v2/settings/a/all/v2/top1|1}}<small>%</small></span></div>
+      <div class="statcard main" style="--c: var(--v3)"><span class="lbl">V3 · now</span><span class="num">{{v3/settings/a/all/v3/top1|1}}<small>%</small></span></div>
+    </div>
+    <p class="statnote">How often the system's first guess is the right player.</p>
+    <div class="bigbtns">
+      <button class="bigbtn" data-open="sim.html#mode=full">Open the simulator</button>
+      <button class="bigbtn ghost" data-open="sim.html#mode=tour">Start the highlights tour</button>
+    </div>
+    <p class="who">Zeyad Khaled · week of 22–25 Nov 2026 · mentor meeting</p>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap">
+    <div class="eyebrow">01 · The problem</div>
+    <h2>The camera only sees part of the pitch</h2>
+    <div class="cols">
+      <div class="col">
+        <ul class="big">
+          <li>A TV camera shows <b>only part of the pitch</b>.</li>
+          <li>Players walk out of the picture, and later walk back in.</li>
+          <li>When someone walks back in, the system must say <b>who he is</b>.</li>
+          <li>It cannot read shirt numbers or faces. It only knows <b>where players are</b> and <b>which team</b> they play for (shirt colour).</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="fig flat">
+        <svg viewBox="0 0 700 470" class="drawing" aria-label="Pitch with camera triangle">
+          <rect x="20" y="20" width="660" height="430" rx="6" fill="#f2f7ef" stroke="#b9b8b2" stroke-width="3"/>
+          <line x1="350" y1="20" x2="350" y2="450" stroke="#b9b8b2" stroke-width="3"/>
+          <circle cx="350" cy="235" r="55" fill="none" stroke="#b9b8b2" stroke-width="3"/>
+          <polygon points="350,470 120,20 520,20" fill="#eda100" fill-opacity="0.16" stroke="#c98500" stroke-width="3"/>
+          <text x="352" y="462" font-size="22" fill="#8a6d00" text-anchor="middle">camera</text>
+          <g font-size="20" font-weight="700" text-anchor="middle" fill="#fff">
+            <circle cx="300" cy="160" r="18" fill="#2a78d6"/><text x="300" y="167">8</text>
+            <circle cx="400" cy="250" r="18" fill="#2a78d6"/><text x="400" y="257">4</text>
+            <circle cx="330" cy="320" r="18" fill="#eb6834"/><text x="330" y="327">21</text>
+          </g>
+          <g opacity="0.35"><circle cx="600" cy="120" r="18" fill="#2a78d6"/><circle cx="80" cy="330" r="18" fill="#eb6834"/><circle cx="610" cy="340" r="18" fill="#2a78d6"/></g>
+          <text x="600" y="90" font-size="20" fill="#52514e" text-anchor="middle">outside: not seen</text>
+          <path d="M 530 300 Q 480 330 440 330" fill="none" stroke="#0b0b0b" stroke-width="4" marker-end="url(#ah)"/>
+          <circle cx="430" cy="330" r="18" fill="#2a78d6" stroke="#0b0b0b" stroke-width="3"/>
+          <text x="430" y="338" font-size="24" font-weight="800" fill="#fff" text-anchor="middle">?</text>
+          <text x="430" y="395" font-size="22" fill="#0b0b0b" text-anchor="middle">comes back in: who is he?</text>
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b0b0b"/></marker></defs>
+        </svg>
+        </div>
+        <p class="means">The yellow triangle is what the camera sees. Players outside it are hidden. When a hidden player walks back into the triangle, we call it a <b>re-entry</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="setup" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">02 · Setup</div>
+    <h2>The data and the camera</h2>
+    <div class="cols">
+      <div class="col">
+        <ul>
+          <li><b>The match:</b> Senegal vs Netherlands, World Cup 2022, first half ({{sim/facts/halfMinutes|1}} minutes). PFF data gives the position of every player many times a second.</li>
+          <li><b>Omar's app</b> replays the match from above and adds a <b>pretend TV camera</b>: a triangle that follows the ball.</li>
+          <li><b>Our export:</b> for every moment, where each player is and whether he is inside the triangle.</li>
+          <li><b>Checked:</b> our export agrees with Omar's app on every moment we compared (5,962 player rows, <b>0 differences</b>) <span class="src">(docs/export_camera.md)</span>.</li>
+        </ul>
+      </div>
+      <div class="col">
+        <div class="callout warn">
+          <h3>Known problem: the camera sometimes freezes</h3>
+          <div class="minis">
+            <div><span class="mnum">{{sim/facts/heldPct|0}}%</span><span>of the time the camera is frozen</span></div>
+            <div><span class="mnum">{{sim/facts/heldEntryPct|0}}%</span><span>of re-entries happen while it is frozen</span></div>
+          </div>
+          <p class="means">Because of a bug, the camera sometimes stops moving. Few re-entries happen then, but they are harder: the player appears at the edge of a still picture. V3 gets {{v3/settings/a/by_camera/camera held/v3|1}} % of those right, against {{v3/settings/a/by_camera/camera moving/v3|1}} % when the camera moves.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="testing">
+  <div class="wrap">
+    <div class="eyebrow">03 · Fair testing</div>
+    <h2>How we test fairly: no peeking at the answers</h2>
+    <div class="fig flat">
+    <svg viewBox="0 0 1500 230" class="split">
+      <rect x="20" y="40" width="840" height="80" rx="8" fill="#cde2fb"/><text x="440" y="90" text-anchor="middle" font-size="30">V2/V3: build heatmaps (0–60 %)</text>
+      <rect x="860" y="40" width="140" height="80" fill="#f6d9a8"/><text x="930" y="90" text-anchor="middle" font-size="26">practice</text>
+      <rect x="1000" y="40" width="480" height="80" rx="8" fill="#d9d4f5"/><text x="1240" y="90" text-anchor="middle" font-size="30" font-weight="700">TEST (70–100 %)</text>
+      <rect x="20" y="150" width="980" height="60" rx="8" fill="none" stroke="#52514e" stroke-width="3" stroke-dasharray="8 6"/><text x="510" y="190" text-anchor="middle" font-size="26">training: first 70 % of the half (V1 uses all of it)</text>
+      <text x="20" y="28" font-size="22" fill="#52514e">kick-off</text><text x="1480" y="28" font-size="22" fill="#52514e" text-anchor="end">half-time</text>
+    </svg>
+    </div>
+    <ul>
+      <li>The system <b>learns</b> from the first 70 % of the half ({{sim/facts/trainMinutes|1}} min). We <b>test</b> it on the last 30 % ({{sim/facts/testMinutes|1}} min, {{v1/settings/a/events}} re-entries), which it has never seen.</li>
+      <li>V2 and V3 have settings to choose (for example, how fast a player can jog). We try them on a small <b>practice</b> part ({{v3/tuning/validation_events}} re-entries), never on the test.</li>
+      <li>The system only uses what the camera showed <b>before</b> that moment. In the test the names are hidden; only the shirt colour is known.</li>
+    </ul>
+    <div class="grid3 terms">
+      <div class="card"><h3>Accuracy</h3><p>How often the <b>first guess</b> is right. "Top 3" = the right player is among the first three guesses.</p></div>
+      <div class="card"><h3>Hard cases</h3><p>The {{v1/settings/a/hard_events}} re-entries where the easy rule could not decide. We score every version on these same cases.</p></div>
+      <div class="card"><h3>Two simple rules to beat</h3><p><b>Random guess:</b> {{v1/settings/a/all/random/top1|0}} %. <b>Last seen:</b> pick the player who left the camera closest to where the newcomer appears: {{v1/settings/a/all/last_seen/top1|1}} %.</p></div>
+      <div class="card"><h3>Scoring each case on its own</h3><p>After each guess the system is told the right answer, so a mistake does not affect the next case. All main numbers work this way.</p></div>
+      <div class="card"><h3>Scoring in a chain</h3><p>The system keeps its own guesses, right or wrong, so one mistake can lead to more. Harder, and closer to real life.</p></div>
+    </div>
+    <p class="means">The test numbers are honest: the system never saw the test part while it was being built. And a version only counts as useful if it beats the simple "last seen" rule.</p>
+  </div>
+</section>
+
+<section id="rules" class="tint">
+  <div class="wrap">
+    <div class="eyebrow">04 · Key rules</div>
+    <h2>The building blocks, in plain words</h2>
+    <p class="lead">When a player comes back in, the <b>candidates</b> are his teammates who are outside the picture at that moment. One of them must be him. These are the rules used to pick one.</p>
+
+    <div class="cols">
+      <div class="col">
+        <div class="card rule"><div class="fixlbl blue">Simple rule to beat</div><h3>"Last seen"</h3>
+          <p>Every player who leaves the picture leaves from some spot: his <b>exit point</b>.</p>
+          <p>When someone comes back in, look at the exit points of all the candidates and <b>pick the one closest</b> to where the newcomer appears.</p>
+          <p>That's all. It does not care <b>how long ago</b> he left or where he usually plays. It is right {{v1/settings/a/all/last_seen/top1|1}} % of the time, so a smarter version has to beat that.</p>
+          <button class="exbtn" data-cat="14">▶ See a case where "last seen" is wrong and V3 is right</button>
+        </div>
+
+        <div class="card rule"><div class="fixlbl">The first, fast check</div><h3>Quick match</h3>
+          <p>Only for candidates who left <b>very recently</b>: less than {{v3/tuning/chosen/v3/T|0}} seconds ago (V1: 3 seconds).</p>
+          <p>Each of them gets a small <b>quick-match circle</b> around the spot where we expect him. Its size is 3 m + {{v3/tuning/chosen/v3/speed|0}} m for every second he has been away, never more than 25 m. (V1 used 8 m per second, a sprint, so its circles were far too big.)</p>
+          <ul class="small">
+            <li>The newcomer is inside <b>exactly one</b> circle → it's him. Done.</li>
+            <li>Inside <b>two or more</b> → V2 and V3 take the one whose spot is closest. (V1 gave up here.)</li>
+            <li>Inside <b>none</b> → go on to the full score below.</li>
+          </ul>
+          <button class="exbtn" data-cat="3">▶ Example: one fits</button> <button class="exbtn" data-cat="4">▶ Example: two fit, the closest wins</button>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card rule"><div class="fixlbl">"Could he have got here?"</div><h3>The circle</h3>
+          <svg viewBox="0 0 520 250" class="mini" aria-label="circle example">
+            <rect x="0" y="0" width="520" height="250" rx="10" fill="#f2f7ef"/>
+            <circle cx="300" cy="125" r="95" fill="#6250d6" fill-opacity="0.08" stroke="#6250d6" stroke-width="3"/>
+            <rect x="120" y="113" width="22" height="22" fill="#0ca30c"/>
+            <text x="131" y="165" font-size="17" text-anchor="middle" fill="#0b0b0b">where he left</text>
+            <line x1="145" y1="124" x2="288" y2="124" stroke="#0ca30c" stroke-width="4" marker-end="url(#ra)"/>
+            <circle cx="300" cy="125" r="7" fill="#6250d6"/>
+            <text x="300" y="108" font-size="17" text-anchor="middle" fill="#3b2f9e">expected spot</text>
+            <text x="210" y="112" font-size="15" text-anchor="middle" fill="#0b6e0b">running direction</text>
+            <path d="M350,180 l7,16 l17,2 l-13,11 l4,17 l-15,-9 l-15,9 l4,-17 l-13,-11 l17,-2 z" fill="#0b0b0b"/>
+            <text x="420" y="215" font-size="16" fill="#0b0b0b">newcomer</text>
+            <line x1="300" y1="125" x2="395" y2="125" stroke="#6250d6" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="350" y="148" font-size="16" text-anchor="middle" fill="#3b2f9e">radius</text>
+            <defs><marker id="ra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0ca30c"/></marker></defs>
+          </svg>
+          <p>Right after leaving, a player can't be far away. After half a minute he could be almost anywhere. The circle shows <b>how far he could have got</b>.</p>
+          <ul class="small">
+            <li><b>Where:</b> around the spot where we expect him. In V2 that is where he left; in V3 it is a bit further along his running direction (fix A).</li>
+            <li><b>How big:</b> {{v3/tuning/chosen/v3/a|0}} m + {{v3/tuning/chosen/v3/speed|0}} m for every second he has been away. So 7 m after 1 s, 11 m after 3 s, 25 m after 10 s, 65 m after 30 s. It keeps growing for as long as he is away.</li>
+            <li><b>Closeness:</b> a newcomer near the middle of a player's circle fits him well (close to 1). At the edge he fits less, and far outside it hardly at all (close to 0).</li>
+          </ul>
+          <p class="small">The quick-match circle is the same idea, but smaller and only for the first {{v3/tuning/chosen/v3/T|0}} seconds.</p>
+        </div>
+
+        <div class="card rule"><div class="fixlbl">Several newcomers at once</div><h3>Hungarian matching</h3>
+          <p>Sometimes two or more teammates come back in <b>at the same moment</b>. If we named each one separately, two of them could get the <b>same name</b>.</p>
+          <p>Hungarian matching names them <b>together</b>: out of all the ways of giving each newcomer a different name, it finds the one with the best total score. (It is a classic method for "who goes with whom"; the name comes from the Hungarian mathematicians it builds on.)</p>
+          <table class="toy">
+            <caption>A made-up example: how well each newcomer fits each name</caption>
+            <tr><th></th><th>Sabaly</th><th>Koulibaly</th></tr>
+            <tr><td>Newcomer A</td><td>0.9</td><td>0.3</td></tr>
+            <tr><td>Newcomer B</td><td>0.8</td><td>0.7</td></tr>
+          </table>
+          <p class="small">On their own, both A and B would be called Sabaly. Together: "A = Sabaly, B = Koulibaly" scores 0.9 × 0.7 = 0.63, while "A = Koulibaly, B = Sabaly" scores only 0.3 × 0.8 = 0.24. So A is Sabaly and B is Koulibaly, and no name is used twice.</p>
+          <button class="exbtn" data-cat="9">▶ See a real case: 6 players come in together</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v1" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">05 · V1 <span class="tag">in short</span></div>
+    <div class="vrow" style="--c: var(--v1)">
+      <div class="vtext">
+        <h2>V1: "who usually plays here?"</h2>
+        <p><b>Step 1, quick match:</b> if exactly one player left the camera in the last 3 seconds, close to where the newcomer appears, it is him.</p>
+        <p><b>Step 2, otherwise:</b> pick the player who <b>usually stands at that spot</b>. A <b>heatmap</b> is a map of where each player usually is.</p>
+        <p><b>Why it failed:</b> it ignored the best clue, <b>where each player left the camera</b>. And step 1 assumed players sprint all the time, so after a few seconds almost anyone could have reached the spot and step 1 gave up.</p>
+      </div>
+      <div class="vnums">
+        <div class="vnum"><span class="num">{{v1/settings/a/all/pipe_heatmap/top1|1}}%</span><span class="lbl">V1</span></div>
+        <div class="vnum muted2"><span class="num">{{v1/settings/a/all/last_seen/top1|1}}%</span><span class="lbl">last seen</span></div>
+        <p class="verdict bad">Worse than the simple "last seen" rule by {{diff:v1/settings/a/all/last_seen/top1:v1/settings/a/all/pipe_heatmap/top1}} points</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v2">
+  <div class="wrap">
+    <div class="eyebrow">06 · V2 <span class="tag">in short</span></div>
+    <div class="vrow" style="--c: var(--v2)">
+      <div class="vtext">
+        <h2>V2: "who left from near here?"</h2>
+        <ol>
+          <li><b>Distance first:</b> look first at where each player left the camera and how long ago. "Where he usually plays" only helps a little, and more when he has been away a long time. <i>This change gives almost all the gain.</i></li>
+          <li><b>Realistic speed</b> in the quick match (jogging, {{v2/tuning/chosen/speed|0}} m/s). If two players could both be him, take the one who left closest.</li>
+          <li><b>Players coming in together</b> are named together, so two newcomers never get the same name.</li>
+        </ol>
+        <p><b>Big lesson:</b> when the system has to live with its own guesses ("scoring in a chain"), V2 drops to {{v2/settings/a/chained/v2/top1|1}} %. One wrong name leads to more wrong names. Being right case by case is not enough.</p>
+      </div>
+      <div class="vnums">
+        <div class="vnum"><span class="num">{{v2/settings/a/all/v2/top1|1}}%</span><span class="lbl">V2</span></div>
+        <div class="vnum muted2"><span class="num">{{v2/settings/a/all/last_seen/top1|1}}%</span><span class="lbl">last seen</span></div>
+        <p class="verdict ok">First version to beat the simple rule</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v3" class="feature">
+  <div class="wrap">
+    <div class="eyebrow">07 · V3 <span class="tag main">main result</span></div>
+    <h2>V3: two new ideas on top of V2</h2>
+    <div class="cols">
+      <div class="col">
+        <div class="card fix"><div class="fixlbl">Fix A</div><h3>He keeps running</h3>
+          <p>A player who runs out of the picture keeps running after he leaves it. So we don't look for him only where he left: we look <b>further along the direction he was running</b>.</p>
+          <p>The longer he has been away, the further ahead we look, but never more than about {{v3/tuning/chosen/v3/t_cap|0}} seconds of running, because players slow down and turn.</p>
+          <p class="ex" data-hl="6"></p></div>
+      </div>
+      <div class="col">
+        <div class="card fix"><div class="fixlbl">Fix B</div><h3>His place in the team</h3>
+          <p>A team moves up and down the pitch together, so "where he usually is on the pitch" keeps changing. "Where he usually is <b>compared to his teammates</b>" stays the same.</p>
+          <p>So we measure each player's position from the <b>middle of his team</b>: the average position of his teammates that the system knows about (on screen now, or where they were last seen; the goalkeeper is left out).</p>
+          <p class="analogy">Like describing your seat as "2 seats right of the teacher": it stays true when the class moves to another room.</p>
+          <p class="ex" data-hl="7"></p></div>
+      </div>
+    </div>
+
+    <figure class="fig zoom">
+      <div class="figtitle">Where four players usually are: on the pitch (top row) vs compared to the middle of their team (bottom row)</div>
+      <img src="../plots/v3/3_absolute_vs_relative_heatmaps.png" alt="Absolute vs relative heatmaps">
+      <figcaption>Darker blue = more often there. On the pitch, Sabaly and Koulibaly (neighbours in defence) look alike. Compared to the middle of the team, Sabaly sits wide and Koulibaly central, so their maps overlap less ({{v3/pair_overlap/0/abs|2}} → {{v3/pair_overlap/0/rel_xy|2}}, where 1 would mean identical). That is how fix B tells neighbours apart.</figcaption>
+    </figure>
+
+    <h3 class="sub3">Results: how often the first guess is right</h3>
+    <div class="cols">
+      <div class="col">
+        <table class="res">
+          <tr><th></th><th>All cases</th><th>Right in top 3</th><th>Hard cases</th></tr>
+          <tr><td>Last seen (simple rule)</td><td>{{v3/settings/a/all/last_seen/top1|1}}</td><td>{{v3/settings/a/all/last_seen/top3|1}}</td><td>{{v3/settings/a/hard_v1/last_seen/top1|1}}</td></tr>
+          <tr><td>V2</td><td>{{v3/settings/a/all/v2/top1|1}}</td><td>{{v3/settings/a/all/v2/top3|1}}</td><td>{{v3/settings/a/hard_v1/v2/top1|1}}</td></tr>
+          <tr><td>V2 + fix A only</td><td>{{v3/settings/a/all/v2_A/top1|1}}</td><td>{{v3/settings/a/all/v2_A/top3|1}}</td><td>{{v3/settings/a/hard_v1/v2_A/top1|1}}</td></tr>
+          <tr><td>V2 + fix B only</td><td>{{v3/settings/a/all/v2_B/top1|1}}</td><td>{{v3/settings/a/all/v2_B/top3|1}}</td><td>{{v3/settings/a/hard_v1/v2_B/top1|1}}</td></tr>
+          <tr class="hi3"><td><b>V3 (both)</b></td><td><b>{{v3/settings/a/all/v3/top1|1}}</b></td><td><b>{{v3/settings/a/all/v3/top3|1}}</b></td><td><b>{{v3/settings/a/hard_v1/v3/top1|1}}</b></td></tr>
+        </table>
+        <p class="means">On the same re-entries, V3 was right and V2 wrong <b>{{v3/settings/a/significance/v3_vs_v2/only_first_right}}</b> times; the other way round only <b>{{v3/settings/a/significance/v3_vs_v2/only_second_right}}</b> times. A gap this big is not luck.</p>
+      </div>
+      <div class="col">
+        <div id="pairs-table"></div>
+        <p class="means">How often each version confused two players who play next to each other. V3 makes far fewer of these mistakes.</p>
+      </div>
+    </div>
+
+    <figure class="fig zoom">
+      <div class="figtitle">Accuracy depending on how long the player was out of the picture</div>
+      <img src="../plots/v3/2_accuracy_vs_time_away.png" alt="V3 accuracy vs time away">
+      <figcaption>Left = back quickly, right = away a long time. Everyone does well when a player is back within a second. "He keeps running" (yellow line) helps most when he was away 1–5 seconds. With both ideas, V3 (purple) stays best when he was away a long time: after more than 30 seconds it is right {{v3/settings/a/by_time_away/> 30 s/v3|1}} % of the time, V2 only {{v3/settings/a/by_time_away/> 30 s/v2|1}} %.</figcaption>
+    </figure>
+
+    <div class="callout honest">
+      <h3>Honest notes</h3>
+      <ul>
+        <li>On the small practice part, the old "on the pitch" map did a bit <b>better</b> than the new "compared to the team" map ({{v3/tuning/validation_best_top1_by_variant/abs|1}} % vs {{v3/tuning/validation_best_top1_by_variant/rel_xy|1}} %). We kept fix B because V3 was planned as both ideas. The setting the practice part preferred (fix A with the old map) scores {{v3/settings/a/all/v3_free/top1|1}} % on the test.</li>
+        <li>Fix B <b>on its own</b> barely helps (+{{v3/headline/fix_B_gain|1}} points, could be luck). <b>Together with fix A</b> it adds {{diff:v3/settings/a/all/v3/top1:v3/settings/a/all/v2_A/top1}} points, and that is unlikely to be luck.</li>
+        <li>All of this is one half of one match, scored case by case. More matches are needed to be sure.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="progress" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">08 · Progress</div>
+    <h2>Progress at a glance</h2>
+    <div class="fig chartfig"><div class="figtitle">How often the first guess is right, version by version</div><div id="chart-bars"></div>
+      <div class="figcaption">Each version beats the one before. V3 is clearly ahead of the simple "last seen" rule, on all cases and on the hard ones.</div></div>
+    <div class="fig chartfig"><div class="figtitle">How often the first guess is right, by time out of the picture</div><div id="chart-away"></div>
+      <div class="figcaption">The longer a player is out of the picture, the harder it is to name him. V3 drops the least.</div></div>
+  </div>
+</section>
+
+<section id="system">
+  <div class="wrap">
+    <div class="eyebrow">09 · How V3 works</div>
+    <h2>How V3 decides, step by step</h2>
+    <div class="fig flat">
+    <svg viewBox="0 0 1500 760" class="flowchart">
+      <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52514e"/></marker></defs>
+      <g>
+        <rect x="10" y="10" width="440" height="80" rx="10" class="b-frame"/>
+        <text x="230" y="45" class="t">Every frame</text><text x="230" y="75" class="s">players in the camera keep their names</text>
+        <rect x="10" y="140" width="440" height="110" rx="10" class="b-frame"/>
+        <text x="230" y="175" class="t">A player leaves</text><text x="230" y="205" class="s">save exit point, exit time and</text><text x="230" y="232" class="s">running velocity (last {{v3/tuning/chosen/v3/window|1}} s)</text>
+        <rect x="10" y="300" width="440" height="140" rx="10" class="b-frame"/>
+        <text x="230" y="335" class="t">Update the team picture</text><text x="230" y="365" class="s">on-screen teammates + last exit</text><text x="230" y="392" class="s">points (no goalkeeper)</text><text x="230" y="422" class="f">team centre = average of those points</text>
+        <line x1="230" y1="90" x2="230" y2="138" class="arr"/><line x1="230" y1="250" x2="230" y2="298" class="arr"/>
+        <path d="M 450 50 C 520 50 520 50 560 50" class="arr"/>
+        <text x="505" y="38" class="s small2">enters</text>
+      </g>
+      <g>
+        <rect x="565" y="10" width="420" height="80" rx="10" class="b-step"/>
+        <text x="775" y="45" class="t">A player enters</text><text x="775" y="75" class="s">candidates = same team, currently out</text>
+        <rect x="565" y="130" width="420" height="60" rx="10" class="b-q"/><text x="775" y="168" class="t">Only one candidate?</text>
+        <rect x="565" y="230" width="420" height="100" rx="10" class="b-q"/>
+        <text x="775" y="262" class="t">Quick match</text><text x="775" y="292" class="s">left &lt; {{v3/tuning/chosen/v3/T|0}} s ago, inside the circle</text><text x="775" y="318" class="s">around his predicted point?</text>
+        <rect x="565" y="370" width="420" height="150" rx="10" class="b-step"/>
+        <text x="775" y="405" class="t">Score every candidate</text>
+        <text x="775" y="438" class="s">where he could be (circle) ×</text><text x="775" y="466" class="s">where he usually stands in his team</text>
+        <text x="775" y="500" class="f">score = closeness × heat^w</text>
+        <rect x="565" y="560" width="420" height="80" rx="10" class="b-step"/>
+        <text x="775" y="593" class="t">Players entering together</text><text x="775" y="623" class="s">Hungarian matching: no name twice</text>
+        <rect x="565" y="680" width="200" height="70" rx="10" class="b-end"/><text x="665" y="723" class="t">Name given</text>
+        <rect x="785" y="680" width="200" height="70" rx="10" class="b-test"/><text x="885" y="710" class="s">(test only)</text><text x="885" y="736" class="s">compare with truth</text>
+        <line x1="775" y1="90" x2="775" y2="128" class="arr"/><line x1="775" y1="190" x2="775" y2="228" class="arr"/>
+        <line x1="775" y1="330" x2="775" y2="368" class="arr"/><line x1="775" y1="520" x2="775" y2="558" class="arr"/>
+        <line x1="665" y1="640" x2="665" y2="678" class="arr"/><line x1="765" y1="715" x2="783" y2="715" class="arr"/>
+        <text x="790" y="214" class="s small2" text-anchor="start">no</text><text x="790" y="354" class="s small2" text-anchor="start">no</text>
+        <path d="M 985 160 L 1010 160 L 1010 700 L 987 700" class="arr yes"/><path d="M 985 280 L 1010 280" class="arr yes nohead"/>
+        <text x="1022" y="152" class="s small2 yes-t" text-anchor="start">yes → name him</text>
+        <text x="1022" y="272" class="s small2 yes-t" text-anchor="start">yes → name him</text><text x="1022" y="296" class="s small2 yes-t" text-anchor="start">(2+ fit → the closest)</text>
+      </g>
+      <g>
+        <rect x="1050" y="330" width="445" height="340" rx="10" class="b-form"/>
+        <text x="1070" y="365" class="fh">The maths (for reference)</text>
+        <text x="1070" y="398" class="fm">t = time away (s)</text>
+        <text x="1070" y="428" class="fm">P = exit + v × τ(t)</text>
+        <text x="1070" y="458" class="fm">τ(t) = {{v3/tuning/chosen/v3/t_cap|0}}·(1 − e^(−t/{{v3/tuning/chosen/v3/t_cap|0}}))</text>
+        <text x="1070" y="488" class="fm">r = {{v3/tuning/chosen/v3/a|0}} m + {{v3/tuning/chosen/v3/speed|0}} m/s × t</text>
+        <text x="1070" y="518" class="fm">d = distance(entry, P)</text>
+        <text x="1070" y="548" class="fm">closeness = exp(−½ (d/r)²)</text>
+        <text x="1070" y="578" class="fm">heat = relative heatmap at</text>
+        <text x="1070" y="602" class="fm">       entry − team centre</text>
+        <text x="1070" y="632" class="fm">w = {{v3/tuning/chosen/v3/w_max|2}}·t / (t + {{v3/tuning/chosen/v3/t_half|0}})</text>
+        <text x="1070" y="660" class="fm">score = closeness × heat^w</text>
+        <line x1="985" y1="445" x2="1048" y2="445" class="arr dashed"/>
+      </g>
+    </svg>
+    </div>
+    <p class="means">Read it top to bottom. The two yellow questions settle the easy cases fast. Only when they can't decide does V3 give every candidate a score: "could he have got here?" times "is this his usual place in the team?". The highest score wins.</p>
+  </div>
+</section>
+
+<section id="wrong" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">10 · Still wrong</div>
+    <h2>What V3 still gets wrong</h2>
+    <div class="grid3 facts">
+      <div class="card"><span class="mnum">{{v3/settings/a/by_time_away/5-30 s/v3|1}}%</span><p><b>Away 5–30 seconds:</b> often two players could both have got there.</p></div>
+      <div class="card"><span class="mnum">{{v3/settings/a/by_camera/camera held/v3|1}}%</span><p><b>Camera frozen</b> (when it moves: {{v3/settings/a/by_camera/camera moving/v3|1}} %).</p></div>
+      <div class="card"><span class="mnum">{{v3/settings/a/significance/v3_vs_v2/only_second_right}}</span><p><b>New mistakes:</b> cases V3 gets wrong that V2 got right.</p></div>
+      <div class="card"><span class="mnum">{{v3/settings/a/group_entries/v3|1}}%</span><p><b>Several players coming in together:</b> only a little better than V2 ({{v3/settings/a/group_entries/v2|1}} %).</p></div>
+      <div class="card"><span class="mnum">{{v3/team_centre_diagnostic/median_error_m|1}} m</span><p><b>Middle of the team:</b> our estimate is usually this close to the real one, but sometimes 10–20 m off.</p></div>
+    </div>
+    <figure class="fig zoom">
+      <div class="figtitle">Four real cases: two that V3 fixed (top), two it still gets wrong (bottom)</div>
+      <img src="../plots/v3/7_example_events.png" alt="V3 examples">
+      <figcaption>Star = where the player came back in. Squares = where each candidate left the camera (green = the right player, red = a wrong guess). Circles = how far each could have got. In the bottom row, several players could have reached the spot, so positions alone can't tell them apart. The next version needs other clues.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="v4">
+  <div class="wrap">
+    <div class="eyebrow">11 · Next</div>
+    <h2>V4 plan</h2>
+    <div class="grid3">
+      <div class="card"><h3>Partner / group model</h3><p>Learn who usually plays next to whom. If a player is on screen near the spot, the newcomer is probably his usual partner. Later: groups of 3 or 4 players.</p></div>
+      <div class="card"><h3>Re-check names</h3><p>Let the system keep its own guesses again, but check every few seconds and fix a name that now looks wrong.</p></div>
+      <div class="card"><h3>Fix the frozen camera</h3><p>Fix the bug that freezes the camera. Until then, trust positions less when the camera is frozen.</p></div>
+      <div class="card"><h3>Realistic cut-aways</h3><p>Real TV shows replays and close-ups, where nobody on the pitch is seen for a while. Test with those.</p></div>
+      <div class="card"><h3>More data</h3><p>More matches and the second half, so the results can be trusted (the small practice part and the test disagreed about fix B).</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="lessons" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">12 · Lessons</div>
+    <h2>Key lessons learned</h2>
+    <ol class="big lessons">
+      <li><b>Always have a simple baseline.</b> Without "last seen" we would have thought V1 ({{v1/settings/a/all/pipe_heatmap/top1|1}} %) was fine; it was {{diff:v1/settings/a/all/last_seen/top1:v1/settings/a/all/pipe_heatmap/top1}} points worse.</li>
+      <li><b>Where a player left the camera matters more than where he usually plays.</b> Looking at that first was the biggest single improvement.</li>
+      <li><b>Choose settings on a practice part, then test once.</b> But a small practice part can mislead (it did for fix B).</li>
+      <li><b>Try one change at a time,</b> so you know which change actually helped.</li>
+      <li><b>Test the realistic way early</b> (the system living with its own guesses): good case-by-case results can still fall apart.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="glossary">
+  <div class="wrap">
+    <div class="eyebrow">13 · Glossary</div>
+    <h2>Words used on this page</h2>
+    <dl class="gloss">
+      <dt>Re-entry</dt><dd>A player comes back into the camera picture.</dd>
+      <dt>Candidate</dt><dd>A player of the same team who is currently out of the picture.</dd>
+      <dt>Exit point</dt><dd>Where a player was last seen before leaving the picture.</dd>
+      <dt>Time away (t)</dt><dd>Seconds since he left.</dd>
+      <dt>Quick match</dt><dd>A fast rule: left very recently and close by → him.</dd>
+      <dt>Heatmap</dt><dd>A map of where a player is usually seen (counted in 5 m squares).</dd>
+      <dt>Relative heatmap</dt><dd>The same, but measured from his team's centre.</dd>
+      <dt>Team centre</dt><dd>Average position of the team's outfield players the system knows about.</dd>
+      <dt>Reach circle (r)</dt><dd>How far he could have jogged since leaving.</dd>
+      <dt>Closeness</dt><dd>1 at the circle centre, falling towards 0 outside it.</dd>
+      <dt>Weight (w)</dt><dd>How much the heatmap counts; grows with time away.</dd>
+      <dt>Hungarian matching</dt><dd>Names several newcomers at once so no name is used twice.</dd>
+      <dt>top-1 / top-3</dt><dd>First guess right / right player in the first three.</dd>
+      <dt>Hard events</dt><dd>Re-entries V1's quick match could not decide.</dd>
+      <dt>Last seen</dt><dd>Baseline: the player who left closest to the entry.</dd>
+      <dt>Practice (validation)</dt><dd>The part used to choose settings; never the test.</dd>
+      <dt>Independent / chained</dt><dd>Told the truth after each guess / keeps its own names.</dd>
+      <dt>Ablation</dt><dd>Switching one fix on or off to see what it adds.</dd>
+      <dt>p-value</dt><dd>Chance of a difference this big if the two methods were equally good.</dd>
+      <dt>Held (frozen) camera</dt><dd>The camera picture stops moving (a known bug).</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="try" class="dark">
+  <div class="wrap center">
+    <h2>See it in action</h2>
+    <p class="lead">Every test re-entry, decided by V1, V2 and V3, with the numbers behind each decision.</p>
+    <div class="bigbtns">
+      <button class="bigbtn" data-open="sim.html#mode=full">Open the simulator</button>
+      <button class="bigbtn ghost" data-open="sim.html#mode=tour">Start the highlights tour</button>
+    </div>
+    <p class="statnote">The simulator shows {{sim/events}} re-entries; its accuracy is V1 {{sim/accuracy/v1|1}} %, V2 {{sim/accuracy/v2|1}} %, V3 {{sim/accuracy/v3|1}} % (the same as the reports).</p>
+  </div>
+</section>
+
+</main>
+
+<div id="simtab" hidden><iframe id="simframe" title="Re-entry simulator"></iframe></div>
+<div id="lightbox" hidden><img alt=""><div class="lbcap"></div><button class="lbclose" title="Close (Esc)">✕</button></div>
+<script src="page.js"></script>
+</body>
+</html>
