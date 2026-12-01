@@ -155,6 +155,32 @@ python -m reid.v4.evaluate
 | `v4/plots.py` | The V4 plots. |
 | `tests/test_reid_v4.py` | V4 unit tests. The camera-fix test is `tests/test_raw_ball_list.py` (repository root). |
 
+## V4.1 and V4.2
+
+[REPORT_V4_1_2.md](REPORT_V4_1_2.md) compares V3, V4, V4.1 (V4's partner clue with a time gate,
+the 5 nearest voters and an agreement rule) and V4.2 (a zone-company clue). The diagnostics behind
+them are in [DIAG_PARTNER.md](DIAG_PARTNER.md); run those with `python -m reid.v4.diagnose`.
+
+**7. Run V4.1 and V4.2.** It takes about 1.5 minutes. It tunes both versions on validation, then
+runs random, last seen, V1, V3, V4, V4.1 and V4.2 on the validation part and on the test part, and
+writes the worked examples.
+
+It writes `reid/results/v4_1_2_summary.json`, `v4_1_2_tables.md`, `v4_1_2_tuning_grid.csv` and
+`v4_1_2_examples.md`, and the plots in `reid/plots/v4_1_2/`.
+
+```powershell
+python -m reid.v41.evaluate
+```
+
+| File | What it does |
+| --- | --- |
+| `v41/core.py` | Shared by both: the time gate, the agreement rule, and the replay (V3 + u × agreement × clue). |
+| `v41/clue.py` | V4.1's clue: V4's partner maps, the 5 nearest voters. |
+| `v42/company.py` | V4.2's zone-company tables and clue. |
+| `v41/tune.py` | Validation tuning for both versions. |
+| `v41/evaluate.py`, `v41/examples.py`, `v41/plots.py` | The comparison, the worked examples and the plots. |
+| `tests/test_reid_v41.py` | Unit tests for V4.1 and V4.2. |
+
 ## Files
 
 | File | What it does |
