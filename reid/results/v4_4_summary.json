@@ -1,0 +1,1557 @@
+{
+  "chosen": {
+    "fix1": {
+      "version": "fix1",
+      "dist": 40.0,
+      "a": 1,
+      "b": 1,
+      "crowd_factor": 0.0,
+      "crowd_n": 4.0,
+      "u_max": 2.0,
+      "u_half": 2.0,
+      "margin": Infinity,
+      "c_slot": 0.0,
+      "top1": 0.7947598253275109,
+      "loglik": -1.0071767517064507,
+      "flags": {
+        "center": true,
+        "event_gate": false
+      },
+      "better_order": false
+    },
+    "fix2": {
+      "version": "fix2",
+      "dist": 40.0,
+      "a": 1,
+      "b": 1,
+      "crowd_factor": 0.0,
+      "crowd_n": 4.0,
+      "u_max": 2.0,
+      "u_half": 5.0,
+      "margin": Infinity,
+      "c_slot": 0.0,
+      "top1": 0.8034934497816594,
+      "loglik": -1.0012886102920744,
+      "flags": {
+        "center": false,
+        "event_gate": true
+      },
+      "better_order": false
+    },
+    "fix3": {
+      "version": "fix3",
+      "dist": 40.0,
+      "a": 1,
+      "b": 1,
+      "crowd_factor": 0.0,
+      "crowd_n": 4.0,
+      "u_max": 0.0,
+      "u_half": 2.0,
+      "margin": 0.1,
+      "c_slot": 0.0,
+      "top1": 0.7947598253275109,
+      "loglik": -1.0389379226812752,
+      "flags": {
+        "center": false,
+        "event_gate": false
+      },
+      "better_order": false
+    },
+    "fix4": {
+      "version": "fix4",
+      "dist": 40.0,
+      "a": 1,
+      "b": 1,
+      "crowd_factor": 0.0,
+      "crowd_n": 4.0,
+      "u_max": 0.0,
+      "u_half": 2.0,
+      "margin": Infinity,
+      "c_slot": 0.0,
+      "top1": 0.7947598253275109,
+      "loglik": -1.0389379226812752,
+      "flags": {
+        "center": false,
+        "event_gate": false
+      },
+      "better_order": true
+    },
+    "v44": {
+      "version": "v44",
+      "dist": 20.0,
+      "a": 1,
+      "b": 0,
+      "crowd_factor": 0.5,
+      "crowd_n": 4,
+      "u_max": 0.5,
+      "u_half": 2.0,
+      "margin": 0.5,
+      "c_slot": 0.0,
+      "top1": 0.8034934497816594,
+      "loglik": -1.038165538507959,
+      "flags": {
+        "center": true,
+        "event_gate": true
+      },
+      "better_order": true
+    },
+    "v44_slot": {
+      "version": "v44_slot",
+      "dist": 20.0,
+      "a": 1,
+      "b": 0,
+      "crowd_factor": 0.5,
+      "crowd_n": 4,
+      "u_max": 0.2,
+      "u_half": 2.0,
+      "margin": Infinity,
+      "c_slot": 0.5,
+      "top1": 0.8034934497816594,
+      "loglik": -0.982828639066797,
+      "flags": {
+        "center": true,
+        "event_gate": true
+      },
+      "better_order": true,
+      "slot": true
+    }
+  },
+  "validation": {
+    "events": 229,
+    "hard_n": 182,
+    "group_n": 65,
+    "held_n": 14,
+    "crowded_n": 64,
+    "all": {
+      "random": {
+        "top1": 22.4,
+        "ci": [
+          20.1,
+          24.8
+        ],
+        "top3": 57.5
+      },
+      "last_seen": {
+        "top1": 68.6,
+        "ci": [
+          62.4,
+          74.7
+        ],
+        "top3": 88.2
+      },
+      "v3": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 90.8
+      },
+      "v42": {
+        "top1": 85.2,
+        "ci": [
+          80.3,
+          89.5
+        ],
+        "top3": 91.3
+      },
+      "v43": {
+        "top1": 83.8,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 93.4
+      },
+      "v44": {
+        "top1": 84.3,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 91.7
+      },
+      "v44_slot": {
+        "top1": 84.3,
+        "ci": [
+          79.5,
+          88.6
+        ],
+        "top3": 93.0
+      },
+      "fix1": {
+        "top1": 83.0,
+        "ci": [
+          77.7,
+          87.8
+        ],
+        "top3": 93.4
+      },
+      "fix2": {
+        "top1": 83.8,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 93.4
+      },
+      "fix3": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 90.8
+      },
+      "fix4": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 90.8
+      }
+    },
+    "diff_ci": {
+      "random-v3": [
+        -65.9,
+        -55.9
+      ],
+      "last_seen-v3": [
+        -20.1,
+        -9.6
+      ],
+      "v42-v3": [
+        -1.7,
+        5.2
+      ],
+      "v43-v3": [
+        -3.1,
+        3.5
+      ],
+      "v44-v3": [
+        0.0,
+        2.2
+      ],
+      "v44_slot-v3": [
+        -2.6,
+        4.4
+      ],
+      "fix1-v3": [
+        -3.5,
+        3.1
+      ],
+      "fix2-v3": [
+        -3.1,
+        3.5
+      ],
+      "fix3-v3": [
+        0.0,
+        0.0
+      ],
+      "fix4-v3": [
+        0.0,
+        0.0
+      ],
+      "random-v42": [
+        -67.2,
+        -57.7
+      ],
+      "last_seen-v42": [
+        -22.3,
+        -10.9
+      ],
+      "v3-v42": [
+        -5.2,
+        1.7
+      ],
+      "v43-v42": [
+        -5.2,
+        2.6
+      ],
+      "v44-v42": [
+        -4.4,
+        2.6
+      ],
+      "v44_slot-v42": [
+        -4.8,
+        3.1
+      ],
+      "fix1-v42": [
+        -6.1,
+        1.7
+      ],
+      "fix2-v42": [
+        -5.2,
+        2.6
+      ],
+      "fix3-v42": [
+        -5.2,
+        1.7
+      ],
+      "fix4-v42": [
+        -5.2,
+        1.7
+      ]
+    },
+    "hard": {
+      "random": 20.9,
+      "last_seen": 65.4,
+      "v3": 80.8,
+      "v42": 82.4,
+      "v43": 81.3,
+      "v44": 81.9,
+      "v44_slot": 80.8,
+      "fix1": 80.8,
+      "fix2": 81.3,
+      "fix3": 80.8,
+      "fix4": 80.8
+    },
+    "group": {
+      "random": 11.4,
+      "last_seen": 44.6,
+      "v3": 72.3,
+      "v42": 73.8,
+      "v43": 70.8,
+      "v44": 72.3,
+      "v44_slot": 75.4,
+      "fix1": 70.8,
+      "fix2": 70.8,
+      "fix3": 72.3,
+      "fix4": 72.3
+    },
+    "held": {
+      "random": 17.6,
+      "last_seen": 64.3,
+      "v3": 78.6,
+      "v42": 78.6,
+      "v43": 85.7,
+      "v44": 78.6,
+      "v44_slot": 78.6,
+      "fix1": 85.7,
+      "fix2": 85.7,
+      "fix3": 78.6,
+      "fix4": 78.6
+    },
+    "moving": {
+      "random": 22.7,
+      "last_seen": 68.8,
+      "v3": 83.7,
+      "v42": 85.6,
+      "v43": 83.7,
+      "v44": 84.7,
+      "v44_slot": 84.7,
+      "fix1": 82.8,
+      "fix2": 83.7,
+      "fix3": 83.7,
+      "fix4": 83.7
+    },
+    "crowded": {
+      "random": 28.9,
+      "last_seen": 70.3,
+      "v3": 81.2,
+      "v42": 81.2,
+      "v43": 81.2,
+      "v44": 81.2,
+      "v44_slot": 79.7,
+      "fix1": 81.2,
+      "fix2": 81.2,
+      "fix3": 81.2,
+      "fix4": 81.2
+    },
+    "not_crowded": {
+      "random": 19.9,
+      "last_seen": 67.9,
+      "v3": 84.2,
+      "v42": 86.7,
+      "v43": 84.8,
+      "v44": 85.5,
+      "v44_slot": 86.1,
+      "fix1": 83.6,
+      "fix2": 84.8,
+      "fix3": 84.2,
+      "fix4": 84.2
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 20,
+        "random": 32.3,
+        "last_seen": 100.0,
+        "v3": 100.0,
+        "v42": 100.0,
+        "v43": 100.0,
+        "v44": 100.0,
+        "v44_slot": 100.0,
+        "fix1": 100.0,
+        "fix2": 100.0,
+        "fix3": 100.0,
+        "fix4": 100.0
+      },
+      "1-2 s": {
+        "n": 36,
+        "random": 18.1,
+        "last_seen": 91.7,
+        "v3": 100.0,
+        "v42": 100.0,
+        "v43": 100.0,
+        "v44": 100.0,
+        "v44_slot": 100.0,
+        "fix1": 100.0,
+        "fix2": 100.0,
+        "fix3": 100.0,
+        "fix4": 100.0
+      },
+      "2-5 s": {
+        "n": 47,
+        "random": 25.2,
+        "last_seen": 85.1,
+        "v3": 97.9,
+        "v42": 97.9,
+        "v43": 97.9,
+        "v44": 97.9,
+        "v44_slot": 97.9,
+        "fix1": 95.7,
+        "fix2": 97.9,
+        "fix3": 97.9,
+        "fix4": 97.9
+      },
+      "5-10 s": {
+        "n": 28,
+        "random": 25.1,
+        "last_seen": 85.7,
+        "v3": 96.4,
+        "v42": 92.9,
+        "v43": 96.4,
+        "v44": 100.0,
+        "v44_slot": 92.9,
+        "fix1": 96.4,
+        "fix2": 96.4,
+        "fix3": 96.4,
+        "fix4": 96.4
+      },
+      "10-20 s": {
+        "n": 53,
+        "random": 17.5,
+        "last_seen": 41.5,
+        "v3": 60.4,
+        "v42": 67.9,
+        "v43": 64.2,
+        "v44": 62.3,
+        "v44_slot": 60.4,
+        "fix1": 62.3,
+        "fix2": 64.2,
+        "fix3": 60.4,
+        "fix4": 60.4
+      },
+      "20-30 s": {
+        "n": 33,
+        "random": 19.6,
+        "last_seen": 33.3,
+        "v3": 66.7,
+        "v42": 72.7,
+        "v43": 66.7,
+        "v44": 66.7,
+        "v44_slot": 78.8,
+        "fix1": 66.7,
+        "fix2": 66.7,
+        "fix3": 66.7,
+        "fix4": 66.7
+      },
+      "> 30 s": {
+        "n": 12,
+        "random": 31.7,
+        "last_seen": 58.3,
+        "v3": 66.7,
+        "v42": 58.3,
+        "v43": 58.3,
+        "v44": 66.7,
+        "v44_slot": 58.3,
+        "fix1": 58.3,
+        "fix2": 58.3,
+        "fix3": 66.7,
+        "fix4": 66.7
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 0,
+        "v42": 0,
+        "v43": 1,
+        "v44": 0,
+        "v44_slot": 0
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 0,
+        "v42": 1,
+        "v43": 0,
+        "v44": 0,
+        "v44_slot": 0
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 2,
+        "v42": 1,
+        "v43": 2,
+        "v44": 2,
+        "v44_slot": 0
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 0,
+        "v42": 2,
+        "v43": 0,
+        "v44": 0,
+        "v44_slot": 0
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 0,
+        "v42": 0,
+        "v43": 0,
+        "v44": 0,
+        "v44_slot": 0
+      }
+    ],
+    "significance": {
+      "v43_vs_v3": {
+        "only_first_right": 8,
+        "only_second_right": 7,
+        "p_value": 1.0
+      },
+      "v44_vs_v3": {
+        "only_first_right": 2,
+        "only_second_right": 0,
+        "p_value": 0.5
+      },
+      "v44_slot_vs_v3": {
+        "only_first_right": 9,
+        "only_second_right": 7,
+        "p_value": 0.8
+      },
+      "fix1_vs_v3": {
+        "only_first_right": 7,
+        "only_second_right": 8,
+        "p_value": 1.0
+      },
+      "fix2_vs_v3": {
+        "only_first_right": 8,
+        "only_second_right": 7,
+        "p_value": 1.0
+      },
+      "fix3_vs_v3": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "fix4_vs_v3": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "v42_vs_v3": {
+        "only_first_right": 10,
+        "only_second_right": 6,
+        "p_value": 0.45
+      },
+      "v43_vs_v42": {
+        "only_first_right": 9,
+        "only_second_right": 12,
+        "p_value": 0.66
+      },
+      "v44_vs_v42": {
+        "only_first_right": 6,
+        "only_second_right": 8,
+        "p_value": 0.79
+      },
+      "v44_slot_vs_v42": {
+        "only_first_right": 10,
+        "only_second_right": 12,
+        "p_value": 0.83
+      },
+      "fix1_vs_v42": {
+        "only_first_right": 9,
+        "only_second_right": 14,
+        "p_value": 0.4
+      },
+      "fix2_vs_v42": {
+        "only_first_right": 9,
+        "only_second_right": 12,
+        "p_value": 0.66
+      },
+      "fix3_vs_v42": {
+        "only_first_right": 6,
+        "only_second_right": 10,
+        "p_value": 0.45
+      },
+      "fix4_vs_v42": {
+        "only_first_right": 6,
+        "only_second_right": 10,
+        "p_value": 0.45
+      }
+    },
+    "meaningful": {
+      "one_event_points": 0.44,
+      "ci_half_width_points_single": 4.8,
+      "ci_half_width_points_paired_v44_v3": 1.1,
+      "ci_half_width_points_paired_v44_v42": 3.5,
+      "events_needed_paired_v44_v3": 3,
+      "events_needed_paired_v44_v42": 8
+    },
+    "close_exit": {
+      "n": 62,
+      "v3_right": 55,
+      "v42": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "v43": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "v44": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "v44_slot": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "fix1": {
+        "broke": 1,
+        "fixed": 0
+      },
+      "fix2": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "fix3": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "fix4": {
+        "broke": 0,
+        "fixed": 0
+      }
+    }
+  },
+  "test": {
+    "events": 831,
+    "hard_n": 615,
+    "group_n": 113,
+    "held_n": 31,
+    "crowded_n": 227,
+    "all": {
+      "random": {
+        "top1": 23.9,
+        "ci": [
+          22.7,
+          25.1
+        ],
+        "top3": 61.2
+      },
+      "last_seen": {
+        "top1": 79.7,
+        "ci": [
+          76.9,
+          82.4
+        ],
+        "top3": 95.5
+      },
+      "v3": {
+        "top1": 88.8,
+        "ci": [
+          86.6,
+          90.7
+        ],
+        "top3": 97.2
+      },
+      "v42": {
+        "top1": 89.3,
+        "ci": [
+          87.1,
+          91.3
+        ],
+        "top3": 97.0
+      },
+      "v43": {
+        "top1": 84.2,
+        "ci": [
+          81.7,
+          86.6
+        ],
+        "top3": 97.4
+      },
+      "v44": {
+        "top1": 89.0,
+        "ci": [
+          86.9,
+          91.0
+        ],
+        "top3": 97.1
+      },
+      "v44_slot": {
+        "top1": 88.0,
+        "ci": [
+          85.6,
+          90.0
+        ],
+        "top3": 96.1
+      },
+      "fix1": {
+        "top1": 83.6,
+        "ci": [
+          81.2,
+          86.0
+        ],
+        "top3": 97.0
+      },
+      "fix2": {
+        "top1": 86.3,
+        "ci": [
+          83.9,
+          88.4
+        ],
+        "top3": 97.4
+      },
+      "fix3": {
+        "top1": 88.8,
+        "ci": [
+          86.6,
+          90.7
+        ],
+        "top3": 97.2
+      },
+      "fix4": {
+        "top1": 88.8,
+        "ci": [
+          86.6,
+          90.7
+        ],
+        "top3": 97.2
+      }
+    },
+    "diff_ci": {
+      "random-v3": [
+        -67.1,
+        -62.6
+      ],
+      "last_seen-v3": [
+        -11.4,
+        -6.6
+      ],
+      "v42-v3": [
+        -0.7,
+        1.8
+      ],
+      "v43-v3": [
+        -6.3,
+        -3.0
+      ],
+      "v44-v3": [
+        -0.4,
+        1.0
+      ],
+      "v44_slot-v3": [
+        -2.2,
+        0.5
+      ],
+      "fix1-v3": [
+        -7.0,
+        -3.5
+      ],
+      "fix2-v3": [
+        -4.0,
+        -1.2
+      ],
+      "fix3-v3": [
+        0.0,
+        0.0
+      ],
+      "fix4-v3": [
+        0.0,
+        0.0
+      ],
+      "random-v42": [
+        -67.6,
+        -63.2
+      ],
+      "last_seen-v42": [
+        -12.2,
+        -7.1
+      ],
+      "v3-v42": [
+        -1.8,
+        0.7
+      ],
+      "v43-v42": [
+        -7.2,
+        -3.1
+      ],
+      "v44-v42": [
+        -1.4,
+        1.0
+      ],
+      "v44_slot-v42": [
+        -3.0,
+        0.4
+      ],
+      "fix1-v42": [
+        -7.8,
+        -3.6
+      ],
+      "fix2-v42": [
+        -4.8,
+        -1.3
+      ],
+      "fix3-v42": [
+        -1.8,
+        0.7
+      ],
+      "fix4-v42": [
+        -1.8,
+        0.7
+      ]
+    },
+    "hard": {
+      "random": 23.5,
+      "last_seen": 74.6,
+      "v3": 85.7,
+      "v42": 86.2,
+      "v43": 80.5,
+      "v44": 86.0,
+      "v44_slot": 84.4,
+      "fix1": 80.3,
+      "fix2": 82.1,
+      "fix3": 85.7,
+      "fix4": 85.7
+    },
+    "group": {
+      "random": 15.5,
+      "last_seen": 60.2,
+      "v3": 76.1,
+      "v42": 75.2,
+      "v43": 71.7,
+      "v44": 78.8,
+      "v44_slot": 77.9,
+      "fix1": 69.0,
+      "fix2": 72.6,
+      "fix3": 76.1,
+      "fix4": 76.1
+    },
+    "held": {
+      "random": 25.1,
+      "last_seen": 71.0,
+      "v3": 83.9,
+      "v42": 87.1,
+      "v43": 80.6,
+      "v44": 83.9,
+      "v44_slot": 80.6,
+      "fix1": 80.6,
+      "fix2": 80.6,
+      "fix3": 83.9,
+      "fix4": 83.9
+    },
+    "moving": {
+      "random": 23.8,
+      "last_seen": 80.0,
+      "v3": 89.0,
+      "v42": 89.4,
+      "v43": 84.4,
+      "v44": 89.2,
+      "v44_slot": 88.2,
+      "fix1": 83.8,
+      "fix2": 86.5,
+      "fix3": 89.0,
+      "fix4": 89.0
+    },
+    "crowded": {
+      "random": 26.5,
+      "last_seen": 83.7,
+      "v3": 85.0,
+      "v42": 84.1,
+      "v43": 85.0,
+      "v44": 85.5,
+      "v44_slot": 84.1,
+      "fix1": 85.0,
+      "fix2": 85.0,
+      "fix3": 85.0,
+      "fix4": 85.0
+    },
+    "not_crowded": {
+      "random": 22.9,
+      "last_seen": 78.1,
+      "v3": 90.2,
+      "v42": 91.2,
+      "v43": 83.9,
+      "v44": 90.4,
+      "v44_slot": 89.4,
+      "fix1": 83.1,
+      "fix2": 86.8,
+      "fix3": 90.2,
+      "fix4": 90.2
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 146,
+        "random": 21.5,
+        "last_seen": 100.0,
+        "v3": 99.3,
+        "v42": 99.3,
+        "v43": 99.3,
+        "v44": 99.3,
+        "v44_slot": 99.3,
+        "fix1": 99.3,
+        "fix2": 99.3,
+        "fix3": 99.3,
+        "fix4": 99.3
+      },
+      "1-2 s": {
+        "n": 120,
+        "random": 22.7,
+        "last_seen": 97.5,
+        "v3": 99.2,
+        "v42": 99.2,
+        "v43": 99.2,
+        "v44": 99.2,
+        "v44_slot": 99.2,
+        "fix1": 99.2,
+        "fix2": 99.2,
+        "fix3": 99.2,
+        "fix4": 99.2
+      },
+      "2-5 s": {
+        "n": 206,
+        "random": 24.5,
+        "last_seen": 84.5,
+        "v3": 95.1,
+        "v42": 95.1,
+        "v43": 86.9,
+        "v44": 95.1,
+        "v44_slot": 95.1,
+        "fix1": 83.5,
+        "fix2": 95.1,
+        "fix3": 95.1,
+        "fix4": 95.1
+      },
+      "5-10 s": {
+        "n": 127,
+        "random": 26.5,
+        "last_seen": 70.9,
+        "v3": 80.3,
+        "v42": 81.1,
+        "v43": 72.4,
+        "v44": 80.3,
+        "v44_slot": 71.7,
+        "fix1": 76.4,
+        "fix2": 72.4,
+        "fix3": 80.3,
+        "fix4": 80.3
+      },
+      "10-20 s": {
+        "n": 104,
+        "random": 22.8,
+        "last_seen": 64.4,
+        "v3": 82.7,
+        "v42": 81.7,
+        "v43": 75.0,
+        "v44": 83.7,
+        "v44_slot": 85.6,
+        "fix1": 74.0,
+        "fix2": 75.0,
+        "fix3": 82.7,
+        "fix4": 82.7
+      },
+      "20-30 s": {
+        "n": 65,
+        "random": 19.1,
+        "last_seen": 47.7,
+        "v3": 70.8,
+        "v42": 73.8,
+        "v43": 64.6,
+        "v44": 70.8,
+        "v44_slot": 69.2,
+        "fix1": 63.1,
+        "fix2": 64.6,
+        "fix3": 70.8,
+        "fix4": 70.8
+      },
+      "> 30 s": {
+        "n": 63,
+        "random": 30.9,
+        "last_seen": 58.7,
+        "v3": 69.8,
+        "v42": 73.0,
+        "v43": 71.4,
+        "v44": 71.4,
+        "v44_slot": 73.0,
+        "fix1": 69.8,
+        "fix2": 71.4,
+        "fix3": 69.8,
+        "fix4": 69.8
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 1,
+        "v42": 0,
+        "v43": 3,
+        "v44": 1,
+        "v44_slot": 1
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 2,
+        "v42": 2,
+        "v43": 3,
+        "v44": 2,
+        "v44_slot": 2
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 1,
+        "v42": 3,
+        "v43": 4,
+        "v44": 1,
+        "v44_slot": 1
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 3,
+        "v42": 5,
+        "v43": 3,
+        "v44": 3,
+        "v44_slot": 2
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 2,
+        "v42": 2,
+        "v43": 3,
+        "v44": 3,
+        "v44_slot": 2
+      }
+    ],
+    "significance": {
+      "v43_vs_v3": {
+        "only_first_right": 6,
+        "only_second_right": 44,
+        "p_value": 3.2e-08
+      },
+      "v44_vs_v3": {
+        "only_first_right": 5,
+        "only_second_right": 3,
+        "p_value": 0.73
+      },
+      "v44_slot_vs_v3": {
+        "only_first_right": 12,
+        "only_second_right": 19,
+        "p_value": 0.28
+      },
+      "fix1_vs_v3": {
+        "only_first_right": 6,
+        "only_second_right": 49,
+        "p_value": 1.8e-09
+      },
+      "fix2_vs_v3": {
+        "only_first_right": 6,
+        "only_second_right": 27,
+        "p_value": 0.00032
+      },
+      "fix3_vs_v3": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "fix4_vs_v3": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "v42_vs_v3": {
+        "only_first_right": 16,
+        "only_second_right": 12,
+        "p_value": 0.57
+      },
+      "v43_vs_v42": {
+        "only_first_right": 14,
+        "only_second_right": 56,
+        "p_value": 4.3e-07
+      },
+      "v44_vs_v42": {
+        "only_first_right": 11,
+        "only_second_right": 13,
+        "p_value": 0.84
+      },
+      "v44_slot_vs_v42": {
+        "only_first_right": 18,
+        "only_second_right": 29,
+        "p_value": 0.14
+      },
+      "fix1_vs_v42": {
+        "only_first_right": 14,
+        "only_second_right": 61,
+        "p_value": 3.8e-08
+      },
+      "fix2_vs_v42": {
+        "only_first_right": 14,
+        "only_second_right": 39,
+        "p_value": 0.0008
+      },
+      "fix3_vs_v42": {
+        "only_first_right": 12,
+        "only_second_right": 16,
+        "p_value": 0.57
+      },
+      "fix4_vs_v42": {
+        "only_first_right": 12,
+        "only_second_right": 16,
+        "p_value": 0.57
+      }
+    },
+    "meaningful": {
+      "one_event_points": 0.12,
+      "ci_half_width_points_single": 2.1,
+      "ci_half_width_points_paired_v44_v3": 0.7,
+      "ci_half_width_points_paired_v44_v42": 1.2,
+      "events_needed_paired_v44_v3": 6,
+      "events_needed_paired_v44_v42": 10
+    },
+    "close_exit": {
+      "n": 213,
+      "v3_right": 203,
+      "v42": {
+        "broke": 1,
+        "fixed": 2
+      },
+      "v43": {
+        "broke": 17,
+        "fixed": 1
+      },
+      "v44": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "v44_slot": {
+        "broke": 10,
+        "fixed": 2
+      },
+      "fix1": {
+        "broke": 23,
+        "fixed": 1
+      },
+      "fix2": {
+        "broke": 3,
+        "fixed": 1
+      },
+      "fix3": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "fix4": {
+        "broke": 0,
+        "fixed": 0
+      }
+    }
+  },
+  "honesty": "Designed after studying the test part (DIAG_PARTNER.md, REPORT_V4_1_2.md, REPORT_V4_3.md). Settings chosen on validation only; confirm on new data.",
+  "failures": {
+    "best": "v42",
+    "errors_best": 89,
+    "errors_v3": 93,
+    "table": [
+      {
+        "scenario": "neighbour pair",
+        "n": 443,
+        "best_errors": 71,
+        "share_of_errors": 79.8,
+        "winnable": 28,
+        "error_rate_best": 16.0,
+        "v3": {
+          "right": 370,
+          "acc": 83.5
+        },
+        "v42": {
+          "right": 372,
+          "acc": 84.0
+        },
+        "v43": {
+          "right": 345,
+          "acc": 77.9
+        },
+        "v44": {
+          "right": 373,
+          "acc": 84.2
+        }
+      },
+      {
+        "scenario": "build-up / settled play",
+        "n": 340,
+        "best_errors": 39,
+        "share_of_errors": 43.8,
+        "winnable": 13,
+        "error_rate_best": 11.5,
+        "v3": {
+          "right": 303,
+          "acc": 89.1
+        },
+        "v42": {
+          "right": 301,
+          "acc": 88.5
+        },
+        "v43": {
+          "right": 282,
+          "acc": 82.9
+        },
+        "v44": {
+          "right": 303,
+          "acc": 89.1
+        }
+      },
+      {
+        "scenario": "crowded box",
+        "n": 227,
+        "best_errors": 36,
+        "share_of_errors": 40.4,
+        "winnable": 17,
+        "error_rate_best": 15.9,
+        "v3": {
+          "right": 193,
+          "acc": 85.0
+        },
+        "v42": {
+          "right": 191,
+          "acc": 84.1
+        },
+        "v43": {
+          "right": 193,
+          "acc": 85.0
+        },
+        "v44": {
+          "right": 194,
+          "acc": 85.5
+        }
+      },
+      {
+        "scenario": "long absence, many in reach",
+        "n": 109,
+        "best_errors": 34,
+        "share_of_errors": 38.2,
+        "winnable": 19,
+        "error_rate_best": 31.2,
+        "v3": {
+          "right": 71,
+          "acc": 65.1
+        },
+        "v42": {
+          "right": 75,
+          "acc": 68.8
+        },
+        "v43": {
+          "right": 68,
+          "acc": 62.4
+        },
+        "v44": {
+          "right": 72,
+          "acc": 66.1
+        }
+      },
+      {
+        "scenario": "group entry",
+        "n": 113,
+        "best_errors": 28,
+        "share_of_errors": 31.5,
+        "winnable": 16,
+        "error_rate_best": 24.8,
+        "v3": {
+          "right": 86,
+          "acc": 76.1
+        },
+        "v42": {
+          "right": 85,
+          "acc": 75.2
+        },
+        "v43": {
+          "right": 81,
+          "acc": 71.7
+        },
+        "v44": {
+          "right": 89,
+          "acc": 78.8
+        }
+      },
+      {
+        "scenario": "set-piece-like (players still)",
+        "n": 235,
+        "best_errors": 26,
+        "share_of_errors": 29.2,
+        "winnable": 11,
+        "error_rate_best": 11.1,
+        "v3": {
+          "right": 205,
+          "acc": 87.2
+        },
+        "v42": {
+          "right": 209,
+          "acc": 88.9
+        },
+        "v43": {
+          "right": 195,
+          "acc": 83.0
+        },
+        "v44": {
+          "right": 206,
+          "acc": 87.7
+        }
+      },
+      {
+        "scenario": "switch of play",
+        "n": 188,
+        "best_errors": 17,
+        "share_of_errors": 19.1,
+        "winnable": 9,
+        "error_rate_best": 9.0,
+        "v3": {
+          "right": 169,
+          "acc": 89.9
+        },
+        "v42": {
+          "right": 171,
+          "acc": 91.0
+        },
+        "v43": {
+          "right": 163,
+          "acc": 86.7
+        },
+        "v44": {
+          "right": 170,
+          "acc": 90.4
+        }
+      },
+      {
+        "scenario": "same spot",
+        "n": 68,
+        "best_errors": 16,
+        "share_of_errors": 18.0,
+        "winnable": 4,
+        "error_rate_best": 23.5,
+        "v3": {
+          "right": 52,
+          "acc": 76.5
+        },
+        "v42": {
+          "right": 52,
+          "acc": 76.5
+        },
+        "v43": {
+          "right": 52,
+          "acc": 76.5
+        },
+        "v44": {
+          "right": 52,
+          "acc": 76.5
+        }
+      },
+      {
+        "scenario": "thin data",
+        "n": 70,
+        "best_errors": 8,
+        "share_of_errors": 9.0,
+        "winnable": 1,
+        "error_rate_best": 11.4,
+        "v3": {
+          "right": 62,
+          "acc": 88.6
+        },
+        "v42": {
+          "right": 62,
+          "acc": 88.6
+        },
+        "v43": {
+          "right": 59,
+          "acc": 84.3
+        },
+        "v44": {
+          "right": 63,
+          "acc": 90.0
+        }
+      },
+      {
+        "scenario": "counter-attack / transition",
+        "n": 68,
+        "best_errors": 7,
+        "share_of_errors": 7.9,
+        "winnable": 3,
+        "error_rate_best": 10.3,
+        "v3": {
+          "right": 61,
+          "acc": 89.7
+        },
+        "v42": {
+          "right": 61,
+          "acc": 89.7
+        },
+        "v43": {
+          "right": 60,
+          "acc": 88.2
+        },
+        "v44": {
+          "right": 61,
+          "acc": 89.7
+        }
+      },
+      {
+        "scenario": "camera held",
+        "n": 31,
+        "best_errors": 4,
+        "share_of_errors": 4.5,
+        "winnable": 0,
+        "error_rate_best": 12.9,
+        "v3": {
+          "right": 26,
+          "acc": 83.9
+        },
+        "v42": {
+          "right": 27,
+          "acc": 87.1
+        },
+        "v43": {
+          "right": 25,
+          "acc": 80.6
+        },
+        "v44": {
+          "right": 26,
+          "acc": 83.9
+        }
+      }
+    ],
+    "top3": [
+      "neighbour pair",
+      "crowded box",
+      "long absence, many in reach"
+    ],
+    "examples": {
+      "neighbour pair": [
+        2067,
+        2075
+      ],
+      "crowded box": [
+        2132,
+        2133
+      ],
+      "long absence, many in reach": [
+        2097,
+        2134
+      ]
+    },
+    "v44_vs": {
+      "v3": {
+        "neighbour pair": {
+          "v44_fixed": 5,
+          "v44_broke": 2
+        },
+        "build-up / settled play": {
+          "v44_fixed": 2,
+          "v44_broke": 2
+        },
+        "crowded box": {
+          "v44_fixed": 2,
+          "v44_broke": 1
+        },
+        "long absence, many in reach": {
+          "v44_fixed": 2,
+          "v44_broke": 1
+        },
+        "group entry": {
+          "v44_fixed": 4,
+          "v44_broke": 1
+        },
+        "set-piece-like (players still)": {
+          "v44_fixed": 2,
+          "v44_broke": 1
+        },
+        "switch of play": {
+          "v44_fixed": 1,
+          "v44_broke": 0
+        },
+        "same spot": {
+          "v44_fixed": 0,
+          "v44_broke": 0
+        },
+        "thin data": {
+          "v44_fixed": 1,
+          "v44_broke": 0
+        },
+        "counter-attack / transition": {
+          "v44_fixed": 0,
+          "v44_broke": 0
+        },
+        "camera held": {
+          "v44_fixed": 0,
+          "v44_broke": 0
+        }
+      },
+      "v43": {
+        "neighbour pair": {
+          "v44_fixed": 31,
+          "v44_broke": 3
+        },
+        "build-up / settled play": {
+          "v44_fixed": 24,
+          "v44_broke": 3
+        },
+        "crowded box": {
+          "v44_fixed": 2,
+          "v44_broke": 1
+        },
+        "long absence, many in reach": {
+          "v44_fixed": 6,
+          "v44_broke": 2
+        },
+        "group entry": {
+          "v44_fixed": 11,
+          "v44_broke": 3
+        },
+        "set-piece-like (players still)": {
+          "v44_fixed": 11,
+          "v44_broke": 0
+        },
+        "switch of play": {
+          "v44_fixed": 11,
+          "v44_broke": 4
+        },
+        "same spot": {
+          "v44_fixed": 0,
+          "v44_broke": 0
+        },
+        "thin data": {
+          "v44_fixed": 4,
+          "v44_broke": 0
+        },
+        "counter-attack / transition": {
+          "v44_fixed": 1,
+          "v44_broke": 0
+        },
+        "camera held": {
+          "v44_fixed": 1,
+          "v44_broke": 0
+        }
+      }
+    },
+    "tag_counts": {
+      "group entry": 113,
+      "camera held": 31,
+      "build-up / settled play": 340,
+      "long absence, many in reach": 109,
+      "crowded box": 227,
+      "counter-attack / transition": 68,
+      "same spot": 68,
+      "switch of play": 188,
+      "thin data": 70,
+      "neighbour pair": 443,
+      "set-piece-like (players still)": 235
+    }
+  }
+}

@@ -207,6 +207,30 @@ python -m reid.v43.evaluate
 | `v43/evaluate.py`, `v43/examples.py`, `v43/plots.py` | Tuning, the comparison, the worked examples and the plots. |
 | `tests/test_reid_v43.py` | Unit tests for V4.3. |
 
+## V4.4 and the failure report
+
+[REPORT_V4_4.md](REPORT_V4_4.md) covers V4.4: V4.3's structure with four scoring fixes (compare
+instead of reward, one time gate for everyone, a small weight, a better order check), plus an
+empty-slot variant. It also gives 95 % bootstrap confidence intervals and a report of the biggest
+failures by scenario.
+
+**9. Run V4.4.** It takes about 1.5 minutes and writes `reid/results/v4_4_summary.json`,
+`v4_4_tables.md` (which includes the failure report) and `v4_4_tuning_grid.csv`, and the plots in
+`reid/plots/v4_4/`.
+
+```powershell
+python -m reid.v44.evaluate
+```
+
+| File | What it does |
+| --- | --- |
+| `v44/model.py` | V4.4 scoring (centring, one gate, small weight / near-tie), the better order check, the empty-slot clue, and the replay. |
+| `v44/tune.py` | Vectorised validation tuning. |
+| `v44/evaluate.py` | All rows, bootstrap confidence intervals, significance. |
+| `v44/failures.py` | Scenario tags (tracking only) and the failure table. |
+| `v44/plots.py` | The plots, including the Aké worked example. |
+| `tests/test_reid_v44.py` | Unit tests for V4.4. |
+
 ## Files
 
 | File | What it does |
