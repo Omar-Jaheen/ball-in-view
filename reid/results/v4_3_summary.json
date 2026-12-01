@@ -1,0 +1,1629 @@
+{
+  "chosen": {
+    "v43": {
+      "version": "v43",
+      "mode": "structural",
+      "dist": 40.0,
+      "a": 1,
+      "b": 1,
+      "crowd_factor": 0.0,
+      "crowd_n": 4,
+      "u_max": 2.0,
+      "u_half": 5.0,
+      "top1": 0.8034934497816594,
+      "loglik": -1.0073047718273531
+    },
+    "abl_struct": {
+      "version": "abl_struct",
+      "mode": "structural",
+      "dist": 20.0,
+      "a": 1,
+      "b": 0,
+      "crowd_factor": 1.0,
+      "crowd_n": Infinity,
+      "u_max": 2.0,
+      "u_half": 30.0,
+      "top1": 0.7991266375545851,
+      "loglik": -1.0328673231733645
+    },
+    "abl_order": {
+      "version": "abl_order",
+      "mode": "nearest",
+      "dist": 30.0,
+      "a": 1,
+      "b": 0.25,
+      "crowd_factor": 1.0,
+      "crowd_n": Infinity,
+      "u_max": 4.0,
+      "u_half": 30.0,
+      "top1": 0.8034934497816594,
+      "loglik": -0.9948767229878168
+    },
+    "abl_crowd": {
+      "version": "abl_crowd",
+      "mode": "nearest",
+      "dist": 30.0,
+      "a": 1,
+      "b": 0,
+      "crowd_factor": 0.25,
+      "crowd_n": 8,
+      "u_max": 1.0,
+      "u_half": 2.0,
+      "top1": 0.8165938864628821,
+      "loglik": -1.0201685163651402
+    }
+  },
+  "v3_val": 0.7947598253275109,
+  "v42_val": 0.8122270742358079,
+  "g42": [
+    2.0,
+    15.0
+  ],
+  "roles": [
+    {
+      "player": "Koulibaly (3)",
+      "team": "home",
+      "roster_position": "RCB",
+      "learned_role": "defence, right inside",
+      "forward_m": -11.7,
+      "left_m": -4.8,
+      "flank": [
+        "Kouyaté (8)",
+        "Sabaly (21)"
+      ],
+      "line": [
+        "Cissé (4)"
+      ],
+      "opponents": [
+        "Bergwijn (7)",
+        "Janssen (18)"
+      ]
+    },
+    {
+      "player": "Cissé (4)",
+      "team": "home",
+      "roster_position": "LCB",
+      "learned_role": "defence, left inside",
+      "forward_m": -11.8,
+      "left_m": 4.5,
+      "flank": [
+        "Mendy (6)",
+        "Diallo (22)"
+      ],
+      "line": [
+        "Koulibaly (3)"
+      ],
+      "opponents": [
+        "Janssen (18)",
+        "Gakpo (8)"
+      ]
+    },
+    {
+      "player": "Gueye (5)",
+      "team": "home",
+      "roster_position": "AM",
+      "learned_role": "attack, centre",
+      "forward_m": 8.5,
+      "left_m": 2.1,
+      "flank": [
+        "Mendy (6)",
+        "Kouyaté (8)"
+      ],
+      "line": [
+        "Sarr (18)",
+        "Dia (9)"
+      ],
+      "opponents": [
+        "Berghuis (11)",
+        "Jong (21)"
+      ]
+    },
+    {
+      "player": "Mendy (6)",
+      "team": "home",
+      "roster_position": "CM",
+      "learned_role": "midfield, left inside",
+      "forward_m": -2.6,
+      "left_m": 3.7,
+      "flank": [
+        "Gueye (5)",
+        "Sarr (18)"
+      ],
+      "line": [
+        "Diallo (22)",
+        "Kouyaté (8)"
+      ],
+      "opponents": [
+        "Gakpo (8)",
+        "Janssen (18)"
+      ]
+    },
+    {
+      "player": "Kouyaté (8)",
+      "team": "home",
+      "roster_position": "CM",
+      "learned_role": "midfield, right inside",
+      "forward_m": -0.7,
+      "left_m": -6.5,
+      "flank": [
+        "Diatta (15)",
+        "Dia (9)"
+      ],
+      "line": [
+        "Mendy (6)",
+        "Sabaly (21)"
+      ],
+      "opponents": [
+        "Bergwijn (7)",
+        "Jong (21)"
+      ]
+    },
+    {
+      "player": "Dia (9)",
+      "team": "home",
+      "roster_position": "CF",
+      "learned_role": "attack, centre",
+      "forward_m": 13.4,
+      "left_m": 1.4,
+      "flank": [
+        "Kouyaté (8)",
+        "Mendy (6)"
+      ],
+      "line": [
+        "Gueye (5)",
+        "Diatta (15)"
+      ],
+      "opponents": [
+        "Dijk (4)",
+        "Berghuis (11)"
+      ]
+    },
+    {
+      "player": "Diatta (15)",
+      "team": "home",
+      "roster_position": "RW",
+      "learned_role": "attack, right wing",
+      "forward_m": 7.9,
+      "left_m": -13.8,
+      "flank": [
+        "Kouyaté (8)",
+        "Sabaly (21)"
+      ],
+      "line": [
+        "Dia (9)"
+      ],
+      "opponents": [
+        "Blind (17)",
+        "Jong (21)"
+      ]
+    },
+    {
+      "player": "Mendy (16)",
+      "team": "home",
+      "roster_position": "GK",
+      "learned_role": "goalkeeper",
+      "forward_m": -23.2,
+      "left_m": -0.8,
+      "flank": [
+        "Cissé (4)",
+        "Koulibaly (3)"
+      ],
+      "line": [],
+      "opponents": [
+        "Janssen (18)",
+        "Bergwijn (7)"
+      ]
+    },
+    {
+      "player": "Sarr (18)",
+      "team": "home",
+      "roster_position": "LW",
+      "learned_role": "attack, left wing",
+      "forward_m": 7.3,
+      "left_m": 14.3,
+      "flank": [
+        "Mendy (6)",
+        "Diallo (22)"
+      ],
+      "line": [
+        "Gueye (5)"
+      ],
+      "opponents": [
+        "Ligt (3)",
+        "Dumfries (22)"
+      ]
+    },
+    {
+      "player": "Sabaly (21)",
+      "team": "home",
+      "roster_position": "RB",
+      "learned_role": "midfield, right wing",
+      "forward_m": -5.1,
+      "left_m": -15.1,
+      "flank": [
+        "Diatta (15)",
+        "Koulibaly (3)"
+      ],
+      "line": [
+        "Kouyaté (8)"
+      ],
+      "opponents": [
+        "Bergwijn (7)",
+        "Blind (17)"
+      ]
+    },
+    {
+      "player": "Diallo (22)",
+      "team": "home",
+      "roster_position": "LB",
+      "learned_role": "midfield, left wing",
+      "forward_m": -6.2,
+      "left_m": 16.8,
+      "flank": [
+        "Cissé (4)",
+        "Sarr (18)"
+      ],
+      "line": [
+        "Mendy (6)"
+      ],
+      "opponents": [
+        "Janssen (18)",
+        "Dumfries (22)"
+      ]
+    },
+    {
+      "player": "Ligt (3)",
+      "team": "away",
+      "roster_position": "RCB",
+      "learned_role": "defence, right wing",
+      "forward_m": -6.4,
+      "left_m": -10.9,
+      "flank": [
+        "Berghuis (11)",
+        "Dumfries (22)"
+      ],
+      "line": [
+        "Dijk (4)"
+      ],
+      "opponents": [
+        "Sarr (18)",
+        "Dia (9)"
+      ]
+    },
+    {
+      "player": "Dijk (4)",
+      "team": "away",
+      "roster_position": "MCB",
+      "learned_role": "defence, centre",
+      "forward_m": -10.7,
+      "left_m": -2.4,
+      "flank": [
+        "Berghuis (11)",
+        "Jong (21)"
+      ],
+      "line": [
+        "Aké (5)",
+        "Ligt (3)"
+      ],
+      "opponents": [
+        "Dia (9)",
+        "Gueye (5)"
+      ]
+    },
+    {
+      "player": "Aké (5)",
+      "team": "away",
+      "roster_position": "LCB",
+      "learned_role": "defence, left wing",
+      "forward_m": -10.8,
+      "left_m": 9.7,
+      "flank": [
+        "Jong (21)",
+        "Blind (17)"
+      ],
+      "line": [
+        "Dijk (4)"
+      ],
+      "opponents": [
+        "Dia (9)",
+        "Diatta (15)"
+      ]
+    },
+    {
+      "player": "Bergwijn (7)",
+      "team": "away",
+      "roster_position": "CF",
+      "learned_role": "attack, left inside",
+      "forward_m": 13.3,
+      "left_m": 7.6,
+      "flank": [
+        "Jong (21)",
+        "Blind (17)"
+      ],
+      "line": [
+        "Janssen (18)"
+      ],
+      "opponents": [
+        "Kouyaté (8)",
+        "Koulibaly (3)"
+      ]
+    },
+    {
+      "player": "Gakpo (8)",
+      "team": "away",
+      "roster_position": "AM",
+      "learned_role": "attack, right inside",
+      "forward_m": 7.4,
+      "left_m": -4.2,
+      "flank": [
+        "Berghuis (11)",
+        "Dumfries (22)"
+      ],
+      "line": [
+        "Janssen (18)"
+      ],
+      "opponents": [
+        "Mendy (6)",
+        "Gueye (5)"
+      ]
+    },
+    {
+      "player": "Berghuis (11)",
+      "team": "away",
+      "roster_position": "CM",
+      "learned_role": "midfield, right inside",
+      "forward_m": -1.4,
+      "left_m": -4.0,
+      "flank": [
+        "Gakpo (8)",
+        "Dijk (4)"
+      ],
+      "line": [
+        "Jong (21)",
+        "Dumfries (22)"
+      ],
+      "opponents": [
+        "Gueye (5)",
+        "Dia (9)"
+      ]
+    },
+    {
+      "player": "Blind (17)",
+      "team": "away",
+      "roster_position": "LWB",
+      "learned_role": "midfield, left wing",
+      "forward_m": -2.8,
+      "left_m": 16.8,
+      "flank": [
+        "Aké (5)",
+        "Bergwijn (7)"
+      ],
+      "line": [
+        "Jong (21)"
+      ],
+      "opponents": [
+        "Diatta (15)",
+        "Kouyaté (8)"
+      ]
+    },
+    {
+      "player": "Janssen (18)",
+      "team": "away",
+      "roster_position": "CF",
+      "learned_role": "attack, centre",
+      "forward_m": 14.1,
+      "left_m": -3.5,
+      "flank": [
+        "Berghuis (11)",
+        "Jong (21)"
+      ],
+      "line": [
+        "Bergwijn (7)",
+        "Gakpo (8)"
+      ],
+      "opponents": [
+        "Cissé (4)",
+        "Mendy (6)"
+      ]
+    },
+    {
+      "player": "Jong (21)",
+      "team": "away",
+      "roster_position": "CM",
+      "learned_role": "midfield, left inside",
+      "forward_m": -2.2,
+      "left_m": 7.2,
+      "flank": [
+        "Aké (5)",
+        "Dijk (4)"
+      ],
+      "line": [
+        "Blind (17)",
+        "Berghuis (11)"
+      ],
+      "opponents": [
+        "Diatta (15)",
+        "Gueye (5)"
+      ]
+    },
+    {
+      "player": "Dumfries (22)",
+      "team": "away",
+      "roster_position": "RWB",
+      "learned_role": "midfield, right wing",
+      "forward_m": 1.9,
+      "left_m": -15.8,
+      "flank": [
+        "Ligt (3)",
+        "Gakpo (8)"
+      ],
+      "line": [
+        "Berghuis (11)"
+      ],
+      "opponents": [
+        "Sarr (18)",
+        "Diallo (22)"
+      ]
+    },
+    {
+      "player": "Noppert (23)",
+      "team": "away",
+      "roster_position": "GK",
+      "learned_role": "goalkeeper",
+      "forward_m": -22.2,
+      "left_m": -0.5,
+      "flank": [
+        "Dijk (4)"
+      ],
+      "line": [],
+      "opponents": [
+        "Dia (9)",
+        "Gueye (5)"
+      ]
+    }
+  ],
+  "roles_validation_maps": [
+    {
+      "player": "Koulibaly (3)",
+      "team": "home",
+      "roster_position": "RCB",
+      "learned_role": "defence, right inside",
+      "forward_m": -11.8,
+      "left_m": -5.2,
+      "flank": [
+        "Kouyaté (8)",
+        "Sabaly (21)"
+      ],
+      "line": [
+        "Cissé (4)"
+      ],
+      "opponents": [
+        "Bergwijn (7)",
+        "Janssen (18)"
+      ]
+    },
+    {
+      "player": "Cissé (4)",
+      "team": "home",
+      "roster_position": "LCB",
+      "learned_role": "defence, left inside",
+      "forward_m": -12.0,
+      "left_m": 4.2,
+      "flank": [
+        "Mendy (6)",
+        "Mendy (16)"
+      ],
+      "line": [
+        "Diallo (22)",
+        "Koulibaly (3)"
+      ],
+      "opponents": [
+        "Janssen (18)",
+        "Bergwijn (7)"
+      ]
+    },
+    {
+      "player": "Gueye (5)",
+      "team": "home",
+      "roster_position": "AM",
+      "learned_role": "attack, centre",
+      "forward_m": 8.6,
+      "left_m": 2.1,
+      "flank": [
+        "Mendy (6)",
+        "Kouyaté (8)"
+      ],
+      "line": [
+        "Sarr (18)",
+        "Dia (9)"
+      ],
+      "opponents": [
+        "Berghuis (11)",
+        "Jong (21)"
+      ]
+    },
+    {
+      "player": "Mendy (6)",
+      "team": "home",
+      "roster_position": "CM",
+      "learned_role": "midfield, left inside",
+      "forward_m": -2.2,
+      "left_m": 3.9,
+      "flank": [
+        "Gueye (5)",
+        "Sarr (18)"
+      ],
+      "line": [
+        "Kouyaté (8)"
+      ],
+      "opponents": [
+        "Gakpo (8)",
+        "Janssen (18)"
+      ]
+    },
+    {
+      "player": "Kouyaté (8)",
+      "team": "home",
+      "roster_position": "CM",
+      "learned_role": "midfield, right inside",
+      "forward_m": -0.4,
+      "left_m": -6.6,
+      "flank": [
+        "Diatta (15)",
+        "Dia (9)"
+      ],
+      "line": [
+        "Mendy (6)",
+        "Sabaly (21)"
+      ],
+      "opponents": [
+        "Bergwijn (7)",
+        "Jong (21)"
+      ]
+    },
+    {
+      "player": "Dia (9)",
+      "team": "home",
+      "roster_position": "CF",
+      "learned_role": "attack, centre",
+      "forward_m": 14.1,
+      "left_m": 0.4,
+      "flank": [
+        "Kouyaté (8)",
+        "Mendy (6)"
+      ],
+      "line": [
+        "Gueye (5)",
+        "Diatta (15)"
+      ],
+      "opponents": [
+        "Dijk (4)",
+        "Berghuis (11)"
+      ]
+    },
+    {
+      "player": "Diatta (15)",
+      "team": "home",
+      "roster_position": "RW",
+      "learned_role": "attack, right wing",
+      "forward_m": 7.9,
+      "left_m": -13.7,
+      "flank": [
+        "Kouyaté (8)",
+        "Sabaly (21)"
+      ],
+      "line": [
+        "Dia (9)"
+      ],
+      "opponents": [
+        "Blind (17)",
+        "Jong (21)"
+      ]
+    },
+    {
+      "player": "Mendy (16)",
+      "team": "home",
+      "roster_position": "GK",
+      "learned_role": "goalkeeper",
+      "forward_m": -23.6,
+      "left_m": -0.6,
+      "flank": [
+        "Cissé (4)",
+        "Koulibaly (3)"
+      ],
+      "line": [],
+      "opponents": [
+        "Janssen (18)",
+        "Bergwijn (7)"
+      ]
+    },
+    {
+      "player": "Sarr (18)",
+      "team": "home",
+      "roster_position": "LW",
+      "learned_role": "attack, left wing",
+      "forward_m": 8.5,
+      "left_m": 14.2,
+      "flank": [
+        "Mendy (6)"
+      ],
+      "line": [
+        "Gueye (5)"
+      ],
+      "opponents": [
+        "Ligt (3)",
+        "Dumfries (22)"
+      ]
+    },
+    {
+      "player": "Sabaly (21)",
+      "team": "home",
+      "roster_position": "RB",
+      "learned_role": "midfield, right wing",
+      "forward_m": -5.0,
+      "left_m": -15.4,
+      "flank": [
+        "Diatta (15)",
+        "Koulibaly (3)"
+      ],
+      "line": [
+        "Kouyaté (8)"
+      ],
+      "opponents": [
+        "Bergwijn (7)",
+        "Blind (17)"
+      ]
+    },
+    {
+      "player": "Diallo (22)",
+      "team": "home",
+      "roster_position": "LB",
+      "learned_role": "defence, left wing",
+      "forward_m": -6.4,
+      "left_m": 17.1,
+      "flank": [
+        "Mendy (6)"
+      ],
+      "line": [
+        "Cissé (4)"
+      ],
+      "opponents": [
+        "Janssen (18)",
+        "Dumfries (22)"
+      ]
+    },
+    {
+      "player": "Ligt (3)",
+      "team": "away",
+      "roster_position": "RCB",
+      "learned_role": "defence, right wing",
+      "forward_m": -6.5,
+      "left_m": -10.5,
+      "flank": [
+        "Berghuis (11)",
+        "Dumfries (22)"
+      ],
+      "line": [
+        "Dijk (4)"
+      ],
+      "opponents": [
+        "Sarr (18)",
+        "Dia (9)"
+      ]
+    },
+    {
+      "player": "Dijk (4)",
+      "team": "away",
+      "roster_position": "MCB",
+      "learned_role": "defence, centre",
+      "forward_m": -10.2,
+      "left_m": -2.3,
+      "flank": [
+        "Berghuis (11)",
+        "Jong (21)"
+      ],
+      "line": [
+        "Aké (5)",
+        "Ligt (3)"
+      ],
+      "opponents": [
+        "Dia (9)",
+        "Gueye (5)"
+      ]
+    },
+    {
+      "player": "Aké (5)",
+      "team": "away",
+      "roster_position": "LCB",
+      "learned_role": "defence, left wing",
+      "forward_m": -10.5,
+      "left_m": 9.4,
+      "flank": [
+        "Jong (21)",
+        "Blind (17)"
+      ],
+      "line": [
+        "Dijk (4)"
+      ],
+      "opponents": [
+        "Dia (9)",
+        "Diatta (15)"
+      ]
+    },
+    {
+      "player": "Bergwijn (7)",
+      "team": "away",
+      "roster_position": "CF",
+      "learned_role": "attack, left inside",
+      "forward_m": 13.2,
+      "left_m": 7.7,
+      "flank": [
+        "Jong (21)",
+        "Blind (17)"
+      ],
+      "line": [
+        "Janssen (18)"
+      ],
+      "opponents": [
+        "Kouyaté (8)",
+        "Koulibaly (3)"
+      ]
+    },
+    {
+      "player": "Gakpo (8)",
+      "team": "away",
+      "roster_position": "AM",
+      "learned_role": "attack, right inside",
+      "forward_m": 7.1,
+      "left_m": -4.1,
+      "flank": [
+        "Berghuis (11)",
+        "Dumfries (22)"
+      ],
+      "line": [
+        "Janssen (18)"
+      ],
+      "opponents": [
+        "Mendy (6)",
+        "Gueye (5)"
+      ]
+    },
+    {
+      "player": "Berghuis (11)",
+      "team": "away",
+      "roster_position": "CM",
+      "learned_role": "midfield, right inside",
+      "forward_m": -1.7,
+      "left_m": -3.7,
+      "flank": [
+        "Gakpo (8)",
+        "Dijk (4)"
+      ],
+      "line": [
+        "Jong (21)",
+        "Dumfries (22)"
+      ],
+      "opponents": [
+        "Gueye (5)",
+        "Dia (9)"
+      ]
+    },
+    {
+      "player": "Blind (17)",
+      "team": "away",
+      "roster_position": "LWB",
+      "learned_role": "midfield, left wing",
+      "forward_m": -3.0,
+      "left_m": 16.5,
+      "flank": [
+        "Aké (5)",
+        "Bergwijn (7)"
+      ],
+      "line": [
+        "Jong (21)"
+      ],
+      "opponents": [
+        "Diatta (15)",
+        "Kouyaté (8)"
+      ]
+    },
+    {
+      "player": "Janssen (18)",
+      "team": "away",
+      "roster_position": "CF",
+      "learned_role": "attack, centre",
+      "forward_m": 13.8,
+      "left_m": -3.3,
+      "flank": [
+        "Berghuis (11)",
+        "Jong (21)"
+      ],
+      "line": [
+        "Bergwijn (7)",
+        "Gakpo (8)"
+      ],
+      "opponents": [
+        "Mendy (6)",
+        "Cissé (4)"
+      ]
+    },
+    {
+      "player": "Jong (21)",
+      "team": "away",
+      "roster_position": "CM",
+      "learned_role": "midfield, left inside",
+      "forward_m": -2.2,
+      "left_m": 6.9,
+      "flank": [
+        "Aké (5)",
+        "Bergwijn (7)"
+      ],
+      "line": [
+        "Blind (17)",
+        "Berghuis (11)"
+      ],
+      "opponents": [
+        "Diatta (15)",
+        "Gueye (5)"
+      ]
+    },
+    {
+      "player": "Dumfries (22)",
+      "team": "away",
+      "roster_position": "RWB",
+      "learned_role": "midfield, right wing",
+      "forward_m": 1.7,
+      "left_m": -16.0,
+      "flank": [
+        "Ligt (3)",
+        "Gakpo (8)"
+      ],
+      "line": [
+        "Berghuis (11)"
+      ],
+      "opponents": [
+        "Sarr (18)",
+        "Diallo (22)"
+      ]
+    },
+    {
+      "player": "Noppert (23)",
+      "team": "away",
+      "roster_position": "GK",
+      "learned_role": "goalkeeper",
+      "forward_m": -21.7,
+      "left_m": -0.2,
+      "flank": [
+        "Dijk (4)"
+      ],
+      "line": [],
+      "opponents": [
+        "Dia (9)",
+        "Gueye (5)"
+      ]
+    }
+  ],
+  "validation": {
+    "events": 229,
+    "hard_n": 182,
+    "group_n": 65,
+    "held_n": 14,
+    "crowded_n": 64,
+    "all": {
+      "random": {
+        "top1": 22.4,
+        "top3": 57.5
+      },
+      "last_seen": {
+        "top1": 68.6,
+        "top3": 88.2
+      },
+      "v3": {
+        "top1": 83.4,
+        "top3": 90.8
+      },
+      "v42": {
+        "top1": 85.2,
+        "top3": 91.3
+      },
+      "v43": {
+        "top1": 83.8,
+        "top3": 93.4
+      },
+      "abl_struct": {
+        "top1": 83.8,
+        "top3": 91.7
+      },
+      "abl_order": {
+        "top1": 83.0,
+        "top3": 93.0
+      },
+      "abl_crowd": {
+        "top1": 86.0,
+        "top3": 92.1
+      }
+    },
+    "hard": {
+      "random": 20.9,
+      "last_seen": 65.4,
+      "v3": 80.8,
+      "v42": 82.4,
+      "v43": 81.3,
+      "abl_struct": 81.3,
+      "abl_order": 79.7,
+      "abl_crowd": 83.5
+    },
+    "group": {
+      "random": 11.4,
+      "last_seen": 44.6,
+      "v3": 72.3,
+      "v42": 73.8,
+      "v43": 70.8,
+      "abl_struct": 72.3,
+      "abl_order": 70.8,
+      "abl_crowd": 73.8
+    },
+    "held": {
+      "random": 17.6,
+      "last_seen": 64.3,
+      "v3": 78.6,
+      "v42": 78.6,
+      "v43": 85.7,
+      "abl_struct": 71.4,
+      "abl_order": 71.4,
+      "abl_crowd": 78.6
+    },
+    "moving": {
+      "random": 22.7,
+      "last_seen": 68.8,
+      "v3": 83.7,
+      "v42": 85.6,
+      "v43": 83.7,
+      "abl_struct": 84.7,
+      "abl_order": 83.7,
+      "abl_crowd": 86.5
+    },
+    "crowded": {
+      "random": 28.9,
+      "last_seen": 70.3,
+      "v3": 81.2,
+      "v42": 81.2,
+      "v43": 81.2,
+      "abl_struct": 81.2,
+      "abl_order": 76.6,
+      "abl_crowd": 82.8
+    },
+    "not_crowded": {
+      "random": 19.9,
+      "last_seen": 67.9,
+      "v3": 84.2,
+      "v42": 86.7,
+      "v43": 84.8,
+      "abl_struct": 84.8,
+      "abl_order": 85.5,
+      "abl_crowd": 87.3
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 20,
+        "random": 32.3,
+        "last_seen": 100.0,
+        "v3": 100.0,
+        "v42": 100.0,
+        "v43": 100.0,
+        "abl_struct": 100.0,
+        "abl_order": 100.0,
+        "abl_crowd": 100.0
+      },
+      "1-2 s": {
+        "n": 36,
+        "random": 18.1,
+        "last_seen": 91.7,
+        "v3": 100.0,
+        "v42": 100.0,
+        "v43": 100.0,
+        "abl_struct": 100.0,
+        "abl_order": 100.0,
+        "abl_crowd": 100.0
+      },
+      "2-5 s": {
+        "n": 47,
+        "random": 25.2,
+        "last_seen": 85.1,
+        "v3": 97.9,
+        "v42": 97.9,
+        "v43": 97.9,
+        "abl_struct": 97.9,
+        "abl_order": 95.7,
+        "abl_crowd": 97.9
+      },
+      "5-10 s": {
+        "n": 28,
+        "random": 25.1,
+        "last_seen": 85.7,
+        "v3": 96.4,
+        "v42": 92.9,
+        "v43": 96.4,
+        "abl_struct": 100.0,
+        "abl_order": 89.3,
+        "abl_crowd": 96.4
+      },
+      "10-20 s": {
+        "n": 53,
+        "random": 17.5,
+        "last_seen": 41.5,
+        "v3": 60.4,
+        "v42": 67.9,
+        "v43": 64.2,
+        "abl_struct": 60.4,
+        "abl_order": 66.0,
+        "abl_crowd": 69.8
+      },
+      "20-30 s": {
+        "n": 33,
+        "random": 19.6,
+        "last_seen": 33.3,
+        "v3": 66.7,
+        "v42": 72.7,
+        "v43": 66.7,
+        "abl_struct": 66.7,
+        "abl_order": 66.7,
+        "abl_crowd": 69.7
+      },
+      "> 30 s": {
+        "n": 12,
+        "random": 31.7,
+        "last_seen": 58.3,
+        "v3": 66.7,
+        "v42": 58.3,
+        "v43": 58.3,
+        "abl_struct": 66.7,
+        "abl_order": 58.3,
+        "abl_crowd": 66.7
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 0,
+        "v42": 0,
+        "v43": 1,
+        "abl_struct": 0,
+        "abl_order": 0,
+        "abl_crowd": 0
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 0,
+        "v42": 1,
+        "v43": 0,
+        "abl_struct": 0,
+        "abl_order": 0,
+        "abl_crowd": 1
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 2,
+        "v42": 1,
+        "v43": 2,
+        "abl_struct": 2,
+        "abl_order": 2,
+        "abl_crowd": 2
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 0,
+        "v42": 2,
+        "v43": 0,
+        "abl_struct": 0,
+        "abl_order": 2,
+        "abl_crowd": 0
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 0,
+        "v42": 0,
+        "v43": 0,
+        "abl_struct": 0,
+        "abl_order": 0,
+        "abl_crowd": 0
+      }
+    ],
+    "significance": {
+      "v43_vs_v3": {
+        "only_first_right": 8,
+        "only_second_right": 7,
+        "p_value": 1.0
+      },
+      "v43_vs_v42": {
+        "only_first_right": 9,
+        "only_second_right": 12,
+        "p_value": 0.66
+      },
+      "abl_struct_vs_v42": {
+        "only_first_right": 6,
+        "only_second_right": 9,
+        "p_value": 0.61
+      },
+      "abl_order_vs_v42": {
+        "only_first_right": 1,
+        "only_second_right": 6,
+        "p_value": 0.12
+      },
+      "abl_crowd_vs_v42": {
+        "only_first_right": 3,
+        "only_second_right": 1,
+        "p_value": 0.62
+      },
+      "v42_vs_v3": {
+        "only_first_right": 10,
+        "only_second_right": 6,
+        "p_value": 0.45
+      }
+    },
+    "close_exit": {
+      "n": 62,
+      "v3_right": 55,
+      "v42": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "v43": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "abl_struct": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "abl_order": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "abl_crowd": {
+        "broke": 1,
+        "fixed": 1
+      }
+    },
+    "switch": {
+      "v42": {
+        "decided before the clue": {
+          "n": 61,
+          "share_pct": 26.6,
+          "acc": 100.0,
+          "v3_acc": 100.0
+        },
+        "off: voters disagree / too few": {
+          "n": 67,
+          "share_pct": 29.3,
+          "acc": 73.1,
+          "v3_acc": 71.6
+        },
+        "on, full": {
+          "n": 14,
+          "share_pct": 6.1,
+          "acc": 64.3,
+          "v3_acc": 78.6
+        },
+        "on, half": {
+          "n": 42,
+          "share_pct": 18.3,
+          "acc": 76.2,
+          "v3_acc": 64.3
+        },
+        "true player away < 5 s (his clue off)": {
+          "n": 45,
+          "share_pct": 19.7,
+          "acc": 97.8,
+          "v3_acc": 97.8
+        }
+      },
+      "v43": {
+        "decided before the clue": {
+          "n": 61,
+          "share_pct": 26.6,
+          "acc": 100.0,
+          "v3_acc": 100.0
+        },
+        "off: voters disagree / too few": {
+          "n": 64,
+          "share_pct": 27.9,
+          "acc": 62.5,
+          "v3_acc": 64.1
+        },
+        "on, full": {
+          "n": 11,
+          "share_pct": 4.8,
+          "acc": 81.8,
+          "v3_acc": 81.8
+        },
+        "on, full (crowded: factor applied)": {
+          "n": 7,
+          "share_pct": 3.1,
+          "acc": 85.7,
+          "v3_acc": 85.7
+        },
+        "on, half": {
+          "n": 21,
+          "share_pct": 9.2,
+          "acc": 66.7,
+          "v3_acc": 57.1
+        },
+        "on, half (crowded: factor applied)": {
+          "n": 20,
+          "share_pct": 8.7,
+          "acc": 90.0,
+          "v3_acc": 90.0
+        },
+        "true player away < 5 s (his clue off)": {
+          "n": 45,
+          "share_pct": 19.7,
+          "acc": 97.8,
+          "v3_acc": 97.8
+        }
+      }
+    }
+  },
+  "test": {
+    "events": 831,
+    "hard_n": 615,
+    "group_n": 113,
+    "held_n": 31,
+    "crowded_n": 227,
+    "all": {
+      "random": {
+        "top1": 23.9,
+        "top3": 61.2
+      },
+      "last_seen": {
+        "top1": 79.7,
+        "top3": 95.5
+      },
+      "v3": {
+        "top1": 88.8,
+        "top3": 97.2
+      },
+      "v42": {
+        "top1": 89.3,
+        "top3": 97.0
+      },
+      "v43": {
+        "top1": 84.2,
+        "top3": 97.4
+      },
+      "abl_struct": {
+        "top1": 88.8,
+        "top3": 97.0
+      },
+      "abl_order": {
+        "top1": 87.1,
+        "top3": 96.9
+      },
+      "abl_crowd": {
+        "top1": 89.3,
+        "top3": 97.4
+      }
+    },
+    "hard": {
+      "random": 23.5,
+      "last_seen": 74.6,
+      "v3": 85.7,
+      "v42": 86.2,
+      "v43": 80.5,
+      "abl_struct": 85.9,
+      "abl_order": 83.6,
+      "abl_crowd": 86.2
+    },
+    "group": {
+      "random": 15.5,
+      "last_seen": 60.2,
+      "v3": 76.1,
+      "v42": 75.2,
+      "v43": 71.7,
+      "abl_struct": 77.9,
+      "abl_order": 75.2,
+      "abl_crowd": 76.1
+    },
+    "held": {
+      "random": 25.1,
+      "last_seen": 71.0,
+      "v3": 83.9,
+      "v42": 87.1,
+      "v43": 80.6,
+      "abl_struct": 83.9,
+      "abl_order": 77.4,
+      "abl_crowd": 87.1
+    },
+    "moving": {
+      "random": 23.8,
+      "last_seen": 80.0,
+      "v3": 89.0,
+      "v42": 89.4,
+      "v43": 84.4,
+      "abl_struct": 89.0,
+      "abl_order": 87.5,
+      "abl_crowd": 89.4
+    },
+    "crowded": {
+      "random": 26.5,
+      "last_seen": 83.7,
+      "v3": 85.0,
+      "v42": 84.1,
+      "v43": 85.0,
+      "abl_struct": 85.0,
+      "abl_order": 81.9,
+      "abl_crowd": 84.1
+    },
+    "not_crowded": {
+      "random": 22.9,
+      "last_seen": 78.1,
+      "v3": 90.2,
+      "v42": 91.2,
+      "v43": 83.9,
+      "abl_struct": 90.2,
+      "abl_order": 89.1,
+      "abl_crowd": 91.2
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 146,
+        "random": 21.5,
+        "last_seen": 100.0,
+        "v3": 99.3,
+        "v42": 99.3,
+        "v43": 99.3,
+        "abl_struct": 99.3,
+        "abl_order": 99.3,
+        "abl_crowd": 99.3
+      },
+      "1-2 s": {
+        "n": 120,
+        "random": 22.7,
+        "last_seen": 97.5,
+        "v3": 99.2,
+        "v42": 99.2,
+        "v43": 99.2,
+        "abl_struct": 99.2,
+        "abl_order": 99.2,
+        "abl_crowd": 99.2
+      },
+      "2-5 s": {
+        "n": 206,
+        "random": 24.5,
+        "last_seen": 84.5,
+        "v3": 95.1,
+        "v42": 95.1,
+        "v43": 86.9,
+        "abl_struct": 94.7,
+        "abl_order": 92.2,
+        "abl_crowd": 95.1
+      },
+      "5-10 s": {
+        "n": 127,
+        "random": 26.5,
+        "last_seen": 70.9,
+        "v3": 80.3,
+        "v42": 81.1,
+        "v43": 72.4,
+        "abl_struct": 80.3,
+        "abl_order": 78.0,
+        "abl_crowd": 81.1
+      },
+      "10-20 s": {
+        "n": 104,
+        "random": 22.8,
+        "last_seen": 64.4,
+        "v3": 82.7,
+        "v42": 81.7,
+        "v43": 75.0,
+        "abl_struct": 80.8,
+        "abl_order": 76.9,
+        "abl_crowd": 82.7
+      },
+      "20-30 s": {
+        "n": 65,
+        "random": 19.1,
+        "last_seen": 47.7,
+        "v3": 70.8,
+        "v42": 73.8,
+        "v43": 64.6,
+        "abl_struct": 70.8,
+        "abl_order": 70.8,
+        "abl_crowd": 70.8
+      },
+      "> 30 s": {
+        "n": 63,
+        "random": 30.9,
+        "last_seen": 58.7,
+        "v3": 69.8,
+        "v42": 73.0,
+        "v43": 71.4,
+        "abl_struct": 74.6,
+        "abl_order": 71.4,
+        "abl_crowd": 74.6
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 1,
+        "v42": 0,
+        "v43": 3,
+        "abl_struct": 1,
+        "abl_order": 3,
+        "abl_crowd": 0
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 2,
+        "v42": 2,
+        "v43": 3,
+        "abl_struct": 3,
+        "abl_order": 2,
+        "abl_crowd": 2
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 1,
+        "v42": 3,
+        "v43": 4,
+        "abl_struct": 1,
+        "abl_order": 2,
+        "abl_crowd": 3
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 3,
+        "v42": 5,
+        "v43": 3,
+        "abl_struct": 3,
+        "abl_order": 4,
+        "abl_crowd": 5
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 2,
+        "v42": 2,
+        "v43": 3,
+        "abl_struct": 3,
+        "abl_order": 2,
+        "abl_crowd": 3
+      }
+    ],
+    "significance": {
+      "v43_vs_v3": {
+        "only_first_right": 6,
+        "only_second_right": 44,
+        "p_value": 3.2e-08
+      },
+      "v43_vs_v42": {
+        "only_first_right": 14,
+        "only_second_right": 56,
+        "p_value": 4.3e-07
+      },
+      "abl_struct_vs_v42": {
+        "only_first_right": 10,
+        "only_second_right": 14,
+        "p_value": 0.54
+      },
+      "abl_order_vs_v42": {
+        "only_first_right": 6,
+        "only_second_right": 24,
+        "p_value": 0.0014
+      },
+      "abl_crowd_vs_v42": {
+        "only_first_right": 5,
+        "only_second_right": 5,
+        "p_value": 1.0
+      },
+      "v42_vs_v3": {
+        "only_first_right": 16,
+        "only_second_right": 12,
+        "p_value": 0.57
+      }
+    },
+    "close_exit": {
+      "n": 213,
+      "v3_right": 203,
+      "v42": {
+        "broke": 1,
+        "fixed": 2
+      },
+      "v43": {
+        "broke": 17,
+        "fixed": 1
+      },
+      "abl_struct": {
+        "broke": 2,
+        "fixed": 1
+      },
+      "abl_order": {
+        "broke": 7,
+        "fixed": 2
+      },
+      "abl_crowd": {
+        "broke": 1,
+        "fixed": 2
+      }
+    },
+    "switch": {
+      "v42": {
+        "decided before the clue": {
+          "n": 292,
+          "share_pct": 35.1,
+          "acc": 98.3,
+          "v3_acc": 98.3
+        },
+        "off: voters disagree / too few": {
+          "n": 146,
+          "share_pct": 17.6,
+          "acc": 78.1,
+          "v3_acc": 78.1
+        },
+        "on, full": {
+          "n": 53,
+          "share_pct": 6.4,
+          "acc": 75.5,
+          "v3_acc": 69.8
+        },
+        "on, half": {
+          "n": 141,
+          "share_pct": 17.0,
+          "acc": 78.7,
+          "v3_acc": 78.0
+        },
+        "true player away < 5 s (his clue off)": {
+          "n": 199,
+          "share_pct": 23.9,
+          "acc": 95.5,
+          "v3_acc": 95.5
+        }
+      },
+      "v43": {
+        "decided before the clue": {
+          "n": 292,
+          "share_pct": 35.1,
+          "acc": 98.3,
+          "v3_acc": 98.3
+        },
+        "off: voters disagree / too few": {
+          "n": 134,
+          "share_pct": 16.1,
+          "acc": 61.2,
+          "v3_acc": 61.2
+        },
+        "on, full": {
+          "n": 31,
+          "share_pct": 3.7,
+          "acc": 80.6,
+          "v3_acc": 93.5
+        },
+        "on, full (crowded: factor applied)": {
+          "n": 20,
+          "share_pct": 2.4,
+          "acc": 100.0,
+          "v3_acc": 100.0
+        },
+        "on, half": {
+          "n": 97,
+          "share_pct": 11.7,
+          "acc": 72.2,
+          "v3_acc": 89.7
+        },
+        "on, half (crowded: factor applied)": {
+          "n": 58,
+          "share_pct": 7.0,
+          "acc": 74.1,
+          "v3_acc": 74.1
+        },
+        "true player away < 5 s (his clue off)": {
+          "n": 199,
+          "share_pct": 23.9,
+          "acc": 86.9,
+          "v3_acc": 95.5
+        }
+      }
+    }
+  },
+  "honesty": "Designed after studying the test part (DIAG_PARTNER.md, REPORT_V4_1_2.md). Settings chosen on validation only; confirm on new data."
+}

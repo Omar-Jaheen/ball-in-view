@@ -181,6 +181,32 @@ python -m reid.v41.evaluate
 | `v41/evaluate.py`, `v41/examples.py`, `v41/plots.py` | The comparison, the worked examples and the plots. |
 | `tests/test_reid_v41.py` | Unit tests for V4.1 and V4.2. |
 
+## V4.3
+
+[REPORT_V4_3.md](REPORT_V4_3.md) adds football structure on top of V4.2:
+- roles (lane and line) and structural partners (flank triangle, line neighbours, direct
+  opponents), all learned from tracking;
+- an order check (who is usually left of / ahead of whom);
+- a crowd factor (penalty area or a crowded spot).
+
+**8. Run V4.3.** It takes about 2 minutes. It learns the structure, tunes V4.3 and three ablations
+built on V4.2 (structural voters only, order check, crowd factor) on validation, then runs every row
+on the validation part and on the test part.
+
+It writes `reid/results/v4_3_summary.json`, `v4_3_tables.md`, `v4_3_tuning_grid.csv` and
+`v4_3_examples.md`, and the plots in `reid/plots/v4_3/`.
+
+```powershell
+python -m reid.v43.evaluate
+```
+
+| File | What it does |
+| --- | --- |
+| `v43/structure.py` | Learns roles (lines, lanes, goalkeeper), pair statistics (together, offset spread, order) and structural partners. |
+| `v43/clue.py` | The V4.3 clue (structural voters, company + order, crowd) and the V4.2-based ablations. |
+| `v43/evaluate.py`, `v43/examples.py`, `v43/plots.py` | Tuning, the comparison, the worked examples and the plots. |
+| `tests/test_reid_v43.py` | Unit tests for V4.3. |
+
 ## Files
 
 | File | What it does |
