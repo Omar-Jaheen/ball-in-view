@@ -231,6 +231,34 @@ python -m reid.v44.evaluate
 | `v44/plots.py` | The plots, including the Aké worked example. |
 | `tests/test_reid_v44.py` | Unit tests for V4.4. |
 
+## V4.5: four quick additions and chained baselines (Run A)
+
+[REPORT_V4_5.md](REPORT_V4_5.md) covers V4.5 = V4.4 + four additions (left together, departure
+memory, a tighter empty slot, a goalkeeper rule), each tested alone and all together, plus V4.4 and
+V4.5 in chained mode.
+
+**10. Run V4.5.** It takes about 1.5 minutes and writes `reid/results/v4_5_summary.json`,
+`v4_5_tables.md` and `v4_5_tuning_grid.csv`, and the plots in `reid/plots/v4_5/`. The export is
+read from `exports/3812`, or from `D:/ball-in-view/exports/3812` when run from a worktree.
+
+```powershell
+python -m reid.v45.evaluate
+```
+
+Unit tests (the slow check that V4.4 is still 89.0 % needs `REID_SLOW=1`):
+
+```powershell
+python -m pytest reid/tests/test_reid_v45.py
+```
+
+| File | What it does |
+| --- | --- |
+| `v45/model.py` | The four additions, the departure memory, the joint naming with the "left together" bonus, and one replay for independent and chained mode. |
+| `v45/tune.py` | Validation tuning, one addition at a time on top of V4.4. |
+| `v45/evaluate.py` | All rows, confidence intervals, significance, the scenario table and the chained baselines. |
+| `v45/plots.py` | The plots and the worked examples. |
+| `tests/test_reid_v45.py` | Unit tests for V4.5. |
+
 ## Files
 
 | File | What it does |
