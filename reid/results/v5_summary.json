@@ -1,0 +1,1702 @@
+{
+  "chosen": {
+    "gk": {
+      "gk_margin": 10.0,
+      "top1": 0.8427947598253275,
+      "loglik": -1.678141039753476
+    },
+    "zone": {
+      "grid": "9x4",
+      "k": 3,
+      "min_n": 100.0,
+      "top1": 0.834061135371179,
+      "loglik": -1.7183581878185787
+    }
+  },
+  "v44_settings": {
+    "version": "v44",
+    "dist": 20.0,
+    "a": 1,
+    "b": 0,
+    "crowd_factor": 0.5,
+    "crowd_n": 4,
+    "u_max": 0.5,
+    "u_half": 2.0,
+    "margin": 0.5,
+    "c_slot": 0.0,
+    "top1": 0.8034934497816594,
+    "loglik": -1.038165538507959,
+    "flags": {
+      "center": true,
+      "event_gate": true
+    },
+    "better_order": true
+  },
+  "gk_areas": {
+    "7": [
+      31.1,
+      53.0,
+      -8.1,
+      8.1
+    ],
+    "21": [
+      -51.9,
+      -32.6,
+      -8.2,
+      6.3
+    ]
+  },
+  "validation": {
+    "events": 229,
+    "hard_n": 182,
+    "group_n": 65,
+    "crowded_n": 64,
+    "all": {
+      "random": {
+        "top1": 22.4,
+        "ci": [
+          20.1,
+          24.8
+        ],
+        "top3": 57.5
+      },
+      "last_seen": {
+        "top1": 68.6,
+        "ci": [
+          62.4,
+          74.7
+        ],
+        "top3": 88.2
+      },
+      "v3": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 90.8
+      },
+      "v44": {
+        "top1": 84.3,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 91.7
+      },
+      "gk": {
+        "top1": 84.3,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 92.1
+      },
+      "zone": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 91.3
+      },
+      "v5": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 91.7
+      }
+    },
+    "diff_ci": {
+      "random-v3": [
+        -65.9,
+        -55.9
+      ],
+      "last_seen-v3": [
+        -20.1,
+        -9.6
+      ],
+      "v44-v3": [
+        0.0,
+        2.2
+      ],
+      "gk-v3": [
+        0.0,
+        2.2
+      ],
+      "zone-v3": [
+        0.0,
+        0.0
+      ],
+      "v5-v3": [
+        0.0,
+        0.0
+      ],
+      "random-v44": [
+        -66.8,
+        -56.9
+      ],
+      "last_seen-v44": [
+        -21.0,
+        -10.5
+      ],
+      "v3-v44": [
+        -2.2,
+        0.0
+      ],
+      "gk-v44": [
+        0.0,
+        0.0
+      ],
+      "zone-v44": [
+        -2.2,
+        0.0
+      ],
+      "v5-v44": [
+        -2.2,
+        0.0
+      ]
+    },
+    "hard": {
+      "random": 20.9,
+      "last_seen": 65.4,
+      "v3": 80.8,
+      "v44": 81.9,
+      "gk": 81.9,
+      "zone": 80.8,
+      "v5": 80.8
+    },
+    "group": {
+      "random": 11.4,
+      "last_seen": 44.6,
+      "v3": 72.3,
+      "v44": 72.3,
+      "gk": 72.3,
+      "zone": 72.3,
+      "v5": 72.3
+    },
+    "crowded": {
+      "random": 28.9,
+      "last_seen": 70.3,
+      "v3": 81.2,
+      "v44": 81.2,
+      "gk": 81.2,
+      "zone": 81.2,
+      "v5": 81.2
+    },
+    "not_crowded": {
+      "random": 19.9,
+      "last_seen": 67.9,
+      "v3": 84.2,
+      "v44": 85.5,
+      "gk": 85.5,
+      "zone": 84.2,
+      "v5": 84.2
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 20,
+        "random": 32.3,
+        "last_seen": 100.0,
+        "v3": 100.0,
+        "v44": 100.0,
+        "gk": 100.0,
+        "zone": 100.0,
+        "v5": 100.0
+      },
+      "1-2 s": {
+        "n": 36,
+        "random": 18.1,
+        "last_seen": 91.7,
+        "v3": 100.0,
+        "v44": 100.0,
+        "gk": 100.0,
+        "zone": 100.0,
+        "v5": 100.0
+      },
+      "2-5 s": {
+        "n": 47,
+        "random": 25.2,
+        "last_seen": 85.1,
+        "v3": 97.9,
+        "v44": 97.9,
+        "gk": 97.9,
+        "zone": 97.9,
+        "v5": 97.9
+      },
+      "5-10 s": {
+        "n": 28,
+        "random": 25.1,
+        "last_seen": 85.7,
+        "v3": 96.4,
+        "v44": 100.0,
+        "gk": 100.0,
+        "zone": 96.4,
+        "v5": 96.4
+      },
+      "10-20 s": {
+        "n": 53,
+        "random": 17.5,
+        "last_seen": 41.5,
+        "v3": 60.4,
+        "v44": 62.3,
+        "gk": 62.3,
+        "zone": 60.4,
+        "v5": 60.4
+      },
+      "20-30 s": {
+        "n": 33,
+        "random": 19.6,
+        "last_seen": 33.3,
+        "v3": 66.7,
+        "v44": 66.7,
+        "gk": 66.7,
+        "zone": 66.7,
+        "v5": 66.7
+      },
+      "> 30 s": {
+        "n": 12,
+        "random": 31.7,
+        "last_seen": 58.3,
+        "v3": 66.7,
+        "v44": 66.7,
+        "gk": 66.7,
+        "zone": 66.7,
+        "v5": 66.7
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 0,
+        "v44": 0,
+        "gk": 0,
+        "zone": 0,
+        "v5": 0
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 0,
+        "v44": 0,
+        "gk": 0,
+        "zone": 0,
+        "v5": 0
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 2,
+        "v44": 2,
+        "gk": 2,
+        "zone": 2,
+        "v5": 2
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 0,
+        "v44": 0,
+        "gk": 0,
+        "zone": 0,
+        "v5": 0
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 0,
+        "v44": 0,
+        "gk": 0,
+        "zone": 0,
+        "v5": 0
+      }
+    ],
+    "significance": {
+      "v44_vs_v3": {
+        "only_first_right": 2,
+        "only_second_right": 0,
+        "p_value": 0.5
+      },
+      "gk_vs_v3": {
+        "only_first_right": 2,
+        "only_second_right": 0,
+        "p_value": 0.5
+      },
+      "zone_vs_v3": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "v5_vs_v3": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "gk_vs_v44": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "zone_vs_v44": {
+        "only_first_right": 0,
+        "only_second_right": 2,
+        "p_value": 0.5
+      },
+      "v5_vs_v44": {
+        "only_first_right": 0,
+        "only_second_right": 2,
+        "p_value": 0.5
+      }
+    },
+    "close_exit": {
+      "n": 62,
+      "v3_right": 55,
+      "v44": {
+        "broke": 0,
+        "fixed": 0,
+        "broke_vs_v44": 0
+      },
+      "gk": {
+        "broke": 0,
+        "fixed": 0,
+        "broke_vs_v44": 0
+      },
+      "zone": {
+        "broke": 0,
+        "fixed": 0,
+        "broke_vs_v44": 0
+      },
+      "v5": {
+        "broke": 0,
+        "fixed": 0,
+        "broke_vs_v44": 0
+      }
+    },
+    "gk_filter": {
+      "events_with_a_keeper_removed": 138,
+      "keepers_removed": 138,
+      "truth_removed": 0,
+      "top1_changed": 1,
+      "fixed": 0,
+      "broke": 0
+    },
+    "zone_use": {
+      "events_with_a_clue": 167,
+      "votes": 628,
+      "votes_from_zone_partners_pct": 55.1
+    }
+  },
+  "test": {
+    "events": 831,
+    "hard_n": 615,
+    "group_n": 113,
+    "crowded_n": 227,
+    "all": {
+      "random": {
+        "top1": 23.9,
+        "ci": [
+          22.7,
+          25.1
+        ],
+        "top3": 61.2
+      },
+      "last_seen": {
+        "top1": 79.7,
+        "ci": [
+          76.9,
+          82.4
+        ],
+        "top3": 95.5
+      },
+      "v3": {
+        "top1": 88.8,
+        "ci": [
+          86.6,
+          90.7
+        ],
+        "top3": 97.2
+      },
+      "v44": {
+        "top1": 89.0,
+        "ci": [
+          86.9,
+          91.0
+        ],
+        "top3": 97.1
+      },
+      "gk": {
+        "top1": 89.4,
+        "ci": [
+          87.2,
+          91.3
+        ],
+        "top3": 97.2
+      },
+      "zone": {
+        "top1": 89.0,
+        "ci": [
+          86.9,
+          91.0
+        ],
+        "top3": 97.1
+      },
+      "v5": {
+        "top1": 89.4,
+        "ci": [
+          87.4,
+          91.3
+        ],
+        "top3": 97.2
+      }
+    },
+    "diff_ci": {
+      "random-v3": [
+        -67.1,
+        -62.6
+      ],
+      "last_seen-v3": [
+        -11.4,
+        -6.6
+      ],
+      "v44-v3": [
+        -0.4,
+        1.0
+      ],
+      "gk-v3": [
+        -0.1,
+        1.3
+      ],
+      "zone-v3": [
+        0.0,
+        0.6
+      ],
+      "v5-v3": [
+        0.1,
+        1.2
+      ],
+      "random-v44": [
+        -67.4,
+        -62.8
+      ],
+      "last_seen-v44": [
+        -11.7,
+        -6.9
+      ],
+      "v3-v44": [
+        -1.0,
+        0.4
+      ],
+      "gk-v44": [
+        0.0,
+        0.8
+      ],
+      "zone-v44": [
+        -0.7,
+        0.7
+      ],
+      "v5-v44": [
+        -0.5,
+        1.2
+      ]
+    },
+    "hard": {
+      "random": 23.5,
+      "last_seen": 74.6,
+      "v3": 85.7,
+      "v44": 86.0,
+      "gk": 86.5,
+      "zone": 86.0,
+      "v5": 86.5
+    },
+    "group": {
+      "random": 15.5,
+      "last_seen": 60.2,
+      "v3": 76.1,
+      "v44": 78.8,
+      "gk": 78.8,
+      "zone": 76.1,
+      "v5": 76.1
+    },
+    "crowded": {
+      "random": 26.5,
+      "last_seen": 83.7,
+      "v3": 85.0,
+      "v44": 85.5,
+      "gk": 85.9,
+      "zone": 85.0,
+      "v5": 85.5
+    },
+    "not_crowded": {
+      "random": 22.9,
+      "last_seen": 78.1,
+      "v3": 90.2,
+      "v44": 90.4,
+      "gk": 90.7,
+      "zone": 90.6,
+      "v5": 90.9
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 146,
+        "random": 21.5,
+        "last_seen": 100.0,
+        "v3": 99.3,
+        "v44": 99.3,
+        "gk": 99.3,
+        "zone": 99.3,
+        "v5": 99.3
+      },
+      "1-2 s": {
+        "n": 120,
+        "random": 22.7,
+        "last_seen": 97.5,
+        "v3": 99.2,
+        "v44": 99.2,
+        "gk": 99.2,
+        "zone": 99.2,
+        "v5": 99.2
+      },
+      "2-5 s": {
+        "n": 206,
+        "random": 24.5,
+        "last_seen": 84.5,
+        "v3": 95.1,
+        "v44": 95.1,
+        "gk": 95.1,
+        "zone": 95.1,
+        "v5": 95.1
+      },
+      "5-10 s": {
+        "n": 127,
+        "random": 26.5,
+        "last_seen": 70.9,
+        "v3": 80.3,
+        "v44": 80.3,
+        "gk": 81.1,
+        "zone": 81.1,
+        "v5": 81.9
+      },
+      "10-20 s": {
+        "n": 104,
+        "random": 22.8,
+        "last_seen": 64.4,
+        "v3": 82.7,
+        "v44": 83.7,
+        "gk": 84.6,
+        "zone": 82.7,
+        "v5": 83.7
+      },
+      "20-30 s": {
+        "n": 65,
+        "random": 19.1,
+        "last_seen": 47.7,
+        "v3": 70.8,
+        "v44": 70.8,
+        "gk": 70.8,
+        "zone": 70.8,
+        "v5": 70.8
+      },
+      "> 30 s": {
+        "n": 63,
+        "random": 30.9,
+        "last_seen": 58.7,
+        "v3": 69.8,
+        "v44": 71.4,
+        "gk": 73.0,
+        "zone": 71.4,
+        "v5": 73.0
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 1,
+        "v44": 1,
+        "gk": 1,
+        "zone": 1,
+        "v5": 1
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 2,
+        "v44": 2,
+        "gk": 2,
+        "zone": 2,
+        "v5": 2
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 1,
+        "v44": 1,
+        "gk": 1,
+        "zone": 1,
+        "v5": 1
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 3,
+        "v44": 3,
+        "gk": 3,
+        "zone": 3,
+        "v5": 3
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 2,
+        "v44": 3,
+        "gk": 3,
+        "zone": 2,
+        "v5": 2
+      }
+    ],
+    "significance": {
+      "v44_vs_v3": {
+        "only_first_right": 5,
+        "only_second_right": 3,
+        "p_value": 0.73
+      },
+      "gk_vs_v3": {
+        "only_first_right": 8,
+        "only_second_right": 3,
+        "p_value": 0.23
+      },
+      "zone_vs_v3": {
+        "only_first_right": 2,
+        "only_second_right": 0,
+        "p_value": 0.5
+      },
+      "v5_vs_v3": {
+        "only_first_right": 5,
+        "only_second_right": 0,
+        "p_value": 0.062
+      },
+      "gk_vs_v44": {
+        "only_first_right": 3,
+        "only_second_right": 0,
+        "p_value": 0.25
+      },
+      "zone_vs_v44": {
+        "only_first_right": 5,
+        "only_second_right": 5,
+        "p_value": 1.0
+      },
+      "v5_vs_v44": {
+        "only_first_right": 8,
+        "only_second_right": 5,
+        "p_value": 0.58
+      }
+    },
+    "close_exit": {
+      "n": 213,
+      "v3_right": 203,
+      "v44": {
+        "broke": 1,
+        "fixed": 1,
+        "broke_vs_v44": 0
+      },
+      "gk": {
+        "broke": 1,
+        "fixed": 1,
+        "broke_vs_v44": 0
+      },
+      "zone": {
+        "broke": 0,
+        "fixed": 0,
+        "broke_vs_v44": 1
+      },
+      "v5": {
+        "broke": 0,
+        "fixed": 0,
+        "broke_vs_v44": 1
+      }
+    },
+    "gk_filter": {
+      "events_with_a_keeper_removed": 437,
+      "keepers_removed": 437,
+      "truth_removed": 0,
+      "top1_changed": 3,
+      "fixed": 3,
+      "broke": 0
+    },
+    "zone_use": {
+      "events_with_a_clue": 635,
+      "votes": 2435,
+      "votes_from_zone_partners_pct": 53.1
+    }
+  },
+  "scenarios": {
+    "table": [
+      {
+        "scenario": "neighbour pair",
+        "n": 443,
+        "v3": {
+          "right": 370,
+          "acc": 83.5,
+          "fixed": 2,
+          "broke": 5
+        },
+        "v44": {
+          "right": 373,
+          "acc": 84.2,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 373,
+          "acc": 84.2,
+          "fixed": 0,
+          "broke": 0
+        },
+        "zone": {
+          "right": 371,
+          "acc": 83.7,
+          "fixed": 3,
+          "broke": 5
+        },
+        "v5": {
+          "right": 371,
+          "acc": 83.7,
+          "fixed": 3,
+          "broke": 5
+        }
+      },
+      {
+        "scenario": "build-up / settled play",
+        "n": 340,
+        "v3": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 2,
+          "broke": 2
+        },
+        "v44": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "zone": {
+          "right": 304,
+          "acc": 89.4,
+          "fixed": 3,
+          "broke": 2
+        },
+        "v5": {
+          "right": 304,
+          "acc": 89.4,
+          "fixed": 3,
+          "broke": 2
+        }
+      },
+      {
+        "scenario": "long absence, many in reach",
+        "n": 109,
+        "v3": {
+          "right": 71,
+          "acc": 65.1,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v44": {
+          "right": 72,
+          "acc": 66.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 73,
+          "acc": 67.0,
+          "fixed": 1,
+          "broke": 0
+        },
+        "zone": {
+          "right": 72,
+          "acc": 66.1,
+          "fixed": 2,
+          "broke": 2
+        },
+        "v5": {
+          "right": 73,
+          "acc": 67.0,
+          "fixed": 3,
+          "broke": 2
+        }
+      },
+      {
+        "scenario": "crowded box",
+        "n": 227,
+        "v3": {
+          "right": 193,
+          "acc": 85.0,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v44": {
+          "right": 194,
+          "acc": 85.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 195,
+          "acc": 85.9,
+          "fixed": 1,
+          "broke": 0
+        },
+        "zone": {
+          "right": 193,
+          "acc": 85.0,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v5": {
+          "right": 194,
+          "acc": 85.5,
+          "fixed": 2,
+          "broke": 2
+        }
+      },
+      {
+        "scenario": "set-piece-like (players still)",
+        "n": 235,
+        "v3": {
+          "right": 205,
+          "acc": 87.2,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v44": {
+          "right": 206,
+          "acc": 87.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 207,
+          "acc": 88.1,
+          "fixed": 1,
+          "broke": 0
+        },
+        "zone": {
+          "right": 206,
+          "acc": 87.7,
+          "fixed": 2,
+          "broke": 2
+        },
+        "v5": {
+          "right": 207,
+          "acc": 88.1,
+          "fixed": 3,
+          "broke": 2
+        }
+      },
+      {
+        "scenario": "group entry",
+        "n": 113,
+        "v3": {
+          "right": 86,
+          "acc": 76.1,
+          "fixed": 1,
+          "broke": 4
+        },
+        "v44": {
+          "right": 89,
+          "acc": 78.8,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 89,
+          "acc": 78.8,
+          "fixed": 0,
+          "broke": 0
+        },
+        "zone": {
+          "right": 86,
+          "acc": 76.1,
+          "fixed": 1,
+          "broke": 4
+        },
+        "v5": {
+          "right": 86,
+          "acc": 76.1,
+          "fixed": 1,
+          "broke": 4
+        }
+      },
+      {
+        "scenario": "switch of play",
+        "n": 188,
+        "v3": {
+          "right": 169,
+          "acc": 89.9,
+          "fixed": 0,
+          "broke": 1
+        },
+        "v44": {
+          "right": 170,
+          "acc": 90.4,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 171,
+          "acc": 91.0,
+          "fixed": 1,
+          "broke": 0
+        },
+        "zone": {
+          "right": 169,
+          "acc": 89.9,
+          "fixed": 0,
+          "broke": 1
+        },
+        "v5": {
+          "right": 170,
+          "acc": 90.4,
+          "fixed": 1,
+          "broke": 1
+        }
+      },
+      {
+        "scenario": "same spot",
+        "n": 68,
+        "v3": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v44": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "zone": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v5": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        }
+      },
+      {
+        "scenario": "counter-attack / transition",
+        "n": 68,
+        "v3": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v44": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 62,
+          "acc": 91.2,
+          "fixed": 1,
+          "broke": 0
+        },
+        "zone": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v5": {
+          "right": 62,
+          "acc": 91.2,
+          "fixed": 1,
+          "broke": 0
+        }
+      },
+      {
+        "scenario": "thin data",
+        "n": 70,
+        "v3": {
+          "right": 62,
+          "acc": 88.6,
+          "fixed": 0,
+          "broke": 1
+        },
+        "v44": {
+          "right": 63,
+          "acc": 90.0,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 63,
+          "acc": 90.0,
+          "fixed": 0,
+          "broke": 0
+        },
+        "zone": {
+          "right": 62,
+          "acc": 88.6,
+          "fixed": 0,
+          "broke": 1
+        },
+        "v5": {
+          "right": 62,
+          "acc": 88.6,
+          "fixed": 0,
+          "broke": 1
+        }
+      },
+      {
+        "scenario": "camera held",
+        "n": 31,
+        "v3": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v44": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "gk": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "zone": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v5": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        }
+      }
+    ]
+  },
+  "chained": {
+    "segment_s": 120.0,
+    "v44": {
+      "segments": [
+        {
+          "segment": 0,
+          "t0": 2144.6113,
+          "t1": 2264.6113,
+          "events": 106,
+          "right": 71,
+          "top1": 0.6698,
+          "identity": 0.621
+        },
+        {
+          "segment": 1,
+          "t0": 2264.6113,
+          "t1": 2384.6113,
+          "events": 124,
+          "right": 14,
+          "top1": 0.1129,
+          "identity": 0.1728
+        },
+        {
+          "segment": 2,
+          "t0": 2384.6113,
+          "t1": 2504.6113,
+          "events": 162,
+          "right": 127,
+          "top1": 0.784,
+          "identity": 0.7513
+        },
+        {
+          "segment": 3,
+          "t0": 2504.6113,
+          "t1": 2624.6113,
+          "events": 51,
+          "right": 19,
+          "top1": 0.3725,
+          "identity": 0.4601
+        },
+        {
+          "segment": 4,
+          "t0": 2624.6113,
+          "t1": 2744.6113,
+          "events": 209,
+          "right": 68,
+          "top1": 0.3254,
+          "identity": 0.3695
+        },
+        {
+          "segment": 5,
+          "t0": 2744.6113,
+          "t1": 2864.6113,
+          "events": 90,
+          "right": 72,
+          "top1": 0.8,
+          "identity": 0.7471
+        },
+        {
+          "segment": 6,
+          "t0": 2864.6113,
+          "t1": 2984.6113,
+          "events": 86,
+          "right": 83,
+          "top1": 0.9651,
+          "identity": 0.9984
+        }
+      ],
+      "top1_mean": 57.6,
+      "top1_ci": [
+        37.0,
+        77.7
+      ],
+      "identity_mean": 58.9,
+      "identity_ci": [
+        40.3,
+        77.8
+      ],
+      "events": 831,
+      "one_chain": {
+        "top1": 18.3,
+        "top3": 40.4,
+        "truth_not_in_candidates_pct": 43.2,
+        "wrong_runs": 79,
+        "mean_wrong_run": 8.59,
+        "longest_wrong_run": 63,
+        "recovery_pct": 11.5,
+        "misnamed_on_screen_mean_pct": 77.6,
+        "misnamed_on_screen_last_5min_pct": 87.3
+      }
+    },
+    "v5": {
+      "segments": [
+        {
+          "segment": 0,
+          "t0": 2144.6113,
+          "t1": 2264.6113,
+          "events": 106,
+          "right": 77,
+          "top1": 0.7264,
+          "identity": 0.7285
+        },
+        {
+          "segment": 1,
+          "t0": 2264.6113,
+          "t1": 2384.6113,
+          "events": 124,
+          "right": 22,
+          "top1": 0.1774,
+          "identity": 0.2334
+        },
+        {
+          "segment": 2,
+          "t0": 2384.6113,
+          "t1": 2504.6113,
+          "events": 162,
+          "right": 133,
+          "top1": 0.821,
+          "identity": 0.8415
+        },
+        {
+          "segment": 3,
+          "t0": 2504.6113,
+          "t1": 2624.6113,
+          "events": 51,
+          "right": 21,
+          "top1": 0.4118,
+          "identity": 0.5546
+        },
+        {
+          "segment": 4,
+          "t0": 2624.6113,
+          "t1": 2744.6113,
+          "events": 209,
+          "right": 84,
+          "top1": 0.4019,
+          "identity": 0.4363
+        },
+        {
+          "segment": 5,
+          "t0": 2744.6113,
+          "t1": 2864.6113,
+          "events": 90,
+          "right": 72,
+          "top1": 0.8,
+          "identity": 0.7481
+        },
+        {
+          "segment": 6,
+          "t0": 2864.6113,
+          "t1": 2984.6113,
+          "events": 86,
+          "right": 83,
+          "top1": 0.9651,
+          "identity": 0.9984
+        }
+      ],
+      "top1_mean": 61.5,
+      "top1_ci": [
+        42.3,
+        79.8
+      ],
+      "identity_mean": 64.9,
+      "identity_ci": [
+        46.9,
+        81.8
+      ],
+      "events": 831,
+      "one_chain": {
+        "top1": 33.1,
+        "top3": 49.2,
+        "truth_not_in_candidates_pct": 38.1,
+        "wrong_runs": 146,
+        "mean_wrong_run": 3.81,
+        "longest_wrong_run": 30,
+        "recovery_pct": 26.1,
+        "misnamed_on_screen_mean_pct": 62.5,
+        "misnamed_on_screen_last_5min_pct": 64.4
+      }
+    },
+    "diff_top1": {
+      "mean": 3.9,
+      "ci": [
+        2.0,
+        5.9
+      ],
+      "segments_v5_better": 5,
+      "segments_v44_better": 0
+    },
+    "diff_identity": {
+      "mean": 6.0,
+      "ci": [
+        3.1,
+        8.9
+      ],
+      "segments_v5_better": 6,
+      "segments_v44_better": 0
+    }
+  },
+  "honesty": "The two parts were designed after studying V4.4's and V4.5's test failures. Settings chosen on validation only; the test was run once. Confirm on another match.",
+  "blind_zone_partners": {
+    "player": "Blind (17)",
+    "grid": [
+      9,
+      4
+    ],
+    "zones": [
+      {
+        "zone": 11,
+        "col": 3,
+        "row": 4,
+        "frames": 1438,
+        "partners": [
+          {
+            "slot": 10,
+            "lift": 1.19,
+            "share": 0.035,
+            "usual": 0.03,
+            "stability": 0.94,
+            "strength": 1.11,
+            "name": "Diallo (22)",
+            "team": "home"
+          },
+          {
+            "slot": 20,
+            "lift": 1.22,
+            "share": 0.102,
+            "usual": 0.083,
+            "stability": 0.73,
+            "strength": 0.88,
+            "name": "Dumfries (22)",
+            "team": "away"
+          },
+          {
+            "slot": 13,
+            "lift": 1.08,
+            "share": 0.783,
+            "usual": 0.722,
+            "stability": 0.77,
+            "strength": 0.83,
+            "name": "Aké (5)",
+            "team": "away"
+          }
+        ]
+      },
+      {
+        "zone": 15,
+        "col": 4,
+        "row": 4,
+        "frames": 1333,
+        "partners": [
+          {
+            "slot": 13,
+            "lift": 1.3,
+            "share": 0.571,
+            "usual": 0.436,
+            "stability": 0.69,
+            "strength": 0.89,
+            "name": "Aké (5)",
+            "team": "away"
+          },
+          {
+            "slot": 19,
+            "lift": 1.06,
+            "share": 0.757,
+            "usual": 0.711,
+            "stability": 0.78,
+            "strength": 0.83,
+            "name": "de Jong (21)",
+            "team": "away"
+          },
+          {
+            "slot": 6,
+            "lift": 1.18,
+            "share": 0.995,
+            "usual": 0.841,
+            "stability": 0.67,
+            "strength": 0.78,
+            "name": "Diatta (15)",
+            "team": "home"
+          }
+        ]
+      },
+      {
+        "zone": 23,
+        "col": 6,
+        "row": 4,
+        "frames": 1154,
+        "partners": [
+          {
+            "slot": 13,
+            "lift": 1.13,
+            "share": 0.518,
+            "usual": 0.456,
+            "stability": 0.75,
+            "strength": 0.85,
+            "name": "Aké (5)",
+            "team": "away"
+          },
+          {
+            "slot": 6,
+            "lift": 1.21,
+            "share": 0.864,
+            "usual": 0.711,
+            "stability": 0.66,
+            "strength": 0.79,
+            "name": "Diatta (15)",
+            "team": "home"
+          },
+          {
+            "slot": 4,
+            "lift": 1.03,
+            "share": 0.821,
+            "usual": 0.799,
+            "stability": 0.74,
+            "strength": 0.76,
+            "name": "Kouyaté (8)",
+            "team": "home"
+          }
+        ]
+      }
+    ],
+    "overall": [
+      {
+        "slot": 13,
+        "name": "Aké (5)",
+        "kind": "flank",
+        "team": "away",
+        "share": 0.685,
+        "usual": 0.389,
+        "lift": 1.76
+      },
+      {
+        "slot": 14,
+        "name": "Bergwijn (7)",
+        "kind": "flank",
+        "team": "away",
+        "share": 0.475,
+        "usual": 0.453,
+        "lift": 1.05
+      },
+      {
+        "slot": 19,
+        "name": "de Jong (21)",
+        "kind": "line",
+        "team": "away",
+        "share": 0.801,
+        "usual": 0.496,
+        "lift": 1.62
+      },
+      {
+        "slot": 6,
+        "name": "Diatta (15)",
+        "kind": "opponents",
+        "team": "home",
+        "share": 0.891,
+        "usual": 0.427,
+        "lift": 2.09
+      },
+      {
+        "slot": 4,
+        "name": "Kouyaté (8)",
+        "kind": "opponents",
+        "team": "home",
+        "share": 0.698,
+        "usual": 0.575,
+        "lift": 1.21
+      }
+    ]
+  },
+  "worked_examples": [
+    {
+      "title": "Zone partners decided it right",
+      "kind": "zone",
+      "track": 2198,
+      "clock": "35:59",
+      "minute": 36.0,
+      "team": "Netherlands",
+      "truth": "Gakpo (8)",
+      "v3": "Gakpo (8)",
+      "v44": "Dumfries (22)",
+      "v5": "Gakpo (8)",
+      "v44_ok": false,
+      "v5_ok": true,
+      "removed": [
+        "Noppert (23)"
+      ],
+      "agree_v44": 0.5,
+      "agree_v5": 0.5,
+      "candidates": [
+        {
+          "name": "Gakpo (8)",
+          "away_s": 8.0,
+          "p_v44": 42.4,
+          "p_v5": 50.3,
+          "truth": true
+        },
+        {
+          "name": "Dumfries (22)",
+          "away_s": 7.3,
+          "p_v44": 42.8,
+          "p_v5": 49.7,
+          "truth": false
+        },
+        {
+          "name": "Noppert (23)",
+          "away_s": 102.1,
+          "p_v44": 14.8,
+          "p_v5": 0,
+          "truth": false
+        }
+      ],
+      "voters": [
+        {
+          "voter": "Mendy (6)",
+          "for": "Gakpo (8)",
+          "d": 10.5,
+          "lift": 1.1,
+          "share": 0.898,
+          "usual": 0.805,
+          "source": "zone"
+        },
+        {
+          "voter": "Berghuis (11)",
+          "for": "Gakpo (8)",
+          "d": 15.0,
+          "lift": 1.15,
+          "share": 0.57,
+          "usual": 0.484,
+          "source": "zone"
+        }
+      ]
+    },
+    {
+      "title": "The goalkeeper filter removed a wrong keeper",
+      "kind": "gk",
+      "track": 2187,
+      "clock": "35:52",
+      "minute": 35.9,
+      "team": "Netherlands",
+      "truth": "van Dijk (4)",
+      "v3": "Noppert (23)",
+      "v44": "Noppert (23)",
+      "v5": "van Dijk (4)",
+      "v44_ok": false,
+      "v5_ok": true,
+      "removed": [
+        "Noppert (23)"
+      ],
+      "agree_v44": 0.0,
+      "agree_v5": 0.0,
+      "candidates": [
+        {
+          "name": "van Dijk (4)",
+          "away_s": 10.1,
+          "p_v44": 46.0,
+          "p_v5": 99.9,
+          "truth": true
+        },
+        {
+          "name": "Noppert (23)",
+          "away_s": 95.5,
+          "p_v44": 54.0,
+          "p_v5": 0,
+          "truth": false
+        },
+        {
+          "name": "Gakpo (8)",
+          "away_s": 1.4,
+          "p_v44": 0.0,
+          "p_v5": 0.0,
+          "truth": false
+        },
+        {
+          "name": "De Ligt (3)",
+          "away_s": 0.3,
+          "p_v44": 0.0,
+          "p_v5": 0.0,
+          "truth": false
+        }
+      ],
+      "voters": [
+        {
+          "voter": "Dia (9)",
+          "for": "De Ligt (3)",
+          "d": 14.4,
+          "lift": 1.34,
+          "share": 0.602,
+          "usual": 0.441,
+          "source": "zone"
+        },
+        {
+          "voter": "Dia (9)",
+          "for": "van Dijk (4)",
+          "d": 14.4,
+          "lift": 1.91,
+          "share": 0.885,
+          "usual": 0.441,
+          "source": "zone"
+        }
+      ]
+    },
+    {
+      "title": "V5 still gets it wrong",
+      "kind": "wrong",
+      "track": 2521,
+      "clock": "41:36",
+      "minute": 41.6,
+      "team": "Netherlands",
+      "truth": "Blind (17)",
+      "v3": "De Ligt (3)",
+      "v44": "De Ligt (3)",
+      "v5": "De Ligt (3)",
+      "v44_ok": false,
+      "v5_ok": false,
+      "removed": [],
+      "agree_v44": 0.5,
+      "agree_v5": 0.0,
+      "candidates": [
+        {
+          "name": "De Ligt (3)",
+          "away_s": 5.5,
+          "p_v44": 47.5,
+          "p_v5": 47.5,
+          "truth": false
+        },
+        {
+          "name": "Blind (17)",
+          "away_s": 4.2,
+          "p_v44": 31.9,
+          "p_v5": 31.9,
+          "truth": true
+        },
+        {
+          "name": "Noppert (23)",
+          "away_s": 5.8,
+          "p_v44": 20.5,
+          "p_v5": 20.5,
+          "truth": false
+        }
+      ],
+      "voters": [
+        {
+          "voter": "Dumfries (22)",
+          "for": "De Ligt (3)",
+          "d": 2.3,
+          "lift": 1.45,
+          "share": 0.656,
+          "usual": 0.439,
+          "source": "zone"
+        },
+        {
+          "voter": "Aké (5)",
+          "for": "De Ligt (3)",
+          "d": 14.5,
+          "lift": 1.16,
+          "share": 0.505,
+          "usual": 0.427,
+          "source": "zone"
+        },
+        {
+          "voter": "Kouyaté (8)",
+          "for": "Blind (17)",
+          "d": 14.0,
+          "lift": 1.31,
+          "share": 0.826,
+          "usual": 0.417,
+          "source": "structural"
+        },
+        {
+          "voter": "Aké (5)",
+          "for": "Blind (17)",
+          "d": 14.5,
+          "lift": 1.26,
+          "share": 0.783,
+          "usual": 0.427,
+          "source": "structural"
+        },
+        {
+          "voter": "Dia (9)",
+          "for": "Noppert (23)",
+          "d": 4.8,
+          "lift": 1.0,
+          "share": null,
+          "usual": 0.678,
+          "source": "structural"
+        },
+        {
+          "voter": "van Dijk (4)",
+          "for": "Noppert (23)",
+          "d": 7.3,
+          "lift": 1.0,
+          "share": null,
+          "usual": 0.677,
+          "source": "structural"
+        }
+      ]
+    }
+  ]
+}

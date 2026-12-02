@@ -1,0 +1,5089 @@
+{
+  "chosen": {
+    "mem": {
+      "addition": "mem",
+      "mem_sigma": 5.0,
+      "mem_partner": 2.0,
+      "c_mem": 0.1,
+      "mem_margin": null,
+      "top1": 0.8034934497816594,
+      "loglik": -1.0344402608452494
+    },
+    "tslot": {
+      "addition": "tslot",
+      "tslot_spread": 3.0,
+      "tslot_min_away": 15.0,
+      "c_tslot": 0.0,
+      "tslot_margin": 0.5,
+      "top1": 0.8034934497816594,
+      "loglik": -1.038165538507959
+    },
+    "gk": {
+      "addition": "gk",
+      "gk_margin": 5.0,
+      "c_gk": 1.0,
+      "gk_gap": null,
+      "top1": 0.8034934497816594,
+      "loglik": -1.0104194538789357
+    },
+    "group": {
+      "addition": "group",
+      "c_group": 0.5,
+      "lt_dt": 1.0,
+      "lt_d": 20.0,
+      "top1": 0.8558951965065502,
+      "loglik": 0.0
+    }
+  },
+  "v45_settings": {
+    "c_group": 0.5,
+    "lt_dt": 1.0,
+    "lt_d": 20.0,
+    "c_mem": 0.1,
+    "mem_sigma": 5.0,
+    "mem_partner": 2.0,
+    "mem_margin": null,
+    "c_tslot": 0.0,
+    "tslot_spread": 3.0,
+    "tslot_min_away": 15.0,
+    "tslot_margin": 0.5,
+    "c_gk": 1.0,
+    "gk_margin": 5.0,
+    "gk_gap": null
+  },
+  "v44_settings": {
+    "version": "v44",
+    "dist": 20.0,
+    "a": 1,
+    "b": 0,
+    "crowd_factor": 0.5,
+    "crowd_n": 4,
+    "u_max": 0.5,
+    "u_half": 2.0,
+    "margin": 0.5,
+    "c_slot": 0.0,
+    "top1": 0.8034934497816594,
+    "loglik": -1.038165538507959,
+    "flags": {
+      "center": true,
+      "event_gate": true
+    },
+    "better_order": true
+  },
+  "gk_areas": {
+    "7": [
+      31.1,
+      53.0,
+      -8.1,
+      8.1
+    ],
+    "21": [
+      -51.9,
+      -32.6,
+      -8.2,
+      6.3
+    ]
+  },
+  "validation": {
+    "events": 229,
+    "hard_n": 182,
+    "group_n": 65,
+    "held_n": 14,
+    "crowded_n": 64,
+    "all": {
+      "random": {
+        "top1": 22.4,
+        "ci": [
+          20.1,
+          24.8
+        ],
+        "top3": 57.5
+      },
+      "last_seen": {
+        "top1": 68.6,
+        "ci": [
+          62.4,
+          74.7
+        ],
+        "top3": 88.2
+      },
+      "v3": {
+        "top1": 83.4,
+        "ci": [
+          78.6,
+          88.2
+        ],
+        "top3": 90.8
+      },
+      "v44": {
+        "top1": 84.3,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 91.7
+      },
+      "a_group": {
+        "top1": 85.6,
+        "ci": [
+          80.8,
+          90.0
+        ],
+        "top3": 92.6
+      },
+      "a_mem": {
+        "top1": 84.7,
+        "ci": [
+          79.9,
+          89.1
+        ],
+        "top3": 91.3
+      },
+      "a_tslot": {
+        "top1": 84.3,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 91.7
+      },
+      "a_gk": {
+        "top1": 84.3,
+        "ci": [
+          79.0,
+          88.6
+        ],
+        "top3": 92.1
+      },
+      "v45": {
+        "top1": 85.6,
+        "ci": [
+          80.8,
+          90.0
+        ],
+        "top3": 92.6
+      }
+    },
+    "diff_ci": {
+      "random-v3": [
+        -65.9,
+        -55.9
+      ],
+      "last_seen-v3": [
+        -20.1,
+        -9.6
+      ],
+      "v44-v3": [
+        0.0,
+        2.2
+      ],
+      "a_group-v3": [
+        0.4,
+        4.4
+      ],
+      "a_mem-v3": [
+        0.0,
+        3.1
+      ],
+      "a_tslot-v3": [
+        0.0,
+        2.2
+      ],
+      "a_gk-v3": [
+        -0.9,
+        2.6
+      ],
+      "v45-v3": [
+        0.0,
+        4.8
+      ],
+      "random-v44": [
+        -66.8,
+        -56.9
+      ],
+      "last_seen-v44": [
+        -21.0,
+        -10.5
+      ],
+      "v3-v44": [
+        -2.2,
+        0.0
+      ],
+      "a_group-v44": [
+        0.0,
+        3.1
+      ],
+      "a_mem-v44": [
+        0.0,
+        1.3
+      ],
+      "a_tslot-v44": [
+        0.0,
+        0.0
+      ],
+      "a_gk-v44": [
+        -1.3,
+        1.3
+      ],
+      "v45-v44": [
+        -0.9,
+        3.5
+      ]
+    },
+    "hard": {
+      "random": 20.9,
+      "last_seen": 65.4,
+      "v3": 80.8,
+      "v44": 81.9,
+      "a_group": 83.5,
+      "a_mem": 82.4,
+      "a_tslot": 81.9,
+      "a_gk": 81.9,
+      "v45": 83.5
+    },
+    "group": {
+      "random": 11.4,
+      "last_seen": 44.6,
+      "v3": 72.3,
+      "v44": 72.3,
+      "a_group": 76.9,
+      "a_mem": 73.8,
+      "a_tslot": 72.3,
+      "a_gk": 72.3,
+      "v45": 78.5
+    },
+    "held": {
+      "random": 17.6,
+      "last_seen": 64.3,
+      "v3": 78.6,
+      "v44": 78.6,
+      "a_group": 78.6,
+      "a_mem": 78.6,
+      "a_tslot": 78.6,
+      "a_gk": 78.6,
+      "v45": 78.6
+    },
+    "moving": {
+      "random": 22.7,
+      "last_seen": 68.8,
+      "v3": 83.7,
+      "v44": 84.7,
+      "a_group": 86.0,
+      "a_mem": 85.1,
+      "a_tslot": 84.7,
+      "a_gk": 84.7,
+      "v45": 86.0
+    },
+    "crowded": {
+      "random": 28.9,
+      "last_seen": 70.3,
+      "v3": 81.2,
+      "v44": 81.2,
+      "a_group": 81.2,
+      "a_mem": 82.8,
+      "a_tslot": 81.2,
+      "a_gk": 82.8,
+      "v45": 84.4
+    },
+    "not_crowded": {
+      "random": 19.9,
+      "last_seen": 67.9,
+      "v3": 84.2,
+      "v44": 85.5,
+      "a_group": 87.3,
+      "a_mem": 85.5,
+      "a_tslot": 85.5,
+      "a_gk": 84.8,
+      "v45": 86.1
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 20,
+        "random": 32.3,
+        "last_seen": 100.0,
+        "v3": 100.0,
+        "v44": 100.0,
+        "a_group": 100.0,
+        "a_mem": 100.0,
+        "a_tslot": 100.0,
+        "a_gk": 100.0,
+        "v45": 100.0
+      },
+      "1-2 s": {
+        "n": 36,
+        "random": 18.1,
+        "last_seen": 91.7,
+        "v3": 100.0,
+        "v44": 100.0,
+        "a_group": 100.0,
+        "a_mem": 100.0,
+        "a_tslot": 100.0,
+        "a_gk": 100.0,
+        "v45": 100.0
+      },
+      "2-5 s": {
+        "n": 47,
+        "random": 25.2,
+        "last_seen": 85.1,
+        "v3": 97.9,
+        "v44": 97.9,
+        "a_group": 97.9,
+        "a_mem": 97.9,
+        "a_tslot": 97.9,
+        "a_gk": 97.9,
+        "v45": 97.9
+      },
+      "5-10 s": {
+        "n": 28,
+        "random": 25.1,
+        "last_seen": 85.7,
+        "v3": 96.4,
+        "v44": 100.0,
+        "a_group": 100.0,
+        "a_mem": 100.0,
+        "a_tslot": 100.0,
+        "a_gk": 100.0,
+        "v45": 96.4
+      },
+      "10-20 s": {
+        "n": 53,
+        "random": 17.5,
+        "last_seen": 41.5,
+        "v3": 60.4,
+        "v44": 62.3,
+        "a_group": 64.2,
+        "a_mem": 64.2,
+        "a_tslot": 62.3,
+        "a_gk": 60.4,
+        "v45": 64.2
+      },
+      "20-30 s": {
+        "n": 33,
+        "random": 19.6,
+        "last_seen": 33.3,
+        "v3": 66.7,
+        "v44": 66.7,
+        "a_group": 72.7,
+        "a_mem": 66.7,
+        "a_tslot": 66.7,
+        "a_gk": 66.7,
+        "v45": 72.7
+      },
+      "> 30 s": {
+        "n": 12,
+        "random": 31.7,
+        "last_seen": 58.3,
+        "v3": 66.7,
+        "v44": 66.7,
+        "a_group": 66.7,
+        "a_mem": 66.7,
+        "a_tslot": 66.7,
+        "a_gk": 75.0,
+        "v45": 75.0
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 0,
+        "v44": 0,
+        "a_group": 0,
+        "a_mem": 0,
+        "a_tslot": 0,
+        "a_gk": 0,
+        "v45": 0
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 0,
+        "v44": 0,
+        "a_group": 0,
+        "a_mem": 0,
+        "a_tslot": 0,
+        "a_gk": 0,
+        "v45": 0
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 2,
+        "v44": 2,
+        "a_group": 1,
+        "a_mem": 1,
+        "a_tslot": 2,
+        "a_gk": 2,
+        "v45": 0
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 0,
+        "v44": 0,
+        "a_group": 0,
+        "a_mem": 0,
+        "a_tslot": 0,
+        "a_gk": 0,
+        "v45": 0
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 0,
+        "v44": 0,
+        "a_group": 0,
+        "a_mem": 0,
+        "a_tslot": 0,
+        "a_gk": 0,
+        "v45": 0
+      }
+    ],
+    "significance": {
+      "v44_vs_v3": {
+        "only_first_right": 2,
+        "only_second_right": 0,
+        "p_value": 0.5
+      },
+      "a_group_vs_v3": {
+        "only_first_right": 5,
+        "only_second_right": 0,
+        "p_value": 0.062
+      },
+      "a_mem_vs_v3": {
+        "only_first_right": 3,
+        "only_second_right": 0,
+        "p_value": 0.25
+      },
+      "a_tslot_vs_v3": {
+        "only_first_right": 2,
+        "only_second_right": 0,
+        "p_value": 0.5
+      },
+      "a_gk_vs_v3": {
+        "only_first_right": 3,
+        "only_second_right": 1,
+        "p_value": 0.62
+      },
+      "v45_vs_v3": {
+        "only_first_right": 7,
+        "only_second_right": 2,
+        "p_value": 0.18
+      },
+      "a_group_vs_v44": {
+        "only_first_right": 3,
+        "only_second_right": 0,
+        "p_value": 0.25
+      },
+      "a_mem_vs_v44": {
+        "only_first_right": 1,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "a_tslot_vs_v44": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "a_gk_vs_v44": {
+        "only_first_right": 1,
+        "only_second_right": 1,
+        "p_value": 1.0
+      },
+      "v45_vs_v44": {
+        "only_first_right": 5,
+        "only_second_right": 2,
+        "p_value": 0.45
+      }
+    },
+    "close_exit": {
+      "n": 62,
+      "v3_right": 55,
+      "v44": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "a_group": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "a_mem": {
+        "broke": 0,
+        "fixed": 1
+      },
+      "a_tslot": {
+        "broke": 0,
+        "fixed": 0
+      },
+      "a_gk": {
+        "broke": 1,
+        "fixed": 0
+      },
+      "v45": {
+        "broke": 2,
+        "fixed": 1
+      }
+    }
+  },
+  "test": {
+    "events": 831,
+    "hard_n": 615,
+    "group_n": 113,
+    "held_n": 31,
+    "crowded_n": 227,
+    "all": {
+      "random": {
+        "top1": 23.9,
+        "ci": [
+          22.7,
+          25.1
+        ],
+        "top3": 61.2
+      },
+      "last_seen": {
+        "top1": 79.7,
+        "ci": [
+          76.9,
+          82.4
+        ],
+        "top3": 95.5
+      },
+      "v3": {
+        "top1": 88.8,
+        "ci": [
+          86.6,
+          90.7
+        ],
+        "top3": 97.2
+      },
+      "v44": {
+        "top1": 89.0,
+        "ci": [
+          86.9,
+          91.0
+        ],
+        "top3": 97.1
+      },
+      "a_group": {
+        "top1": 88.6,
+        "ci": [
+          86.3,
+          90.6
+        ],
+        "top3": 97.1
+      },
+      "a_mem": {
+        "top1": 89.0,
+        "ci": [
+          86.9,
+          91.0
+        ],
+        "top3": 97.0
+      },
+      "a_tslot": {
+        "top1": 89.0,
+        "ci": [
+          86.9,
+          91.0
+        ],
+        "top3": 97.1
+      },
+      "a_gk": {
+        "top1": 89.2,
+        "ci": [
+          86.9,
+          91.2
+        ],
+        "top3": 96.9
+      },
+      "v45": {
+        "top1": 88.6,
+        "ci": [
+          86.3,
+          90.6
+        ],
+        "top3": 96.8
+      }
+    },
+    "diff_ci": {
+      "random-v3": [
+        -67.1,
+        -62.6
+      ],
+      "last_seen-v3": [
+        -11.4,
+        -6.6
+      ],
+      "v44-v3": [
+        -0.4,
+        1.0
+      ],
+      "a_group-v3": [
+        -1.2,
+        0.6
+      ],
+      "a_mem-v3": [
+        -0.5,
+        1.1
+      ],
+      "a_tslot-v3": [
+        -0.4,
+        1.0
+      ],
+      "a_gk-v3": [
+        -0.7,
+        1.4
+      ],
+      "v45-v3": [
+        -1.4,
+        1.1
+      ],
+      "random-v44": [
+        -67.4,
+        -62.8
+      ],
+      "last_seen-v44": [
+        -11.7,
+        -6.9
+      ],
+      "v3-v44": [
+        -1.0,
+        0.4
+      ],
+      "a_group-v44": [
+        -1.1,
+        0.1
+      ],
+      "a_mem-v44": [
+        -0.6,
+        0.6
+      ],
+      "a_tslot-v44": [
+        0.0,
+        0.0
+      ],
+      "a_gk-v44": [
+        -0.8,
+        1.1
+      ],
+      "v45-v44": [
+        -1.6,
+        0.7
+      ]
+    },
+    "hard": {
+      "random": 23.5,
+      "last_seen": 74.6,
+      "v3": 85.7,
+      "v44": 86.0,
+      "a_group": 85.4,
+      "a_mem": 86.0,
+      "a_tslot": 86.0,
+      "a_gk": 86.0,
+      "v45": 85.4
+    },
+    "group": {
+      "random": 15.5,
+      "last_seen": 60.2,
+      "v3": 76.1,
+      "v44": 78.8,
+      "a_group": 75.2,
+      "a_mem": 76.1,
+      "a_tslot": 78.8,
+      "a_gk": 77.9,
+      "v45": 70.8
+    },
+    "held": {
+      "random": 25.1,
+      "last_seen": 71.0,
+      "v3": 83.9,
+      "v44": 83.9,
+      "a_group": 83.9,
+      "a_mem": 83.9,
+      "a_tslot": 83.9,
+      "a_gk": 83.9,
+      "v45": 83.9
+    },
+    "moving": {
+      "random": 23.8,
+      "last_seen": 80.0,
+      "v3": 89.0,
+      "v44": 89.2,
+      "a_group": 88.8,
+      "a_mem": 89.2,
+      "a_tslot": 89.2,
+      "a_gk": 89.4,
+      "v45": 88.8
+    },
+    "crowded": {
+      "random": 26.5,
+      "last_seen": 83.7,
+      "v3": 85.0,
+      "v44": 85.5,
+      "a_group": 84.6,
+      "a_mem": 85.0,
+      "a_tslot": 85.5,
+      "a_gk": 86.3,
+      "v45": 85.0
+    },
+    "not_crowded": {
+      "random": 22.9,
+      "last_seen": 78.1,
+      "v3": 90.2,
+      "v44": 90.4,
+      "a_group": 90.1,
+      "a_mem": 90.6,
+      "a_tslot": 90.4,
+      "a_gk": 90.2,
+      "v45": 89.9
+    },
+    "by_time_away": {
+      "< 1 s": {
+        "n": 146,
+        "random": 21.5,
+        "last_seen": 100.0,
+        "v3": 99.3,
+        "v44": 99.3,
+        "a_group": 99.3,
+        "a_mem": 99.3,
+        "a_tslot": 99.3,
+        "a_gk": 99.3,
+        "v45": 99.3
+      },
+      "1-2 s": {
+        "n": 120,
+        "random": 22.7,
+        "last_seen": 97.5,
+        "v3": 99.2,
+        "v44": 99.2,
+        "a_group": 99.2,
+        "a_mem": 99.2,
+        "a_tslot": 99.2,
+        "a_gk": 99.2,
+        "v45": 99.2
+      },
+      "2-5 s": {
+        "n": 206,
+        "random": 24.5,
+        "last_seen": 84.5,
+        "v3": 95.1,
+        "v44": 95.1,
+        "a_group": 95.1,
+        "a_mem": 95.1,
+        "a_tslot": 95.1,
+        "a_gk": 95.1,
+        "v45": 95.1
+      },
+      "5-10 s": {
+        "n": 127,
+        "random": 26.5,
+        "last_seen": 70.9,
+        "v3": 80.3,
+        "v44": 80.3,
+        "a_group": 81.1,
+        "a_mem": 80.3,
+        "a_tslot": 80.3,
+        "a_gk": 79.5,
+        "v45": 81.1
+      },
+      "10-20 s": {
+        "n": 104,
+        "random": 22.8,
+        "last_seen": 64.4,
+        "v3": 82.7,
+        "v44": 83.7,
+        "a_group": 82.7,
+        "a_mem": 82.7,
+        "a_tslot": 83.7,
+        "a_gk": 81.7,
+        "v45": 80.8
+      },
+      "20-30 s": {
+        "n": 65,
+        "random": 19.1,
+        "last_seen": 47.7,
+        "v3": 70.8,
+        "v44": 70.8,
+        "a_group": 66.2,
+        "a_mem": 72.3,
+        "a_tslot": 70.8,
+        "a_gk": 75.4,
+        "v45": 70.8
+      },
+      "> 30 s": {
+        "n": 63,
+        "random": 30.9,
+        "last_seen": 58.7,
+        "v3": 69.8,
+        "v44": 71.4,
+        "a_group": 69.8,
+        "a_mem": 71.4,
+        "a_tslot": 71.4,
+        "a_gk": 73.0,
+        "v45": 68.3
+      }
+    },
+    "pairs": [
+      {
+        "pair": "Sabaly / Koulibaly",
+        "v3": 1,
+        "v44": 1,
+        "a_group": 2,
+        "a_mem": 1,
+        "a_tslot": 1,
+        "a_gk": 1,
+        "v45": 2
+      },
+      {
+        "pair": "Koulibaly / Cissé",
+        "v3": 2,
+        "v44": 2,
+        "a_group": 2,
+        "a_mem": 2,
+        "a_tslot": 2,
+        "a_gk": 2,
+        "v45": 2
+      },
+      {
+        "pair": "Kouyaté / N. Mendy (CM)",
+        "v3": 1,
+        "v44": 1,
+        "a_group": 1,
+        "a_mem": 1,
+        "a_tslot": 1,
+        "a_gk": 1,
+        "v45": 1
+      },
+      {
+        "pair": "Blind / de Jong",
+        "v3": 3,
+        "v44": 3,
+        "a_group": 2,
+        "a_mem": 3,
+        "a_tslot": 3,
+        "a_gk": 3,
+        "v45": 3
+      },
+      {
+        "pair": "Gakpo / Dumfries",
+        "v3": 2,
+        "v44": 3,
+        "a_group": 3,
+        "a_mem": 3,
+        "a_tslot": 3,
+        "a_gk": 2,
+        "v45": 2
+      }
+    ],
+    "significance": {
+      "v44_vs_v3": {
+        "only_first_right": 5,
+        "only_second_right": 3,
+        "p_value": 0.73
+      },
+      "a_group_vs_v3": {
+        "only_first_right": 6,
+        "only_second_right": 8,
+        "p_value": 0.79
+      },
+      "a_mem_vs_v3": {
+        "only_first_right": 6,
+        "only_second_right": 4,
+        "p_value": 0.75
+      },
+      "a_tslot_vs_v3": {
+        "only_first_right": 5,
+        "only_second_right": 3,
+        "p_value": 0.73
+      },
+      "a_gk_vs_v3": {
+        "only_first_right": 13,
+        "only_second_right": 10,
+        "p_value": 0.68
+      },
+      "v45_vs_v3": {
+        "only_first_right": 13,
+        "only_second_right": 15,
+        "p_value": 0.85
+      },
+      "a_group_vs_v44": {
+        "only_first_right": 1,
+        "only_second_right": 5,
+        "p_value": 0.22
+      },
+      "a_mem_vs_v44": {
+        "only_first_right": 3,
+        "only_second_right": 3,
+        "p_value": 1.0
+      },
+      "a_tslot_vs_v44": {
+        "only_first_right": 0,
+        "only_second_right": 0,
+        "p_value": 1.0
+      },
+      "a_gk_vs_v44": {
+        "only_first_right": 9,
+        "only_second_right": 8,
+        "p_value": 1.0
+      },
+      "v45_vs_v44": {
+        "only_first_right": 11,
+        "only_second_right": 15,
+        "p_value": 0.56
+      }
+    },
+    "close_exit": {
+      "n": 213,
+      "v3_right": 203,
+      "v44": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "a_group": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "a_mem": {
+        "broke": 2,
+        "fixed": 1
+      },
+      "a_tslot": {
+        "broke": 1,
+        "fixed": 1
+      },
+      "a_gk": {
+        "broke": 3,
+        "fixed": 1
+      },
+      "v45": {
+        "broke": 4,
+        "fixed": 1
+      }
+    }
+  },
+  "scenarios": {
+    "table": [
+      {
+        "scenario": "neighbour pair",
+        "n": 443,
+        "v3": {
+          "right": 370,
+          "acc": 83.5,
+          "fixed": 2,
+          "broke": 5
+        },
+        "v44": {
+          "right": 373,
+          "acc": 84.2,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 369,
+          "acc": 83.3,
+          "fixed": 1,
+          "broke": 5
+        },
+        "a_mem": {
+          "right": 370,
+          "acc": 83.5,
+          "fixed": 0,
+          "broke": 3
+        },
+        "a_tslot": {
+          "right": 373,
+          "acc": 84.2,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 370,
+          "acc": 83.5,
+          "fixed": 3,
+          "broke": 6
+        },
+        "v45": {
+          "right": 363,
+          "acc": 81.9,
+          "fixed": 3,
+          "broke": 13
+        }
+      },
+      {
+        "scenario": "build-up / settled play",
+        "n": 340,
+        "v3": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 2,
+          "broke": 2
+        },
+        "v44": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 301,
+          "acc": 88.5,
+          "fixed": 0,
+          "broke": 2
+        },
+        "a_mem": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_tslot": {
+          "right": 303,
+          "acc": 89.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 301,
+          "acc": 88.5,
+          "fixed": 2,
+          "broke": 4
+        },
+        "v45": {
+          "right": 299,
+          "acc": 87.9,
+          "fixed": 2,
+          "broke": 6
+        }
+      },
+      {
+        "scenario": "long absence, many in reach",
+        "n": 109,
+        "v3": {
+          "right": 71,
+          "acc": 65.1,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v44": {
+          "right": 72,
+          "acc": 66.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 68,
+          "acc": 62.4,
+          "fixed": 0,
+          "broke": 4
+        },
+        "a_mem": {
+          "right": 73,
+          "acc": 67.0,
+          "fixed": 3,
+          "broke": 2
+        },
+        "a_tslot": {
+          "right": 72,
+          "acc": 66.1,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 76,
+          "acc": 69.7,
+          "fixed": 5,
+          "broke": 1
+        },
+        "v45": {
+          "right": 70,
+          "acc": 64.2,
+          "fixed": 6,
+          "broke": 8
+        }
+      },
+      {
+        "scenario": "crowded box",
+        "n": 227,
+        "v3": {
+          "right": 193,
+          "acc": 85.0,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v44": {
+          "right": 194,
+          "acc": 85.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 192,
+          "acc": 84.6,
+          "fixed": 0,
+          "broke": 2
+        },
+        "a_mem": {
+          "right": 193,
+          "acc": 85.0,
+          "fixed": 2,
+          "broke": 3
+        },
+        "a_tslot": {
+          "right": 194,
+          "acc": 85.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 196,
+          "acc": 86.3,
+          "fixed": 3,
+          "broke": 1
+        },
+        "v45": {
+          "right": 193,
+          "acc": 85.0,
+          "fixed": 5,
+          "broke": 6
+        }
+      },
+      {
+        "scenario": "set-piece-like (players still)",
+        "n": 235,
+        "v3": {
+          "right": 205,
+          "acc": 87.2,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v44": {
+          "right": 206,
+          "acc": 87.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 205,
+          "acc": 87.2,
+          "fixed": 0,
+          "broke": 1
+        },
+        "a_mem": {
+          "right": 205,
+          "acc": 87.2,
+          "fixed": 2,
+          "broke": 3
+        },
+        "a_tslot": {
+          "right": 206,
+          "acc": 87.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 207,
+          "acc": 88.1,
+          "fixed": 2,
+          "broke": 1
+        },
+        "v45": {
+          "right": 205,
+          "acc": 87.2,
+          "fixed": 4,
+          "broke": 5
+        }
+      },
+      {
+        "scenario": "group entry",
+        "n": 113,
+        "v3": {
+          "right": 86,
+          "acc": 76.1,
+          "fixed": 1,
+          "broke": 4
+        },
+        "v44": {
+          "right": 89,
+          "acc": 78.8,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 85,
+          "acc": 75.2,
+          "fixed": 1,
+          "broke": 5
+        },
+        "a_mem": {
+          "right": 86,
+          "acc": 76.1,
+          "fixed": 0,
+          "broke": 3
+        },
+        "a_tslot": {
+          "right": 89,
+          "acc": 78.8,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 88,
+          "acc": 77.9,
+          "fixed": 1,
+          "broke": 2
+        },
+        "v45": {
+          "right": 80,
+          "acc": 70.8,
+          "fixed": 1,
+          "broke": 10
+        }
+      },
+      {
+        "scenario": "switch of play",
+        "n": 188,
+        "v3": {
+          "right": 169,
+          "acc": 89.9,
+          "fixed": 0,
+          "broke": 1
+        },
+        "v44": {
+          "right": 170,
+          "acc": 90.4,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 169,
+          "acc": 89.9,
+          "fixed": 1,
+          "broke": 2
+        },
+        "a_mem": {
+          "right": 170,
+          "acc": 90.4,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_tslot": {
+          "right": 170,
+          "acc": 90.4,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 170,
+          "acc": 90.4,
+          "fixed": 2,
+          "broke": 2
+        },
+        "v45": {
+          "right": 169,
+          "acc": 89.9,
+          "fixed": 2,
+          "broke": 3
+        }
+      },
+      {
+        "scenario": "same spot",
+        "n": 68,
+        "v3": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v44": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 51,
+          "acc": 75.0,
+          "fixed": 0,
+          "broke": 1
+        },
+        "a_mem": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_tslot": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 52,
+          "acc": 76.5,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v45": {
+          "right": 51,
+          "acc": 75.0,
+          "fixed": 0,
+          "broke": 1
+        }
+      },
+      {
+        "scenario": "counter-attack / transition",
+        "n": 68,
+        "v3": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v44": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_mem": {
+          "right": 62,
+          "acc": 91.2,
+          "fixed": 1,
+          "broke": 0
+        },
+        "a_tslot": {
+          "right": 61,
+          "acc": 89.7,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 63,
+          "acc": 92.6,
+          "fixed": 3,
+          "broke": 1
+        },
+        "v45": {
+          "right": 63,
+          "acc": 92.6,
+          "fixed": 3,
+          "broke": 1
+        }
+      },
+      {
+        "scenario": "thin data",
+        "n": 70,
+        "v3": {
+          "right": 62,
+          "acc": 88.6,
+          "fixed": 0,
+          "broke": 1
+        },
+        "v44": {
+          "right": 63,
+          "acc": 90.0,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 63,
+          "acc": 90.0,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_mem": {
+          "right": 62,
+          "acc": 88.6,
+          "fixed": 0,
+          "broke": 1
+        },
+        "a_tslot": {
+          "right": 63,
+          "acc": 90.0,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 63,
+          "acc": 90.0,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v45": {
+          "right": 62,
+          "acc": 88.6,
+          "fixed": 0,
+          "broke": 1
+        }
+      },
+      {
+        "scenario": "camera held",
+        "n": 31,
+        "v3": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v44": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_group": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_mem": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_tslot": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "a_gk": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        },
+        "v45": {
+          "right": 26,
+          "acc": 83.9,
+          "fixed": 0,
+          "broke": 0
+        }
+      }
+    ],
+    "tags": {
+      "2024": [
+        "build-up / settled play",
+        "group entry"
+      ],
+      "2025": [
+        "build-up / settled play",
+        "group entry"
+      ],
+      "2026": [
+        "build-up / settled play"
+      ],
+      "2027": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2028": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2029": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2030": [
+        "build-up / settled play"
+      ],
+      "2031": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2032": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2033": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2034": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2035": [
+        "set-piece-like (players still)"
+      ],
+      "2036": [
+        "set-piece-like (players still)"
+      ],
+      "2037": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2038": [
+        "set-piece-like (players still)"
+      ],
+      "2039": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2040": [
+        "set-piece-like (players still)"
+      ],
+      "2041": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2042": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2043": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2044": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2045": [
+        "build-up / settled play",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2047": [
+        "build-up / settled play",
+        "group entry",
+        "long absence, many in reach"
+      ],
+      "2046": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2048": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2049": [
+        "crowded box",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2050": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2051": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2052": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2053": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2054": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2055": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2056": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2057": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2058": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2059": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2060": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2061": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2062": [
+        "set-piece-like (players still)"
+      ],
+      "2063": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2064": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2065": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2066": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2067": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2068": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2069": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2071": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2074": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2076": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2070": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2072": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2073": [
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2075": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2077": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2078": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2079": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2080": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2081": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2082": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2083": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2084": [
+        "switch of play"
+      ],
+      "2085": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2086": [
+        "build-up / settled play"
+      ],
+      "2087": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2088": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2089": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2090": [
+        "build-up / settled play",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2091": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2092": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2093": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2094": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2095": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2096": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2097": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2098": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2099": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2100": [
+        "build-up / settled play"
+      ],
+      "2101": [
+        "build-up / settled play"
+      ],
+      "2102": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2103": [
+        "build-up / settled play"
+      ],
+      "2104": [
+        "counter-attack / transition"
+      ],
+      "2105": [
+        "build-up / settled play"
+      ],
+      "2106": [
+        "build-up / settled play"
+      ],
+      "2107": [
+        "build-up / settled play"
+      ],
+      "2108": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2109": [
+        "set-piece-like (players still)"
+      ],
+      "2110": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2111": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2112": [
+        "build-up / settled play"
+      ],
+      "2113": [
+        "build-up / settled play",
+        "group entry"
+      ],
+      "2114": [
+        "build-up / settled play",
+        "group entry"
+      ],
+      "2115": [
+        "build-up / settled play"
+      ],
+      "2116": [
+        "build-up / settled play"
+      ],
+      "2117": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2118": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2119": [
+        "crowded box",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2120": [
+        "crowded box",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2121": [
+        "crowded box",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2122": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2123": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2124": [
+        "switch of play"
+      ],
+      "2125": [
+        "switch of play",
+        "thin data"
+      ],
+      "2126": [
+        "switch of play"
+      ],
+      "2127": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2128": [
+        "build-up / settled play"
+      ],
+      "2129": [
+        "camera held",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2130": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2131": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2132": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2133": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2134": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2135": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2136": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2137": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2138": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2139": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2140": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2141": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2142": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2143": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2144": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2145": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2146": [
+        "crowded box",
+        "long absence, many in reach",
+        "set-piece-like (players still)"
+      ],
+      "2147": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2148": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2149": [
+        "crowded box",
+        "long absence, many in reach",
+        "set-piece-like (players still)"
+      ],
+      "2150": [
+        "crowded box",
+        "long absence, many in reach",
+        "set-piece-like (players still)"
+      ],
+      "2151": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2152": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2153": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2154": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2155": [
+        "set-piece-like (players still)"
+      ],
+      "2156": [
+        "set-piece-like (players still)"
+      ],
+      "2157": [
+        "crowded box",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2158": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2159": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2160": [
+        "crowded box",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2161": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2162": [
+        "crowded box",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2163": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2164": [
+        "crowded box",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2165": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2166": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2167": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2168": [
+        "set-piece-like (players still)"
+      ],
+      "2169": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2170": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2171": [
+        "build-up / settled play",
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2172": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2173": [
+        "build-up / settled play",
+        "crowded box",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2174": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2175": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2176": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2177": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2178": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2179": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2180": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2181": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2182": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2183": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2184": [
+        "build-up / settled play",
+        "thin data"
+      ],
+      "2185": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2186": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2187": [
+        "switch of play"
+      ],
+      "2188": [
+        "switch of play"
+      ],
+      "2189": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2190": [
+        "build-up / settled play"
+      ],
+      "2191": [
+        "build-up / settled play"
+      ],
+      "2192": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2193": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2194": [
+        "build-up / settled play"
+      ],
+      "2195": [
+        "build-up / settled play"
+      ],
+      "2196": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2197": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2198": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2199": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2200": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2201": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2202": [
+        "build-up / settled play"
+      ],
+      "2203": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2204": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2205": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2206": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2207": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2208": [
+        "counter-attack / transition",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2209": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2210": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2211": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2212": [
+        "counter-attack / transition",
+        "long absence, many in reach"
+      ],
+      "2213": [
+        "counter-attack / transition"
+      ],
+      "2214": [
+        "long absence, many in reach",
+        "switch of play"
+      ],
+      "2215": [
+        "switch of play"
+      ],
+      "2216": [
+        "switch of play"
+      ],
+      "2217": [
+        "build-up / settled play"
+      ],
+      "2218": [
+        "build-up / settled play"
+      ],
+      "2219": [
+        "build-up / settled play"
+      ],
+      "2220": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2221": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2222": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2223": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2225": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2226": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2227": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2230": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2231": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2234": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2224": [
+        "group entry",
+        "switch of play"
+      ],
+      "2228": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2229": [
+        "group entry",
+        "long absence, many in reach",
+        "switch of play"
+      ],
+      "2232": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2233": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2235": [
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2236": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2237": [
+        "set-piece-like (players still)"
+      ],
+      "2238": [
+        "set-piece-like (players still)"
+      ],
+      "2239": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2240": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2241": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2242": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2243": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2244": [
+        "build-up / settled play"
+      ],
+      "2245": [
+        "build-up / settled play"
+      ],
+      "2246": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2247": [
+        "switch of play"
+      ],
+      "2248": [
+        "switch of play"
+      ],
+      "2249": [
+        "build-up / settled play",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2250": [
+        "build-up / settled play"
+      ],
+      "2251": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2252": [
+        "build-up / settled play"
+      ],
+      "2253": [
+        "build-up / settled play"
+      ],
+      "2254": [
+        "build-up / settled play"
+      ],
+      "2255": [
+        "build-up / settled play"
+      ],
+      "2256": [
+        "build-up / settled play"
+      ],
+      "2257": [
+        "switch of play"
+      ],
+      "2258": [
+        "build-up / settled play"
+      ],
+      "2259": [
+        "build-up / settled play"
+      ],
+      "2260": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2261": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2262": [
+        "build-up / settled play"
+      ],
+      "2263": [
+        "build-up / settled play"
+      ],
+      "2264": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2265": [
+        "build-up / settled play"
+      ],
+      "2266": [
+        "build-up / settled play"
+      ],
+      "2267": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2268": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2269": [
+        "build-up / settled play"
+      ],
+      "2270": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2271": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2272": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2273": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2274": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2275": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2276": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2277": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2278": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2279": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2280": [
+        "group entry",
+        "switch of play"
+      ],
+      "2281": [
+        "group entry",
+        "switch of play"
+      ],
+      "2282": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2283": [
+        "long absence, many in reach",
+        "switch of play"
+      ],
+      "2284": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2285": [
+        "switch of play"
+      ],
+      "2286": [
+        "switch of play"
+      ],
+      "2287": [
+        "switch of play"
+      ],
+      "2288": [
+        "switch of play"
+      ],
+      "2289": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2290": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2291": [
+        "switch of play"
+      ],
+      "2292": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2293": [
+        "switch of play"
+      ],
+      "2294": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2295": [
+        "switch of play"
+      ],
+      "2296": [
+        "switch of play"
+      ],
+      "2297": [
+        "switch of play"
+      ],
+      "2298": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2299": [
+        "switch of play"
+      ],
+      "2300": [
+        "switch of play"
+      ],
+      "2301": [
+        "switch of play"
+      ],
+      "2302": [
+        "switch of play"
+      ],
+      "2303": [
+        "switch of play",
+        "thin data"
+      ],
+      "2304": [
+        "switch of play"
+      ],
+      "2305": [
+        "switch of play"
+      ],
+      "2306": [
+        "switch of play"
+      ],
+      "2307": [
+        "build-up / settled play"
+      ],
+      "2308": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2309": [
+        "build-up / settled play"
+      ],
+      "2310": [
+        "build-up / settled play"
+      ],
+      "2311": [
+        "switch of play"
+      ],
+      "2312": [
+        "build-up / settled play"
+      ],
+      "2313": [
+        "build-up / settled play"
+      ],
+      "2314": [
+        "build-up / settled play"
+      ],
+      "2315": [
+        "build-up / settled play"
+      ],
+      "2316": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2317": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2318": [
+        "build-up / settled play"
+      ],
+      "2319": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2321": [
+        "group entry",
+        "switch of play"
+      ],
+      "2322": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2320": [
+        "switch of play"
+      ],
+      "2323": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2325": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2326": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2324": [
+        "group entry",
+        "switch of play"
+      ],
+      "2327": [
+        "group entry",
+        "switch of play"
+      ],
+      "2328": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2329": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2330": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2331": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2332": [
+        "camera held",
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2333": [
+        "camera held",
+        "counter-attack / transition"
+      ],
+      "2334": [
+        "camera held",
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2335": [
+        "camera held",
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2336": [
+        "camera held",
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2337": [
+        "camera held",
+        "counter-attack / transition"
+      ],
+      "2338": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2339": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2340": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2341": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2342": [
+        "build-up / settled play"
+      ],
+      "2343": [
+        "build-up / settled play",
+        "long absence, many in reach"
+      ],
+      "2344": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2345": [
+        "build-up / settled play",
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2346": [
+        "build-up / settled play"
+      ],
+      "2347": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2348": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2349": [
+        "build-up / settled play"
+      ],
+      "2350": [
+        "crowded box",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2351": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2352": [
+        "build-up / settled play",
+        "camera held",
+        "crowded box"
+      ],
+      "2353": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2354": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2355": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2356": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2357": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2358": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2359": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2360": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2361": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2362": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2363": [
+        "switch of play"
+      ],
+      "2364": [
+        "build-up / settled play"
+      ],
+      "2365": [
+        "build-up / settled play"
+      ],
+      "2366": [
+        "build-up / settled play"
+      ],
+      "2367": [
+        "switch of play",
+        "thin data"
+      ],
+      "2368": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2369": [
+        "build-up / settled play"
+      ],
+      "2370": [
+        "build-up / settled play"
+      ],
+      "2371": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2372": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2373": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2374": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2375": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2376": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2377": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2378": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2379": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2380": [
+        "set-piece-like (players still)"
+      ],
+      "2381": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2382": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2383": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2384": [
+        "set-piece-like (players still)"
+      ],
+      "2385": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2386": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2387": [
+        "build-up / settled play",
+        "neighbour pair",
+        "same spot",
+        "thin data"
+      ],
+      "2388": [
+        "build-up / settled play"
+      ],
+      "2389": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2390": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2391": [
+        "build-up / settled play",
+        "crowded box",
+        "thin data"
+      ],
+      "2392": [
+        "build-up / settled play"
+      ],
+      "2393": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2394": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2395": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2396": [
+        "counter-attack / transition",
+        "thin data"
+      ],
+      "2397": [
+        "counter-attack / transition",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2398": [
+        "counter-attack / transition"
+      ],
+      "2399": [
+        "counter-attack / transition",
+        "long absence, many in reach"
+      ],
+      "2400": [
+        "counter-attack / transition"
+      ],
+      "2401": [
+        "counter-attack / transition",
+        "thin data"
+      ],
+      "2402": [
+        "counter-attack / transition"
+      ],
+      "2403": [
+        "counter-attack / transition"
+      ],
+      "2404": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2405": [
+        "counter-attack / transition"
+      ],
+      "2406": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2407": [
+        "counter-attack / transition"
+      ],
+      "2408": [
+        "counter-attack / transition"
+      ],
+      "2409": [
+        "switch of play"
+      ],
+      "2410": [
+        "switch of play"
+      ],
+      "2411": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2412": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2413": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2414": [
+        "build-up / settled play"
+      ],
+      "2415": [
+        "build-up / settled play"
+      ],
+      "2416": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2417": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2418": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2419": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2420": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2421": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2422": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2423": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2424": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2425": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2426": [
+        "long absence, many in reach",
+        "switch of play"
+      ],
+      "2427": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2428": [
+        "switch of play"
+      ],
+      "2429": [
+        "long absence, many in reach",
+        "switch of play"
+      ],
+      "2430": [
+        "switch of play"
+      ],
+      "2431": [
+        "counter-attack / transition"
+      ],
+      "2432": [
+        "counter-attack / transition",
+        "thin data"
+      ],
+      "2433": [
+        "counter-attack / transition"
+      ],
+      "2434": [
+        "counter-attack / transition"
+      ],
+      "2435": [
+        "counter-attack / transition"
+      ],
+      "2436": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2437": [
+        "counter-attack / transition"
+      ],
+      "2438": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2439": [
+        "counter-attack / transition",
+        "group entry"
+      ],
+      "2440": [
+        "counter-attack / transition",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2441": [
+        "build-up / settled play"
+      ],
+      "2442": [
+        "build-up / settled play"
+      ],
+      "2443": [
+        "build-up / settled play"
+      ],
+      "2444": [
+        "build-up / settled play"
+      ],
+      "2445": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2446": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2447": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2448": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2449": [
+        "build-up / settled play",
+        "camera held",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2450": [
+        "camera held",
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2451": [
+        "camera held",
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2452": [
+        "camera held",
+        "crowded box",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2453": [
+        "camera held",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2454": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2455": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2456": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2457": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2458": [
+        "build-up / settled play",
+        "camera held",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2459": [
+        "camera held",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2460": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2461": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2462": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2463": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2464": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2465": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2466": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2467": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2468": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2469": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2470": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2471": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2472": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2473": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2475": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2477": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2474": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2476": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2478": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2479": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2481": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2480": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2482": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2483": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2484": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2487": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2488": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2485": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2486": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2489": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2490": [
+        "long absence, many in reach",
+        "set-piece-like (players still)"
+      ],
+      "2491": [
+        "long absence, many in reach",
+        "set-piece-like (players still)"
+      ],
+      "2492": [
+        "crowded box",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2493": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2494": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2495": [
+        "crowded box",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2496": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2497": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2498": [
+        "crowded box",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2499": [
+        "switch of play"
+      ],
+      "2500": [
+        "crowded box",
+        "same spot",
+        "switch of play",
+        "thin data"
+      ],
+      "2501": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2502": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2503": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2504": [
+        "crowded box",
+        "same spot",
+        "switch of play"
+      ],
+      "2505": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2506": [
+        "crowded box",
+        "same spot",
+        "switch of play"
+      ],
+      "2507": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2508": [
+        "build-up / settled play"
+      ],
+      "2509": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2510": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2511": [
+        "counter-attack / transition"
+      ],
+      "2512": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2513": [
+        "build-up / settled play"
+      ],
+      "2514": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2515": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2516": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2517": [
+        "build-up / settled play"
+      ],
+      "2518": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2519": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2520": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2521": [
+        "build-up / settled play",
+        "crowded box",
+        "thin data"
+      ],
+      "2522": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2523": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2524": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2525": [
+        "build-up / settled play"
+      ],
+      "2526": [
+        "switch of play",
+        "thin data"
+      ],
+      "2527": [
+        "switch of play"
+      ],
+      "2528": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2529": [
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2530": [
+        "switch of play",
+        "thin data"
+      ],
+      "2531": [
+        "switch of play"
+      ],
+      "2532": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2533": [
+        "same spot",
+        "switch of play"
+      ],
+      "2534": [
+        "build-up / settled play"
+      ],
+      "2535": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2536": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2537": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2538": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2539": [
+        "switch of play",
+        "thin data"
+      ],
+      "2540": [
+        "switch of play"
+      ],
+      "2541": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2542": [
+        "switch of play"
+      ],
+      "2543": [
+        "counter-attack / transition"
+      ],
+      "2544": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2545": [
+        "switch of play"
+      ],
+      "2546": [
+        "switch of play"
+      ],
+      "2547": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2548": [
+        "neighbour pair",
+        "same spot",
+        "switch of play"
+      ],
+      "2549": [
+        "crowded box",
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2550": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2551": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2552": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2553": [
+        "set-piece-like (players still)"
+      ],
+      "2554": [
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2555": [
+        "set-piece-like (players still)"
+      ],
+      "2556": [
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2557": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2558": [
+        "set-piece-like (players still)"
+      ],
+      "2559": [
+        "set-piece-like (players still)"
+      ],
+      "2560": [
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2561": [
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2562": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2563": [
+        "set-piece-like (players still)"
+      ],
+      "2564": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2565": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2566": [
+        "set-piece-like (players still)"
+      ],
+      "2567": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2568": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2569": [
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2570": [
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2571": [
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2572": [
+        "set-piece-like (players still)"
+      ],
+      "2573": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2574": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2575": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2576": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2577": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2578": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2579": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2580": [
+        "build-up / settled play",
+        "thin data"
+      ],
+      "2581": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2582": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2583": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2584": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2585": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2586": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2587": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2588": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2589": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2590": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2591": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2592": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2593": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2594": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2595": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2596": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2597": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2598": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2599": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2600": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2601": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2602": [
+        "switch of play"
+      ],
+      "2603": [
+        "switch of play"
+      ],
+      "2604": [
+        "switch of play"
+      ],
+      "2605": [
+        "switch of play"
+      ],
+      "2606": [
+        "switch of play"
+      ],
+      "2607": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2608": [
+        "build-up / settled play"
+      ],
+      "2609": [
+        "build-up / settled play"
+      ],
+      "2610": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2611": [
+        "switch of play"
+      ],
+      "2612": [
+        "switch of play"
+      ],
+      "2613": [
+        "switch of play"
+      ],
+      "2614": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2615": [
+        "set-piece-like (players still)"
+      ],
+      "2616": [
+        "build-up / settled play"
+      ],
+      "2617": [
+        "build-up / settled play"
+      ],
+      "2618": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2619": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2620": [
+        "build-up / settled play"
+      ],
+      "2621": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2622": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2623": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2624": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2625": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2626": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2627": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2628": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2629": [
+        "build-up / settled play"
+      ],
+      "2630": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2631": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2632": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2633": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2634": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2635": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2636": [
+        "group entry",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2638": [
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2639": [
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "switch of play"
+      ],
+      "2637": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2640": [
+        "switch of play"
+      ],
+      "2641": [
+        "switch of play"
+      ],
+      "2642": [
+        "switch of play"
+      ],
+      "2643": [
+        "switch of play"
+      ],
+      "2644": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2645": [
+        "switch of play"
+      ],
+      "2646": [
+        "switch of play"
+      ],
+      "2647": [
+        "switch of play"
+      ],
+      "2648": [
+        "switch of play"
+      ],
+      "2649": [
+        "switch of play"
+      ],
+      "2650": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2651": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2652": [
+        "build-up / settled play"
+      ],
+      "2653": [
+        "build-up / settled play"
+      ],
+      "2654": [
+        "build-up / settled play"
+      ],
+      "2655": [
+        "build-up / settled play"
+      ],
+      "2656": [
+        "build-up / settled play"
+      ],
+      "2657": [
+        "build-up / settled play"
+      ],
+      "2658": [
+        "switch of play"
+      ],
+      "2659": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2660": [
+        "switch of play"
+      ],
+      "2661": [
+        "switch of play"
+      ],
+      "2662": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2663": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2666": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2667": [
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2664": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2665": [
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2668": [
+        "set-piece-like (players still)"
+      ],
+      "2669": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2670": [
+        "camera held",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2671": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2672": [
+        "build-up / settled play",
+        "crowded box",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2674": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2673": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2675": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2676": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2677": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2678": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2679": [
+        "switch of play"
+      ],
+      "2680": [
+        "crowded box",
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2681": [
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2682": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2683": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2684": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2685": [
+        "group entry",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2686": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2687": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2688": [
+        "set-piece-like (players still)"
+      ],
+      "2689": [
+        "neighbour pair",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2690": [
+        "crowded box",
+        "neighbour pair",
+        "same spot",
+        "set-piece-like (players still)"
+      ],
+      "2691": [
+        "set-piece-like (players still)"
+      ],
+      "2692": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2693": [
+        "switch of play"
+      ],
+      "2694": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2695": [
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2696": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2697": [
+        "switch of play"
+      ],
+      "2698": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2699": [
+        "crowded box",
+        "switch of play"
+      ],
+      "2700": [
+        "counter-attack / transition",
+        "group entry"
+      ],
+      "2701": [
+        "counter-attack / transition",
+        "group entry"
+      ],
+      "2702": [
+        "build-up / settled play"
+      ],
+      "2703": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2704": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2705": [
+        "build-up / settled play",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2706": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2707": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2708": [
+        "switch of play"
+      ],
+      "2709": [
+        "switch of play"
+      ],
+      "2710": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2711": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2712": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2713": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2714": [
+        "switch of play"
+      ],
+      "2715": [
+        "counter-attack / transition"
+      ],
+      "2716": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2717": [
+        "counter-attack / transition"
+      ],
+      "2718": [
+        "counter-attack / transition",
+        "neighbour pair"
+      ],
+      "2719": [
+        "counter-attack / transition"
+      ],
+      "2720": [
+        "counter-attack / transition"
+      ],
+      "2721": [
+        "counter-attack / transition"
+      ],
+      "2722": [
+        "build-up / settled play"
+      ],
+      "2723": [
+        "build-up / settled play",
+        "camera held",
+        "thin data"
+      ],
+      "2724": [
+        "build-up / settled play",
+        "camera held"
+      ],
+      "2725": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair"
+      ],
+      "2726": [
+        "build-up / settled play",
+        "camera held"
+      ],
+      "2727": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2728": [
+        "build-up / settled play",
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2729": [
+        "build-up / settled play",
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2730": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2731": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair",
+        "thin data"
+      ],
+      "2732": [
+        "build-up / settled play",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2733": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2734": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2735": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2736": [
+        "build-up / settled play",
+        "crowded box",
+        "thin data"
+      ],
+      "2737": [
+        "build-up / settled play",
+        "thin data"
+      ],
+      "2738": [
+        "counter-attack / transition"
+      ],
+      "2739": [
+        "counter-attack / transition"
+      ],
+      "2740": [
+        "counter-attack / transition",
+        "thin data"
+      ],
+      "2741": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2742": [
+        "counter-attack / transition",
+        "thin data"
+      ],
+      "2743": [
+        "counter-attack / transition"
+      ],
+      "2744": [
+        "build-up / settled play"
+      ],
+      "2745": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2746": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2747": [
+        "build-up / settled play",
+        "group entry"
+      ],
+      "2748": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2749": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2750": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2751": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2752": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2753": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2754": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2755": [
+        "set-piece-like (players still)"
+      ],
+      "2756": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2757": [
+        "neighbour pair",
+        "switch of play"
+      ],
+      "2758": [
+        "build-up / settled play",
+        "long absence, many in reach"
+      ],
+      "2759": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2760": [
+        "build-up / settled play"
+      ],
+      "2761": [
+        "build-up / settled play"
+      ],
+      "2762": [
+        "set-piece-like (players still)"
+      ],
+      "2763": [
+        "build-up / settled play"
+      ],
+      "2764": [
+        "build-up / settled play"
+      ],
+      "2765": [
+        "build-up / settled play"
+      ],
+      "2766": [
+        "build-up / settled play"
+      ],
+      "2767": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2768": [
+        "build-up / settled play"
+      ],
+      "2769": [
+        "build-up / settled play"
+      ],
+      "2770": [
+        "camera held",
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2771": [
+        "camera held",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2772": [
+        "camera held",
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2773": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2774": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2775": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2776": [
+        "set-piece-like (players still)"
+      ],
+      "2777": [
+        "long absence, many in reach",
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2778": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2779": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2780": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2781": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2782": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2783": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2784": [
+        "set-piece-like (players still)",
+        "thin data"
+      ],
+      "2785": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2786": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2787": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2788": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2789": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2790": [
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2791": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2792": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2793": [
+        "set-piece-like (players still)"
+      ],
+      "2794": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2795": [
+        "crowded box",
+        "long absence, many in reach",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2796": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2797": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2798": [
+        "build-up / settled play",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2799": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2800": [
+        "build-up / settled play",
+        "crowded box",
+        "group entry",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2801": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2802": [
+        "build-up / settled play",
+        "crowded box",
+        "long absence, many in reach"
+      ],
+      "2803": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2804": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2805": [
+        "build-up / settled play",
+        "crowded box",
+        "long absence, many in reach"
+      ],
+      "2806": [
+        "build-up / settled play"
+      ],
+      "2807": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2808": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2809": [
+        "build-up / settled play"
+      ],
+      "2810": [
+        "build-up / settled play",
+        "long absence, many in reach",
+        "neighbour pair"
+      ],
+      "2811": [
+        "build-up / settled play"
+      ],
+      "2812": [
+        "counter-attack / transition",
+        "crowded box",
+        "neighbour pair"
+      ],
+      "2813": [
+        "counter-attack / transition",
+        "crowded box",
+        "thin data"
+      ],
+      "2814": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2815": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2816": [
+        "counter-attack / transition",
+        "crowded box"
+      ],
+      "2817": [
+        "counter-attack / transition"
+      ],
+      "2818": [
+        "build-up / settled play"
+      ],
+      "2819": [
+        "build-up / settled play"
+      ],
+      "2820": [
+        "build-up / settled play"
+      ],
+      "2821": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2822": [
+        "build-up / settled play",
+        "group entry",
+        "neighbour pair"
+      ],
+      "2823": [
+        "build-up / settled play",
+        "crowded box"
+      ],
+      "2824": [
+        "build-up / settled play",
+        "thin data"
+      ],
+      "2825": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2826": [
+        "build-up / settled play"
+      ],
+      "2827": [
+        "crowded box",
+        "set-piece-like (players still)"
+      ],
+      "2828": [
+        "set-piece-like (players still)"
+      ],
+      "2829": [
+        "set-piece-like (players still)"
+      ],
+      "2830": [
+        "crowded box",
+        "group entry",
+        "set-piece-like (players still)"
+      ],
+      "2831": [
+        "crowded box",
+        "group entry",
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2832": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2833": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2834": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2835": [
+        "build-up / settled play"
+      ],
+      "2836": [
+        "build-up / settled play"
+      ],
+      "2837": [
+        "build-up / settled play",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2838": [
+        "build-up / settled play"
+      ],
+      "2839": [
+        "build-up / settled play"
+      ],
+      "2840": [
+        "counter-attack / transition"
+      ],
+      "2841": [
+        "counter-attack / transition"
+      ],
+      "2842": [
+        "counter-attack / transition"
+      ],
+      "2843": [
+        "build-up / settled play"
+      ],
+      "2844": [
+        "build-up / settled play"
+      ],
+      "2845": [
+        "build-up / settled play"
+      ],
+      "2846": [
+        "build-up / settled play",
+        "crowded box",
+        "long absence, many in reach"
+      ],
+      "2847": [
+        "set-piece-like (players still)"
+      ],
+      "2848": [
+        "set-piece-like (players still)"
+      ],
+      "2849": [
+        "set-piece-like (players still)"
+      ],
+      "2850": [
+        "neighbour pair",
+        "set-piece-like (players still)"
+      ],
+      "2851": [
+        "set-piece-like (players still)"
+      ],
+      "2852": [
+        "build-up / settled play",
+        "neighbour pair"
+      ],
+      "2853": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair",
+        "same spot"
+      ],
+      "2854": [
+        "build-up / settled play",
+        "camera held",
+        "neighbour pair",
+        "same spot"
+      ]
+    }
+  },
+  "chained": {
+    "v44": {
+      "top1": 18.3,
+      "top3": 40.4,
+      "truth_not_in_candidates_pct": 43.2,
+      "wrong_runs": 79,
+      "mean_wrong_run": 8.59,
+      "longest_wrong_run": 63,
+      "recovery_pct": 11.5,
+      "misnamed_on_screen_mean_pct": 77.6,
+      "misnamed_on_screen_last_5min_pct": 87.2,
+      "ci": [
+        15.8,
+        20.9
+      ],
+      "events": 831
+    },
+    "v45": {
+      "top1": 27.8,
+      "top3": 44.5,
+      "truth_not_in_candidates_pct": 40.9,
+      "wrong_runs": 135,
+      "mean_wrong_run": 4.44,
+      "longest_wrong_run": 39,
+      "recovery_pct": 22.4,
+      "misnamed_on_screen_mean_pct": 67.0,
+      "misnamed_on_screen_last_5min_pct": 75.4,
+      "ci": [
+        24.9,
+        30.9
+      ],
+      "events": 831
+    }
+  },
+  "honesty": "The four additions were designed after studying V4.4's test failures (REPORT_V4_4.md). Settings chosen on validation only; the test was run once. Confirm on another match.",
+  "worked_examples": {
+    "group": [
+      "newcomer (truth Aké (5)): V4.4 said Aké (5), with the bonus Aké (5) ✓",
+      "newcomer (truth de Jong (21)): V4.4 said de Jong (21), with the bonus de Jong (21) ✓",
+      "newcomer (truth Blind (17)): V4.4 said Blind (17), with the bonus Blind (17) ✓",
+      "newcomer (truth Berghuis (11)): V4.4 said Gakpo (8), with the bonus Berghuis (11) ✓",
+      "Departure groups among the candidates (left within 1 s and 20 m): {Berghuis (11), de Jong (21)}",
+      "Bonus B: V4.4's names 0.00, new names 0.33; weight 0.5 → +0.17 in log score for the new names."
+    ],
+    "mem": [
+      "Truth Diallo (22); V4.4 said Diatta (15) ✗; with 2. departure memory → Diallo (22) ✓.",
+      "Diallo (22): V3 -0.38, partners -0.00 → V4.4 -0.38; mem +0.17 → total -0.22",
+      "Diatta (15): V3 -0.25, partners +0.00 → V4.4 -0.24; mem -0.16 → total -0.40"
+    ],
+    "tslot": [
+      "Truth Sabaly (21); V4.4 said Koulibaly (3) ✗.",
+      "Validation chose weight 0 for this addition, so it decided nothing on the test. What it would say here (spread 3 m, only candidates away > 15 s whose slot is empty):",
+      "Sabaly (21): slot 10 m from the entry; clue -5.4",
+      "Koulibaly (3): slot 10 m from the entry; no clue (slot taken or not away long enough)"
+    ],
+    "gk": [
+      "Truth Cissé (4); V4.4 said Mendy (16) ✗ (away 68 s); with the goalkeeper rule → Cissé (4) ✓. (test part)",
+      "Cissé (4): V3 -1.04, partners +0.00 → V4.4 -1.04; gk +0.15 → total -0.88",
+      "Mendy (16): V3 -0.39, partners +0.00 → V4.4 -0.39; gk -0.81 → total -1.20"
+    ],
+    "wrong": [
+      "Truth Dia (9) away 24 s, guess Mendy (16) away 27 s; both could have reached the entry and no addition separates them: one frame is not enough, the next seconds would tell. Tags: crowded box, long absence, many in reach, neighbour pair, set-piece-like (players still)."
+    ]
+  }
+}
