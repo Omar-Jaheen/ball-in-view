@@ -99,3 +99,36 @@ table.cands.st td, table.cands.st th { white-space: normal; }
 .sbtns button { font-size: 16px; padding: 7px 14px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; cursor: pointer; }
 .sbtns button.stepbtn { background: var(--v44); color: #fff; border-color: var(--v44); margin: 0; }
 @media (min-width: 1800px) { #steps { font-size: 19px; } table.cands.st { font-size: 17px; } .snote { font-size: 16px; } }
+
+/* ---------------------------------------------------------------- simplified: flowchart mode */
+.toggle { font-size: 16px; font-weight: 600; }
+#flow { display: flex; align-items: stretch; gap: 2px; padding: 6px 8px; border-top: 1px solid var(--line); background: #fff; }
+.fbox { flex: 1; min-width: 0; border: 2px solid var(--line); border-radius: 8px; padding: 4px 6px; cursor: pointer; font-size: 14px; background: #fff; }
+.fbox .ft { font-weight: 700; font-size: 15px; }
+.fbox.todo { color: var(--ink-3); }
+.fbox.done { background: var(--panel); }
+.fbox.cur { border-color: var(--v44); background: #fdf6f9; box-shadow: 0 0 0 3px #f3c9d8; }
+.fbox.skip { opacity: 0.6; }
+.farr { align-self: center; color: var(--ink-3); }
+#flow-badges { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+.fb { padding: 8px 12px; border-radius: 8px; font-size: 17px; background: #fff; border: 2px solid var(--line); max-width: 260px; }
+.fb.on { border-color: #9fd59f; background: #e6f6e6; } .fb.off { background: var(--panel); }
+.fb span { display: block; font-size: 14px; color: var(--ink-2); }
+.fbs { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.hl { font-size: 24px; font-weight: 700; margin: 6px 0; }
+.hl2 { font-size: 18px; margin: 2px 0; } .hl2.cmp { color: var(--v3); }
+.stitle { font-size: 20px; font-weight: 700; color: var(--v44); margin-top: 12px; }
+.say { font-size: 19px; line-height: 1.45; }
+.hint.big { font-size: 17px; }
+#adv { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
+#adv > summary { font-weight: 700; cursor: pointer; font-size: 17px; }
+.advbody { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.advbody h4 { margin: 6px 0 0; }
+.frow .lbl { font-size: 13px; color: var(--ink-3); text-transform: uppercase; }
+#flow[hidden], #flow-badges[hidden] { display: none; }
+.fbox { overflow: hidden; }
+.fbox .fl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fbox .ft { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.farr { font-size: 13px; }
+@media (min-width: 1500px) { .fbox { font-size: 16px; } .fbox .ft { font-size: 18px; } }
+.fbox .fl, .fbox .ft { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }

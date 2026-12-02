@@ -231,7 +231,15 @@ def explain_v44(r, models, p3, st, cm, cfg, sp) -> dict:
         own = base["own"]
     else:
         own = max(ev.candidates, key=lambda c: (total[c.slot], -c.slot)).slot
-    voters = [[int(v["voter"]), int(v["cand"]), rnd(v["d"], 1), rnd(v["w"], 3), rnd(v["vote"], 3), rnd(v.get("lift"), 3)] for v in (info.voters if info else [])]
+    # company table cell used by each vote: entry zone z, raw share = frames with P near X / frames of X in z
+    z = cm.zone(*ev.entry_xy)
+
+    def share(x, p):
+        n = float(cm.N[z, x])
+        return rnd(float(cm.C[z, x, p]) / n, 3) if n > 0 else None
+
+    voters = [[int(v["voter"]), int(v["cand"]), rnd(v["d"], 1), rnd(v["w"], 3), rnd(v["vote"], 3), rnd(v.get("lift"), 3),
+               share(int(v["cand"]), int(v["voter"]))] for v in (info.voters if info else [])]
     sw = {"favourite": int(fav.slot), "favAway": rnd(fav.time_away(ev.t), 2), "gateOpen": bool(gate_open), "gap": rnd(gap, 3), "margin": sp.margin,
           "nearTie": bool(near_tie), "agree": info.agree if info else 0.0, "crowded": bool(getattr(info, "crowded", False)) if info else False,
           "crowdFactor": getattr(info, "crowd_factor", 1.0) if info else 1.0, "active": bool(active), "v3own": int(base["own"])}
@@ -244,6 +252,8 @@ def explain_v44(r, models, p3, st, cm, cfg, sp) -> dict:
             continue
         d = st.attack_dir[c.team]
         spots.append([int(c.slot), rnd(centre[0] + d * role.forward, 1), rnd(centre[1] + d * role.left, 1)])
+    nx, ny = cm.grid
+    sw["zone"] = [z // ny + 1, z % ny + 1, nx, ny]  # column, row, of nx, of ny
     return {"rule": base["rule"], "own": own, "rows": base["rows"], "p44": p44, "voters": voters, "sw": sw, "spots": spots,
             "centre": None if ev.centres.get(ev.team) is None else [rnd(ev.centres[ev.team][0]), rnd(ev.centres[ev.team][1])]}
 
@@ -350,7 +360,7 @@ def build(log=print) -> dict:
         "pitch": [m.pitch_length, m.pitch_width],
         "roster": roster,
         "params": {"v1": {"T": V1_T, "speed": 8.0, "cell": V1_CELL}, "v2": p2.as_dict(), "v3": p3.as_dict(), "v44": {**p3.as_dict(),
-                   "u_max": sp.u_max, "u_half": sp.u_half, "margin": sp.margin, "dist": cfg.dist}},
+                   "u_max": sp.u_max, "u_half": sp.u_half, "margin": sp.margin, "dist": cfg.dist, "qm_base": QM_BASE_M, "qm_cap": QM_CAP_M}},
         "ci": ci,
         "fields": list(FIELDS),
         "accuracy": acc,
@@ -553,7 +563,7 @@ def company_table(m, cm) -> dict:
         if lift is None:
             continue
         rows.append({"slot": p, "name": short_name(m.slots[p].name), "jersey": m.slots[p].jersey, "team": m.slots[p].team,
-                     "near": int(cm.C[z, x, p]), "lift": rnd(lift, 2)})
+                     "near": int(cm.C[z, x, p]), "share": rnd(float(cm.C[z, x, p]) / float(cm.N[z, x]), 3), "lift": rnd(lift, 2)})
     rows.sort(key=lambda r: -r["lift"])
     return {"player": short_name(m.slots[x].name), "jersey": m.slots[x].jersey, "zone_col": z // ny + 1, "zone_row": z % ny + 1,
             "nx": nx, "ny": ny, "frames": int(cm.N[z, x]), "radius": c42.radius, "rows": rows[:6]}
@@ -651,7 +661,7 @@ def flow_example(data: dict) -> dict:
                       "d": rnd(row["d"], 1), "r": rnd(row["r"], 1), "close": rnd(row["close"], 2), "v3": rnd(r[7], 2), "raw": rnd(r[1], 2),
                       "centred": rnd(r[2], 2), "u": rnd(r[3], 2), "add": rnd(r[4], 3), "total": rnd(r[5], 2)})
     voters = {}
-    for p, c, d, w, vote, lift in v["voters"]:
+    for p, c, d, w, vote, lift, _share in v["voters"]:
         voters.setdefault(p, {"name": f"{ro[p]['short']} ({ro[p]['jersey']})", "d": d})
     sw = v["sw"]
     return {"event": e["id"], "minute": rnd(e["t"] / 60, 1), "n_cands": len(v["cands"]), "team": "Senegal" if e["team"] == "home" else "Netherlands",

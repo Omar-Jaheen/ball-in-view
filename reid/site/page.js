@@ -203,7 +203,7 @@
   }
 
   function companyChart(el) {
-    const cm = S.company, rows = cm.rows, W = 1180, rh = 54, T = 10, L = 300, R = 120, H = T + rows.length * rh + 40;
+    const cm = S.company, rows = cm.rows, W = 1180, rh = 54, T = 10, L = 300, R = 380, H = T + rows.length * rh + 40;
     const mx = Math.max(2, ...rows.map((r) => r.lift));
     const x = (v) => L + (W - L - R) * v / mx;
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
@@ -212,7 +212,7 @@
       const y = T + i * rh, col = r.team === "home" ? "var(--home)" : "var(--away)";
       s += `<text x="${L - 16}" y="${y + 28}" font-size="21" text-anchor="end">${esc(r.name)} (${r.jersey}) <tspan font-size="15" fill="${INK2}">${r.team === "home" ? "Senegal" : "Netherlands"}</tspan></text>`;
       s += `<rect x="${x(0)}" y="${y + 6}" width="${x(r.lift) - x(0)}" height="32" rx="5" fill="${col}"/>`;
-      s += `<text x="${x(r.lift) + 12}" y="${y + 30}" font-size="21" font-weight="700">${r.lift.toFixed(2)}×</text>`;
+      s += `<text x="${x(r.lift) + 12}" y="${y + 30}" font-size="21" font-weight="700">${r.lift.toFixed(2)}×<tspan font-weight="400" fill="${INK2}"> · near him in ${(100 * r.share).toFixed(0)} % of frames</tspan></text>`;
     });
     el.innerHTML = s + "</svg>";
   }

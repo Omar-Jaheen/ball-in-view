@@ -71,8 +71,8 @@
 
   // ------------------------------------------------------------------ state
   const st = {
-    mode: "full", ver: "v3", view: "system", t: splitT, playing: false, speed: 1,
-    sel: null, picked: null, stopAt: null, tour: 0, tourItems: [], tourKind: "v44", step: 0, stepSel: null,
+    mode: "full", ver: "v44", view: "system", t: splitT, playing: false, speed: 1, cmp: false,
+    sel: null, picked: null, stopAt: null, tour: 0, tourItems: [], tourKind: "v44", step: 0,
   };
   const $ = (id) => document.getElementById(id);
   const store = {
@@ -198,7 +198,7 @@
   }
 
   function drawOverlay(e) {
-    if (st.step > 0 && st.stepSel === e.id && st.ver === "v44") { drawSteps(e); return; }
+    if (flowEv() === e) { drawFlow(e); return; }
     const ver = st.ver, d = e.v[ver], rows = cands(e, ver);
     if ($("ov-heat").checked) drawHeat(e);
     const show = $("ov-all").checked ? rows : rows.filter((c, i) => i < 3 || c.slot === e.truth || c.slot === d.guess);
@@ -244,7 +244,7 @@
     ctx.strokeStyle = "#c98500"; ctx.lineWidth = 1.5 * devicePixelRatio; ctx.stroke();
 
     const ovl = overlayActive();
-    if (ovl) drawOverlay(EV[st.sel]);
+    if (ovl && !flowEv()) drawOverlay(EV[st.sel]);
 
     // picked player's trail (last 10 s, truth positions)
     if (st.picked != null) {
@@ -258,8 +258,14 @@
     }
 
     const r = 10 * devicePixelRatio;
+    const fe = flowEv();
     for (let s = 0; s < NS; s++) {
       const inside = inCam(i, s);
+      if (fe) { // flowchart mode: everyone small and grey; the players who matter are drawn big by drawFlow
+        const p = st.view === "truth" || inside ? pos(i, s) : null;
+        if (p) dot(p[0], p[1], r * 0.55, "#b9b8b2", null, 0, 0.6);
+        continue;
+      }
       const col = TEAM[R[s].team];
       const picked = s === st.picked;
       if (st.view === "truth") {
@@ -284,16 +290,17 @@
         }
       }
     }
+    if (fe) drawFlow(fe);
     $("held-badge").hidden = !FR.held[i];
     $("clock").textContent = `${clock(st.t)}${st.t < splitT ? " · training part" : " · test part"}`;
     updateCounter();
   }
 
   function updateCounter() {
-    let n = 0, k = 0;
-    for (const e of EV) { if (e.t > st.t + 1e-6) break; n++; if (e.v[st.ver].ok) k++; }
+    let n = 0, k = 0, k3 = 0;
+    for (const e of EV) { if (e.t > st.t + 1e-6) break; n++; if (e.v[st.ver].ok) k++; if (e.v.v3.ok) k3++; }
     $("counter").innerHTML = n
-      ? `Re-entries so far: <b>${n}</b> · ${VNAME[st.ver]} right: <b>${k}</b> (${((100 * k) / n).toFixed(1)} %)`
+      ? `Re-entries so far: <b>${n}</b> · ${VNAME[st.ver]} right: <b>${k}</b> (${((100 * k) / n).toFixed(1)} %)${st.cmp && st.ver !== "v3" ? ` · V3: <b>${k3}</b> (${((100 * k3) / n).toFixed(1)} %)` : ""}`
       : `Test part starts at ${clock(splitT)}`;
   }
 
@@ -349,51 +356,38 @@
     }
   }
 
-  // ------------------------------------------------------------------ explanation
+  // ------------------------------------------------------------------ short explanation (V1–V3, Advanced)
   function sentence(e, ver) {
     const d = e.v[ver], rows = cands(e, ver), P = D.params[ver];
     const row = (s) => rows.find((c) => c.slot === s);
     const pt = isRel(ver) ? "predicted point" : "exit point";
-    if (ver === "v44" && d.rule === "score") return decision44(e);
+    if (ver === "v44" && (d.rule === "score" || d.rule === "group")) return decision44(e);
     let s = "";
     if (d.rule === "only") {
       s = `Only one ${TEAMNAME[e.team]} player was outside the camera: ${nm(d.guess)}. It must be him.`;
     } else if (d.rule === "qm_single") {
       const c = row(d.guess), qr = Math.min(3 + P.speed * c.away, 25);
-      s = `${nm(d.guess)} left ${f1(c.away)} s ago, ${f1(c.d)} m from the entry: inside his quick-match circle of ${f1(qr)} m (3 m + ${P.speed} m/s × ${f1(c.away)} s), and he left less than ${P.T} s ago. Nobody else fits, so the quick match names him.`;
+      s = `${nm(d.guess)} left ${f1(c.away)} s ago, ${f1(c.d)} m from the entry: inside his quick-match circle of ${f1(qr)} m. Nobody else fits, so the quick match names him.`;
     } else if (d.rule === "qm_closest") {
       const fits = rows.filter((c) => c.fit).sort((a, b) => a.d - b.d);
-      s = `${fits.length} players fit the quick match (left less than ${P.T} s ago, close to the entry): ${fits.map((c) => `${nm(c.slot)} at ${f1(c.d)} m`).join(", ")}. The closest ${pt} wins: ${nm(fits[0].slot)}.`;
+      s = `${fits.length} players fit the quick match: ${fits.map((c) => `${nm(c.slot)} at ${f1(c.d)} m`).join(", ")}. The closest ${pt} wins: ${nm(fits[0].slot)}.`;
     } else if (d.rule === "group") {
-      s = `${e.group} teammates came in on the same frame. On his own, the best answer was ${nm(d.own)}, but the group matching gave ${nm(d.own)} to another newcomer who fits him better, so this one is named ${nm(d.guess)} (no name is used twice).`;
+      s = `${e.group} teammates came in on the same frame. On his own, the best answer was ${nm(d.own)}, but the group matching gave ${nm(d.own)} to another newcomer, so this one is named ${nm(d.guess)}.`;
     } else if (ver === "v1") {
       const [a, b] = rows;
-      const fits = rows.filter((c) => c.fit).length;
-      s = `The quick match did not decide (${fits === 0 ? "nobody" : fits + " players"} fit${fits === 1 ? "s" : ""}). V1 then asks the heatmap only: "who is usually seen here?". ${nm(a.slot)}'s heatmap value at the entry is ${g3(a.heat)}${b ? `, ${nm(b.slot)}'s is ${g3(b.heat)}` : ""}. So V1 says ${nm(a.slot)}, whatever the distance (${nm(a.slot)} left ${f1(a.d)} m away${b ? `, ${nm(b.slot)} ${f1(b.d)} m` : ""}).`;
+      s = `The quick match did not decide, so V1 asks the heatmap only: ${nm(a.slot)} ${g3(a.heat)}${b ? `, ${nm(b.slot)} ${g3(b.heat)}` : ""}. V1 says ${nm(a.slot)}.`;
     } else {
       const [a, b] = rows;
-      const run = isRel(ver) && a.vx != null && Math.hypot(a.vx, a.vy) > 0.5 ? ` running at ${f1(Math.hypot(a.vx, a.vy))} m/s` : "";
-      s = `${nm(a.slot)} left ${a.away == null ? "(never seen)" : f1(a.away) + " s ago"}${run}; his ${pt} is ${f1(a.d)} m from the entry, ${a.d <= a.r ? "inside" : "outside"} his ${f1(a.r)} m circle, so his closeness is ${f2(a.close)}.`;
-      if (b) s += ` ${nm(b.slot)}'s ${pt} is ${f1(b.d)} m away (closeness ${f2(b.close)}).`;
-      const closest = rows.reduce((m, c) => ((c.close ?? -1) > (m.close ?? -1) ? c : m), rows[0]);
-      const hm = isRel(ver) ? "relative heatmap (his usual place in the team)" : "heatmap (where he is usually seen)";
-      if (closest.slot === a.slot) {
-        s += a.w < 0.1
-          ? ` The heatmap barely counts after ${f1(a.away)} s (w = ${f2(a.w)}), so distance decides: ${nm(a.slot)}.`
-          : ` He is also the closest; the ${hm} counts with w = ${f2(a.w)} (${g3(a.heat)}${b ? ` vs ${g3(b.heat)}` : ""}) and does not change that: ${nm(a.slot)}.`;
-      } else {
-        s += ` ${nm(closest.slot)} is closer (closeness ${f2(closest.close)}), but the ${hm} tips it: ${g3(a.heat)} for ${nm(a.slot)} vs ${g3(closest.heat)} for ${nm(closest.slot)}, with weight w = ${f2(a.w)}. So: ${nm(a.slot)}.`;
-      }
+      s = `${nm(a.slot)}'s ${pt} is ${f1(a.d)} m from the entry (closeness ${f2(a.close)})${b ? `; ${nm(b.slot)}'s is ${f1(b.d)} m (closeness ${f2(b.close)})` : ""}. With his usual place in the team (w = ${f2(a.w)}), ${VNAME[ver]} says ${nm(a.slot)}.`;
     }
-    return s + ` Truth: ${nm(e.truth)}, so ${VNAME[ver]} is ${d.ok ? "right" : "wrong"}.`;
+    return s;
   }
   function ruleName(e, ver) { const r = e.v[ver].rule; return ver === "v1" && r === "score" ? RULE_V1_SCORE : RULE[r]; }
 
+  // the full numbers table, in Advanced
   function explain() {
     const box = $("explain");
-    if (st.step > 0 && st.stepSel === st.sel && st.sel != null && st.ver === "v44") { box.innerHTML = ""; renderSteps(); return; }
-    $("steps").hidden = true;
-    if (st.sel == null) { box.innerHTML = `<p class="hint">Play, or use "re-entry ⏭" / "next mistake", or click a mark on the timeline. At each re-entry the decision is explained here.</p>`; return; }
+    if (st.sel == null) { box.innerHTML = `<p class="hint">Stop at a re-entry to see the numbers.</p>`; $("vcards").innerHTML = ""; return; }
     const e = EV[st.sel], ver = st.ver, d = e.v[ver];
     const rows = cands(e, ver);
     const cols = ver === "v1"
@@ -406,25 +400,25 @@
       const cls = [c.slot === e.truth ? "truth" : "", c.slot === d.guess ? "guess" : "", c.slot === d.guess && !d.ok ? "wrong" : ""].join(" ");
       t += `<tr class="${cls}"><td>${nm(c.slot)}${c.slot === e.truth ? " ✔truth" : ""}</td>${cols.map(([, fn]) => `<td>${fn(c)}</td>`).join("")}</tr>`;
     }
-    t += "</table>";
-    const allv = VERS.map((v) => `<span class="${e.v[v].ok ? "ok" : "bad"}">${VNAME[v]}: ${nm(e.v[v].guess)} ${e.v[v].ok ? "✓" : "✗"}</span>`).join("") +
-      `<span class="${e.lastSeenOk ? "ok" : "bad"}">Last seen ${e.lastSeenOk ? "✓" : "✗"}</span>`;
-    box.innerHTML = `
-      <h3>Re-entry at ${clock(e.t)} · ${TEAMNAME[e.team]}${e.held ? ' · <span class="badge held">frozen camera</span>' : ""}${e.group > 1 ? ` · group of ${e.group}` : ""}</h3>
-      <div class="verdict">${VNAME[ver]} said ${nm(d.guess)}: <span class="${d.ok ? "ok" : "bad"}">${d.ok ? "RIGHT" : "WRONG"}</span>${d.ok ? "" : ` (it was ${nm(e.truth)})`}</div>
-      <div class="rule">Rule used: ${ruleName(e, ver)}</div> <span class="hint">time away of the true player: ${f1(e.away)} s</span>
-      <div class="sentence">${sentence(e, ver)}</div>
-      ${ver === "v44" ? `<button id="step-open" class="stepbtn">Explain step by step ▶</button>` : `<button id="step-v44" class="stepbtn ghost">See how V4.4 decides this ▶</button>`}
-      <div class="allv">${allv}</div>
-      ${t}
-      <p class="hint">Candidates = ${TEAMNAME[e.team]} players outside the camera, sorted by ${ver === "v1" ? "heatmap value" : ver === "v44" ? "V4.4 total" : "score"}.${ver === "v44" ? " V3 (log) = V3's score as a log (nearer 0 = better); partners + = what the partner clue adds; total = V3 + partners." : ""} close = closeness (1 = at the centre of his circle). heat = heatmap value at the entry${ver === "v3" ? ", measured relative to the team centre" : ""}. w = how much the heatmap counts. prob = score shared out so all candidates add up to 100 %.${ver !== "v1" ? " When the quick match decides, the score is not used." : ""}</p>`;
-    const so = $("step-open"); if (so) so.onclick = openSteps;
-    const sv = $("step-v44"); if (sv) sv.onclick = () => { setVer("v44"); openSteps(); };
+    box.innerHTML = `<div class="rule">${VNAME[ver]} · rule used: ${ruleName(e, ver)}</div>${t}</table>
+      <p class="hint">Candidates = ${TEAMNAME[e.team]} players outside the camera. close = closeness (1 = centre of his circle); heat = heatmap value at the entry; w = how much the heatmap counts; prob = scores shared out to 100 %.${ver === "v44" ? " V3 (log) nearer 0 = better; partners + = what the partner clue adds; total = V3 + partners." : ""}</p>`;
+    vcards(e);
   }
 
-  // ------------------------------------------------------------------ V4.4 step by step
-  // Uses only the numbers build_data.py stored from reid/v44/model.py (p44, voters, sw, spots).
-  const SC = ["#7b2cbf", "#0f8b8d", "#b5651d"]; // colours of the (at most 3) candidates shown
+  // ------------------------------------------------------------------ V4.4 flowchart mode
+  // Same boxes as the presentation's flow chart. Every number comes from build_data.py (reid/v44/model.py).
+  const SC = ["#7b2cbf", "#0f8b8d", "#b5651d"]; // colours of the (at most 3) candidates shown big
+  const FLOW = [
+    ["Player enters", "a newcomer appears"],
+    ["Candidates", "same team, currently out"],
+    ["Quick match", "left < 2 s and inside the circle?"],
+    ["V3 score", "closeness × usual place"],
+    ["Partner clue", "partners on screen vote"],
+    ["Switches", "time gate · agreement · crowd"],
+    ["Total", "V3 + small weight × clue"],
+    ["Group naming", "several newcomers?"],
+    ["Name", "the highest total wins"],
+  ];
   function topCands(e) {
     let rows = cands(e, "v44").slice(0, 3);
     if (!rows.some((c) => c.slot === e.truth)) {
@@ -433,125 +427,262 @@
     }
     return rows;
   }
+  const isQM = (d) => d.rule === "only" || d.rule === "qm_single" || d.rule === "qm_closest";
+  const qmR = (away) => Math.min(D.params.v44.qm_base + D.params.v44.speed * away, D.params.v44.qm_cap);
+  const nmS = (s) => R[s].short;
   function decision44(e) {
     const d = e.v.v44, sw = d.sw, rows = cands(e, "v44"), top = rows[0];
-    if (!sw.gateOpen) return `V3's favourite, ${nm(sw.favourite)}, left only ${f1(sw.favAway)} s ago (less than ${GATE_S} s), so the time gate keeps the partners quiet: nothing is added and V3's evidence decides. V4.4 says ${nm(d.own)}.`;
-    if (!sw.nearTie) return `V3 is sure enough: its gap between first and second is ${f2(sw.gap)} (more than ${sw.margin}), so the partners are not asked. V4.4 says the same as V3: ${nm(d.own)}.`;
-    if (!sw.active) return `No partner of these candidates is on screen near the entry, so nothing is added. V4.4 says ${nm(d.own)}.`;
-    const ups = rows.filter((c) => c.p && Math.abs(c.p.add) >= 0.005).slice(0, 3).map((c) => `${R[c.slot].short} ${sg(c.p.add, 2)}`).join(", ");
+    if (!sw.gateOpen) return `V3's favourite, ${nm(sw.favourite)}, left only ${f1(sw.favAway)} s ago (less than ${GATE_S} s), so the partners stay quiet and V3's evidence decides: ${nm(d.own)}.`;
+    if (!sw.nearTie) return `V3 is sure enough (gap ${f2(sw.gap)} > ${sw.margin}), so the partners are not asked: ${nm(d.own)}.`;
+    if (!sw.active) return `No partner is on screen near the entry, so nothing is added: ${nm(d.own)}.`;
     const flipped = d.own !== sw.v3own;
-    let s = `V3 had a near-tie (gap ${f2(sw.gap)} ≤ ${sw.margin}) and its favourite left ${f1(sw.favAway)} s ago, so the partners are asked. They add: ${ups || "almost nothing"}. `;
-    s += flipped ? `That flips V3's answer (${nm(sw.v3own)}) to ${nm(top.slot)}, whose total is now highest (${sg(top.p.total)}).` : `V3's answer stays: ${nm(top.slot)} (total ${sg(top.p.total)}).`;
-    if (d.rule === "group") s += ` Then the group matching gave this newcomer ${nm(d.guess)}.`;
-    return s;
+    return flipped ? `The partners flip V3's near-tie from ${nm(sw.v3own)} to ${nm(top.slot)}.` : `The partners agree with V3: ${nm(top.slot)}.`;
   }
-  function openSteps() {
-    if (st.sel == null) return;
-    st.playing = false; st.stopAt = null; st.step = 1; st.stepSel = st.sel;
-    st.t = EV[st.sel].t; // stay exactly on the re-entry
-    syncButtons(); explain(); draw();
+  // voters (on-screen partners) of the shown candidates, as {p, d, votes: [[cand, vote, lift, share]]}
+  function voterList(e, top) {
+    const by = {};
+    for (const [p, c, dd, , vote, lift, share] of e.v.v44.voters || []) {
+      if (!top.some((q) => q.slot === c)) continue;
+      (by[p] = by[p] || { p, d: dd, votes: [] }).votes.push([c, vote, lift, share]);
+    }
+    return Object.values(by).sort((a, b) => a.d - b.d);
   }
-  function closeSteps() { st.step = 0; st.stepSel = null; $("steps").hidden = true; explain(); draw(); }
-  const STEPT = ["", "1 · What we know from training", "2 · What we measure now", "3 · What the partners say", "4 · Decision"];
-  function badge(on, text) { return `<span class="sbadge ${on ? "on" : "off"}">${on ? "ON" : "OFF"} · ${text}</span>`; }
-  function renderSteps() {
-    const e = EV[st.sel], d = e.v.v44, sw = d.sw, top = topCands(e), box = $("steps");
-    box.hidden = false;
-    const name = (s) => R[s].short;
-    const cd = (c) => `<span class="cdot" style="--c:${SC[top.indexOf(c)]}"></span>${nm(c.slot)}${c.slot === e.truth ? " ✔" : ""}`;
-    let html = `<div class="shead"><h3>Re-entry at ${clock(e.t)} · ${TEAMNAME[e.team]} · step ${st.step} of 4</h3>
-      <p class="snote">Showing the top ${top.length} candidates (✔ = the real player, shown only to check).</p></div>`;
-    const sec = (k, body) => (k > st.step ? "" : `<div class="sstep ${k === st.step ? "cur" : "done"}"><h4>${STEPT[k]}</h4>${k === st.step ? body : ""}</div>`);
-    // 1. training
-    const roleRows = top.map((c) => {
-      const ro = D.roles[c.slot] || {};
-      const prt = [...(ro.flank || []), ...(ro.line || [])].map(name).join(", ") || "–";
-      const opp = (ro.opponents || []).map(name).join(", ") || "–";
-      return `<tr><td>${cd(c)}</td><td>${ro.role || "–"}</td><td>${prt}</td><td>${opp}</td></tr>`;
+  function siblings(e) { return EV.filter((x) => x.f === e.f && x.team === e.team && x.id !== e.id); }
+
+  // each step: box lines (filled with this event's numbers), one plain sentence, and whether it applies
+  function flowSteps(e) {
+    const d = e.v.v44, sw = d.sw, rows = cands(e, "v44"), top = topCands(e), P = D.params.v44;
+    const qm = isQM(d), n = rows.length;
+    const skipQM = "not needed: the quick match decided";
+    const S = [];
+    // 1
+    S.push({ box: [clock(e.t), TEAMNAME[e.team], e.group > 1 ? `${e.group} at once` : "alone"],
+      say: `A ${TEAMNAME[e.team]} player comes into the picture at ${clock(e.t)}. The system does not know who he is yet.` });
+    // 2
+    S.push({ box: [`${n} out:`, ...top.map((c) => nmS(c.slot)), ...(n > top.length ? [`+ ${n - top.length} more`] : [])],
+      say: d.rule === "only" ? `Only one ${TEAMNAME[e.team]} player is outside the camera, so it must be him.`
+        : `${n} ${TEAMNAME[e.team]} players are outside the camera, so it is one of them. The ${top.length} most likely are drawn big.` });
+    // 3
+    const fits = rows.filter((c) => c.fit).sort((a, b) => a.d - b.d);
+    const quick = rows.filter((c) => c.away != null && c.away <= P.T).sort((a, b) => a.away - b.away);
+    if (d.rule === "only") S.push({ box: ["only one: not needed"], say: "Only one candidate: no check needed.", skip: true });
+    else if (fits.length) S.push({ box: ["yes", ...fits.slice(0, 2).map((c) => `${nmS(c.slot)} ${f1(c.away)} s, ${f1(c.d)} m`)],
+      say: fits.length === 1
+        ? `${nmS(fits[0].slot)} left ${f1(fits[0].away)} s ago and his predicted spot is ${f1(fits[0].d)} m away, inside his ${f1(qmR(fits[0].away))} m circle: quick match, done.`
+        : `${fits.length} players fit the quick match; the closest, ${nmS(fits[0].slot)} (${f1(fits[0].d)} m), wins.` });
+    else if (quick.length) { const c = quick[0]; S.push({ box: ["no", `${nmS(c.slot)} ${f1(c.d)} m > ${f1(qmR(c.away))} m`],
+      say: `${nmS(c.slot)} left only ${f1(c.away)} s ago, but ${f1(c.d)} m away: outside his ${f1(qmR(c.away))} m circle. No quick match.` }); }
+    else { const mn = Math.min(...rows.map((c) => (c.away == null ? 1e9 : c.away))); S.push({ box: ["no", `all away ${f1(mn)} s or more`],
+      say: `Nobody left less than ${P.T} s ago (the quickest left ${f1(mn)} s ago), so no quick match: go to the score.` }); }
+    // 4
+    if (qm) S.push({ box: [skipQM], say: "Not needed: the quick match already named him.", skip: true });
+    else S.push({ box: [...top.map((c) => `${nmS(c.slot)} ${c.p ? sg(c.p.v3) : "–"}`), `gap ${f2(sw.gap)} ${sw.nearTie ? "≤" : ">"} ${sw.margin}`],
+      say: `V3 scores each one (closeness × usual place in the team; nearer 0 = better). ${nmS(sw.favourite)} leads by ${f2(sw.gap)}: ${sw.nearTie ? `a near-tie (≤ ${sw.margin}), so the partners may help` : `clear (more than ${sw.margin}), so the partners are not needed`}.` });
+    // 5
+    const vl = voterList(e, top);
+    if (qm) S.push({ box: [skipQM], say: "Not needed: the quick match already named him.", skip: true });
+    else if (!vl.length) S.push({ box: ["no partner on screen"], say: `No partner of these players is on screen within ${P.dist} m of the entry, so there is no clue.` });
+    else {
+      const best = top.filter((c) => c.p).sort((a, b) => b.p.centred - a.p.centred)[0];
+      const flat = top.every((c) => !c.p || Math.abs(c.p.centred) < 0.005);
+      S.push({ box: top.map((c) => `${nmS(c.slot)} ${c.p ? sg(c.p.centred) : "–"}`),
+        say: `${vl.length} partner${vl.length > 1 ? "s" : ""} on screen near the entry vote "he usually stands next to me here". ` +
+          (flat ? "The votes do not separate the candidates (all 0.00)." : `Most support: ${nmS(best.slot)} (${sg(best.p.centred)}, centred so only differences count).`) });
+    }
+    // 6
+    const adds = sw.active && sw.agree > 0 && vl.length > 0; // the clue really changes the totals
+    if (qm) S.push({ box: [skipQM], say: "Not needed: the quick match already named him.", skip: true });
+    else {
+      const why = !sw.gateOpen ? `the time gate is off (${nmS(sw.favourite)} left only ${f1(sw.favAway)} s ago)`
+        : !sw.nearTie ? "V3 is not in a near-tie" : !vl.length ? "no partner is on screen" : !(sw.agree > 0) ? "the nearest partners disagree" : "";
+      S.push({ box: [`gate ${sw.gateOpen ? "ON" : "OFF"}`, `agreement ${sw.agree > 0 ? "ON" : "OFF"}`, `crowd ${sw.crowded ? "ON" : "OFF"}`],
+        say: adds ? "The switches allow it: the partner clue is used." : `The partner clue adds nothing: ${why}.`, badges: true });
+    }
+    // 7
+    if (qm) S.push({ box: [skipQM], say: "Not needed: the quick match already named him.", skip: true });
+    else {
+      const w = top.filter((c) => c.p).sort((a, b) => b.p.total - a.p.total)[0];
+      S.push({ box: top.map((c) => `${nmS(c.slot)} ${c.p ? sg(c.p.total) : "–"}`),
+        say: adds ? `Total = V3 score + weight × agreement × clue. ${nmS(w.slot)} has the highest total (${sg(w.p.total)}).`
+          : `Nothing is added, so total = V3 score. ${nmS(w.slot)} is highest (${sg(w.p.total)}).` });
+    }
+    // 8
+    if (e.group < 2) S.push({ box: ["alone: not needed"], say: "He came in alone: no group naming needed.", skip: true });
+    else {
+      const sib = siblings(e).map((x) => nmS(x.v.v44.guess));
+      S.push({ box: [`${e.group} came in`, d.own !== d.guess ? `own ${nmS(d.own)} → ${nmS(d.guess)}` : `keeps ${nmS(d.guess)}`],
+        say: `${e.group} teammates came in on the same frame, so they are named together and no name is used twice (the others: ${sib.join(", ")}). ` +
+          (d.own !== d.guess ? `On his own he would be ${nmS(d.own)}; the matching gives him ${nmS(d.guess)}.` : `His own best answer, ${nmS(d.guess)}, is kept.`) });
+    }
+    // 9
+    const v3 = e.v.v3;
+    S.push({ box: [`→ ${nmS(d.guess)}`, d.ok ? "✓ right" : `✗ it was ${nmS(e.truth)}`, ...(st.cmp ? [`V3: ${nmS(v3.guess)} ${v3.ok ? "✓" : "✗"}`] : [])],
+      say: `V4.4 names him ${nmS(d.guess)}. The truth is ${nmS(e.truth)}: ${d.ok ? "right" : "wrong"}.` + (st.cmp ? ` V3 said ${nmS(v3.guess)} (${v3.ok ? "right" : "wrong"}).` : "") });
+    return S;
+  }
+
+  function flowEv() { // the paused re-entry the flowchart is about (V4.4 only)
+    if (st.sel == null || st.playing || st.ver !== "v44") return null;
+    const e = EV[st.sel];
+    return Math.abs(st.t - e.t) < 0.1 ? e : null;
+  }
+  function headline(e) {
+    const d = e.v[st.ver];
+    let h = `<div class="hl">${clock(e.t)} · ${TEAMNAME[e.team]} · ${VNAME[st.ver]} said ${nmS(d.guess)} <span class="${d.ok ? "ok" : "bad"}">${d.ok ? "✓" : "✗"}</span></div>`;
+    if (!d.ok) h += `<div class="hl2">It was ${nmS(e.truth)}.</div>`;
+    if (st.cmp && st.ver !== "v3") h += `<div class="hl2 cmp">V3 said ${nmS(e.v.v3.guess)} <span class="${e.v.v3.ok ? "ok" : "bad"}">${e.v.v3.ok ? "✓" : "✗"}</span></div>`;
+    return h;
+  }
+  function badgeHtml(on, title, why) { return `<div class="fb ${on ? "on" : "off"}"><b>${on ? "ON" : "OFF"}</b> ${title}<span>${why}</span></div>`; }
+  function switchBadges(e) {
+    const sw = e.v.v44.sw;
+    const ag = sw.agree >= 1 ? "the nearest partners point at the same player" : sw.agree > 0 ? "they partly agree: half weight" : "they disagree, or too few: clue off";
+    return badgeHtml(sw.gateOpen, "Time gate", `${nmS(sw.favourite)} (V3's favourite) left ${f1(sw.favAway)} s ago: ${sw.gateOpen ? "≥" : "<"} ${GATE_S} s`) +
+      badgeHtml(sw.agree > 0, `Agreement ${f2(sw.agree)}`, ag) +
+      badgeHtml(sw.crowded, "Crowd", sw.crowded ? `many players near the entry: votes × ${sw.crowdFactor}` : "not crowded: votes count normally");
+  }
+  function shareTxt(lift, share) { return `${lift == null ? "–" : lift.toFixed(2) + "×"}${share == null ? "" : ` · near him in ${(100 * share).toFixed(0)} % of frames`}`; }
+
+  // the side panel: one headline, one sentence per step
+  function renderStory() {
+    const box = $("story"), strip = $("flow");
+    const fe = flowEv();
+    $("flow-badges").hidden = true;
+    if (st.sel == null || !(Math.abs(st.t - EV[st.sel].t) < 6)) {
+      strip.hidden = true;
+      box.innerHTML = `<p class="hint big">Press play, or <b>re-entry ⏭</b>. The simulator stops at each re-entry; then press <b>Next step ▶</b> to follow the flowchart.</p>`;
+      return;
+    }
+    const e = EV[st.sel];
+    if (!fe) {
+      strip.hidden = true;
+      box.innerHTML = headline(e) + (st.ver === "v44" ? "" : `<p class="say">${sentence(e, st.ver)}</p><p class="hint">The flowchart is for V4.4 (Advanced → Version).</p>`);
+      return;
+    }
+    const S = flowSteps(e), k = st.step;
+    // strip under the pitch
+    strip.hidden = false;
+    strip.innerHTML = FLOW.map(([t, g], i) => {
+      const cls = i + 1 === k ? "cur" : i + 1 < k ? "done" : "todo";
+      const lines = i + 1 <= k ? S[i].box : [g];
+      return `${i ? '<div class="farr">→</div>' : ""}<div class="fbox ${cls}${S[i].skip && i + 1 <= k ? " skip" : ""}" data-k="${i + 1}"><div class="ft">${t}</div>${lines.map((l) => `<div class="fl">${l}</div>`).join("")}</div>`;
     }).join("");
-    html += sec(1, `<table class="cands st"><tr><th>player</th><th>role (line, lane)</th><th>usual partners</th><th>direct opponents</th></tr>${roleRows}</table>
-      <p class="snote">◆ on the pitch = each player's usual spot in his team's shape, placed around where his team is now (✕ = team centre). Learned from the training part only.</p>`);
-    // 2. measure
-    const mRows = top.map((c) => `<tr><td>${cd(c)}</td><td>${f1(c.away)}</td><td>${f1(c.d)}</td><td>${f1(c.r)}</td><td>${f2(c.close)}</td><td>${c.p ? sg(c.p.v3) : "–"}</td></tr>`).join("");
-    html += sec(2, `<table class="cands st"><tr><th>player</th><th>away s</th><th>distance m</th><th>circle m</th><th>closeness</th><th>V3 score</th></tr>${mRows}</table>
-      <p class="snote">Square = exit point, arrow = where his running takes him (predicted spot), circle = how far he could have got. Distance = predicted spot → entry ★. V3 score = closeness combined with his usual place in the team (a log: nearer 0 = better).</p>`);
-    // 3. partners
-    const vs = (d.voters || []).filter((v) => top.some((c) => c.slot === v[1]));
-    const byVoter = {};
-    for (const [p, c, dd, , vote] of vs) (byVoter[p] = byVoter[p] || { d: dd, list: [] }).list.push(`${name(c)} ${sg(vote)}`);
-    const vlist = Object.entries(byVoter).map(([p, o]) => `<li><b>${nm(Number(p))}</b>, ${f1(o.d)} m away: ${o.list.join(" · ")}</li>`).join("") || "<li>no partner of these players is on screen near the entry</li>";
-    const cRows = top.map((c) => `<tr><td>${cd(c)}</td><td>${c.p ? sg(c.p.raw) : "–"}</td><td>${c.p ? sg(c.p.centred) : "–"}</td></tr>`).join("");
-    html += sec(3, `<div class="sbadges">${badge(sw.gateOpen, `time gate: ${name(sw.favourite)} left ${f1(sw.favAway)} s ago (${sw.gateOpen ? "≥" : "<"} ${GATE_S} s)`)}
-      ${badge(sw.nearTie, `near-tie: V3 gap ${f2(sw.gap)} (${sw.nearTie ? "≤" : ">"} ${sw.margin})`)}
-      ${badge(sw.agree > 0, `agreement ${f2(sw.agree)}`)}
-      ${badge(sw.crowded, sw.crowded ? `crowded: votes × ${sw.crowdFactor}` : "crowd: not crowded")}</div>
-      <ul class="vlist">${vlist}</ul>
-      <table class="cands st"><tr><th>player</th><th>partner clue</th><th>centred</th></tr>${cRows}</table>
-      <p class="snote">Lines = on-screen partners within ${D.params.v44.dist} m of the entry (dashed circle). Each votes "he usually stands next to me here" (+, thick line) or not (−, dashed). Centred = minus the average, so only differences between candidates count. The clue is used only when the time gate and the near-tie are both ON.</p>`);
-    // 4. decision
-    const qm = d.rule !== "score" && d.rule !== "group";
-    const dRows = top.map((c) => `<tr class="${c.slot === d.guess ? "guess" : ""}"><td>${cd(c)}</td><td>${c.p ? sg(c.p.v3) : "–"}</td><td>${c.p ? sg(c.p.add, 3) : "–"}</td><td><b>${c.p ? sg(c.p.total) : "–"}</b></td></tr>`).join("");
-    html += sec(4, `${qm ? "" : `<table class="cands st"><tr><th>player</th><th>V3 score</th><th>+ partners</th><th>= total</th></tr>${dRows}</table>`}
-      <div class="verdict">V4.4 says ${nm(d.guess)}: <span class="${d.ok ? "ok" : "bad"}">${d.ok ? "✓ RIGHT" : "✗ WRONG"}</span>${d.ok ? "" : ` (it was ${nm(e.truth)})`}</div>
-      <div class="sentence">${sentence(e, "v44").replace(/ Truth: .*$/, "")}</div>
-      ${qm ? "" : `<p class="snote">+ partners = weight u × agreement × centred clue. The weight u grows with time away, up to ${D.params.v44.u_max}.</p>`}`);
-    html += `<div class="sbtns"><button id="s-prev" ${st.step === 1 ? "disabled" : ""}>◀ back</button>${st.step < 4 ? `<button id="s-next" class="stepbtn">Next step ▶</button>` : ""}<button id="s-close">✕ close</button></div>`;
-    box.innerHTML = html;
-    $("s-prev").onclick = () => { st.step = Math.max(1, st.step - 1); renderSteps(); draw(); };
-    if ($("s-next")) $("s-next").onclick = () => { st.step = Math.min(4, st.step + 1); renderSteps(); draw(); };
-    $("s-close").onclick = closeSteps;
-    box.scrollIntoView({ block: "start" }); // the side panel may be scrolled down (tour cards above)
+    for (const b of strip.querySelectorAll(".fbox")) b.onclick = () => setStep(Number(b.dataset.k));
+    // side panel
+    let h = headline(e);
+    if (k === 0) h += `<p class="say">The players who matter are drawn big; everyone else is faded. Press <b>Next step ▶</b> (N) to go through the flowchart one box at a time.</p>`;
+    else {
+      h += `<div class="stitle">Step ${k} of 9 · ${FLOW[k - 1][0]}</div><p class="say">${S[k - 1].say}</p>`;
+      if (k === 5 && !S[4].skip) {
+        const vl = voterList(e, topCands(e)), z = e.v.v44.sw.zone;
+        if (vl.length) h += `<ul class="vlist">${vl.map((v) => `<li><b>${nmS(v.p)}</b> (${f1(v.d)} m): ${v.votes.map(([c, vote, lift, share]) => `for <span style="color:${SC[topCands(e).findIndex((q) => q.slot === c)]}">${nmS(c)}</span> ${shareTxt(lift, share)}`).join("; ")}</li>`).join("")}</ul>
+          <p class="hint">Company table for the entry's zone (column ${z[0]} of ${z[2]}, row ${z[1]} of ${z[3]}): 1.8× = near him almost twice as often as usual there.</p>`;
+      }
+      if (k === 6 && S[5].badges) { h += `<div class="fbs">${switchBadges(e)}</div>`; $("flow-badges").innerHTML = switchBadges(e); $("flow-badges").hidden = false; }
+    }
+    h += `<div class="sbtns"><button id="s-prev" ${k === 0 ? "disabled" : ""}>◀ back</button>${k < 9 ? `<button id="s-next" class="stepbtn">Next step ▶</button>` : `<button id="s-again">↺ start again</button>`}</div>`;
+    box.innerHTML = h;
+    $("s-prev").onclick = () => setStep(k - 1);
+    if ($("s-next")) $("s-next").onclick = () => setStep(k + 1);
+    if ($("s-again")) $("s-again").onclick = () => setStep(0);
   }
-  function diamond(x, y, r, col) {
-    ctx.beginPath(); ctx.moveTo(X(x), Y(y) - r); ctx.lineTo(X(x) + r, Y(y)); ctx.lineTo(X(x), Y(y) + r); ctx.lineTo(X(x) - r, Y(y)); ctx.closePath();
-    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  function refreshSide() { renderStory(); explain(); syncStrip(); }
+  let stripShown = false;
+  function syncStrip() { // the pitch must be re-measured when the flowchart strip appears or goes
+    const now = !$("flow").hidden;
+    if (now !== stripShown) { stripShown = now; requestAnimationFrame(resize); }
   }
-  function cross(x, y, col) {
-    const r = 8 * devicePixelRatio;
-    ctx.strokeStyle = col; ctx.lineWidth = 3 * devicePixelRatio;
-    ctx.beginPath(); ctx.moveTo(X(x) - r, Y(y) - r); ctx.lineTo(X(x) + r, Y(y) + r); ctx.moveTo(X(x) + r, Y(y) - r); ctx.lineTo(X(x) - r, Y(y) + r); ctx.stroke();
+  function setStep(k) { st.step = Math.max(0, Math.min(9, k)); renderStory(); syncStrip(); draw(); }
+
+  // ------------------------------------------------------------------ flowchart drawing on the pitch
+  function tag(x, y, text, color, size, align) { // bold text with a white halo, readable on a projector
+    const dp = devicePixelRatio;
+    ctx.font = `700 ${size * dp}px Segoe UI, sans-serif`; ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 5 * dp; ctx.strokeStyle = "rgba(255,255,255,0.92)"; ctx.lineJoin = "round"; ctx.strokeText(text, x, y);
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
   }
-  function drawSteps(e) {
-    const d = e.v.v44, top = topCands(e), k = st.step, dp = devicePixelRatio;
-    if (k === 1) {
-      if (e.centre) { cross(e.centre[0], e.centre[1], "#52514e"); label(X(e.centre[0]) + 12 * dp, Y(e.centre[1]) + 14 * dp, "team centre", "#52514e", 14, "left"); }
-      top.forEach((c, j) => {
-        const sp = (d.spots || []).find((q) => q[0] === c.slot); if (!sp) return;
-        if (e.centre) line([e.centre, [sp[1], sp[2]]], SC[j], 2 * dp, [6, 5]);
-        diamond(sp[1], sp[2], 13 * dp, SC[j]);
-        label(X(sp[1]) + 16 * dp, Y(sp[2]), `${R[c.slot].jersey} ${R[c.slot].short}: usual spot`, SC[j], 15, "left");
-      });
-    } else if (k === 2) {
+  function sq(c, col, s) { ctx.fillStyle = col; ctx.fillRect(X(c.ex) - s / 2, Y(c.ey) - s / 2, s, s); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(X(c.ex) - s / 2, Y(c.ey) - s / 2, s, s); }
+  function drawFlow(e) {
+    const d = e.v.v44, top = topCands(e), k = st.step, dp = devicePixelRatio, rows = cands(e, "v44");
+    const colOf = (c) => SC[top.indexOf(c)];
+    const pred = (c) => (c.px != null ? [c.px, c.py] : [c.ex, c.ey]);
+    const exitTag = (c, j, extra) => tag(X(c.ex) + 12 * dp, Y(c.ey) - 16 * dp, `${nmS(c.slot)}${extra ? " " + extra : ""}`, SC[j], 18, "left");
+    const runArrow = (c, j) => { const [px, py] = pred(c); if (Math.hypot(px - c.ex, py - c.ey) > 0.05) arrow(c.ex, c.ey, px, py, SC[j]); dot(px, py, 6 * dp, SC[j], "#fff", 2); };
+    const voters = (withVotes) => {
+      const at = Object.fromEntries((e.partners || []).map(([p, x, y]) => [p, [x, y]]));
+      for (const v of voterList(e, top)) {
+        const xy = at[v.p]; if (!xy) continue;
+        const pos = v.votes.some((q) => q[1] > 0);
+        line([xy, [e.x, e.y]], "#3d3c39", (pos ? 3.5 : 1.8) * dp, pos ? [] : [6, 5]);
+        dot(xy[0], xy[1], 13 * dp, TEAM[R[v.p].team], "#0b0b0b", 3); label(X(xy[0]), Y(xy[1]), String(R[v.p].jersey), "#fff", 13);
+        tag(X(xy[0]), Y(xy[1]) + 24 * dp, nmS(v.p), "#0b0b0b", 16);
+        if (withVotes) v.votes.forEach(([c, vote], i) => tag(X(xy[0]), Y(xy[1]) + (44 + 19 * i) * dp, `${nmS(c)} ${sg(vote)}`, SC[top.findIndex((q) => q.slot === c)], 14));
+      }
+    };
+    if (k === 0) { // overview: only the players who matter
       top.forEach((c, j) => {
         if (c.ex == null) return;
-        const px = c.px != null ? c.px : c.ex, py = c.px != null ? c.py : c.ey;
+        const [px, py] = pred(c);
         if (c.r != null) { ctx.beginPath(); ctx.arc(X(px), Y(py), c.r * K, 0, 2 * Math.PI); ctx.strokeStyle = SC[j]; ctx.lineWidth = 2.5 * dp; ctx.stroke(); }
-        if (Math.hypot(px - c.ex, py - c.ey) > 0.05) arrow(c.ex, c.ey, px, py, SC[j]);
-        dot(px, py, 5 * dp, SC[j]);
-        line([[px, py], [e.x, e.y]], SC[j], 1.5 * dp, [4, 4]);
-        const s = 11 * dp; ctx.fillStyle = SC[j]; ctx.fillRect(X(c.ex) - s / 2, Y(c.ey) - s / 2, s, s);
-        label(X(c.ex) + 10 * dp, Y(c.ey) - 12 * dp, `${R[c.slot].jersey}: left ${f1(c.away)} s ago`, SC[j], 15, "left");
-        label((X(px) + X(e.x)) / 2, (Y(py) + Y(e.y)) / 2 - 10 * dp, `${f1(c.d)} m`, SC[j], 15);
+        runArrow(c, j); sq(c, SC[j], 14 * dp); exitTag(c, j, st.cmp && c.slot === e.v.v3.guess ? "(V3's pick)" : "");
       });
+      if (d.sw.active) voters(false);
+    } else if (k === 1) {
+      tag(X(e.x), Y(e.y) - 34 * dp, `Who is this? (${TEAMNAME[e.team]})`, "#0b0b0b", 22);
+    } else if (k === 2) {
+      for (const c of rows) {
+        if (c.ex == null) continue;
+        const j = top.indexOf(c);
+        if (j < 0) { sq(c, "#8a8984", 9 * dp); tag(X(c.ex) + 9 * dp, Y(c.ey) - 11 * dp, nmS(c.slot), "#8a8984", 13, "left"); }
+      }
+      top.forEach((c, j) => { if (c.ex != null) { sq(c, SC[j], 15 * dp); exitTag(c, j, c.away == null ? "" : `· out ${f1(c.away)} s`); } });
     } else if (k === 3) {
-      const at = Object.fromEntries((e.partners || []).map(([p, x, y]) => [p, [x, y]]));
+      top.forEach((c, j) => {
+        if (c.ex == null) return;
+        sq(c, SC[j], 14 * dp);
+        if (c.away != null && c.away <= D.params.v44.T) {
+          const [px, py] = pred(c), r = qmR(c.away);
+          runArrow(c, j);
+          ctx.beginPath(); ctx.arc(X(px), Y(py), r * K, 0, 2 * Math.PI); ctx.strokeStyle = SC[j]; ctx.lineWidth = 3 * dp; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+          exitTag(c, j, `${f1(c.away)} s ✓ · ${f1(c.d)} m ${c.fit ? "≤" : ">"} ${f1(r)} m ${c.fit ? "✓" : "✗"}`);
+        } else exitTag(c, j, `left ${c.away == null ? "–" : f1(c.away)} s ago ✗ (> ${D.params.v44.T} s)`);
+      });
+    } else if (k === 4 || k === 7) {
+      const best = Math.max(...top.map((c) => (c.p ? (k === 4 ? c.p.v3 : c.p.total) : -1e9)));
+      top.forEach((c, j) => {
+        if (c.ex == null) return;
+        const [px, py] = pred(c);
+        if (k === 4) {
+          if (c.r != null) { ctx.beginPath(); ctx.arc(X(px), Y(py), c.r * K, 0, 2 * Math.PI); ctx.strokeStyle = SC[j]; ctx.lineWidth = 2.5 * dp; ctx.stroke(); }
+          runArrow(c, j);
+          line([[px, py], [e.x, e.y]], SC[j], 1.8 * dp, [5, 5]);
+          tag((X(px) + X(e.x)) / 2, (Y(py) + Y(e.y)) / 2 - 12 * dp, `${f1(c.d)} m`, SC[j], 16);
+        }
+        sq(c, SC[j], 14 * dp);
+        const v = c.p ? (k === 4 ? c.p.v3 : c.p.total) : null;
+        exitTag(c, j, v == null ? "" : sg(v));
+        if (k === 7 && v != null) { // small bar: length relative to the best total (exp of the gap)
+          const L = 90 * dp * Math.exp(v - best), bx = X(c.ex) + 12 * dp, by = Y(c.ey) + 2 * dp;
+          ctx.fillStyle = "#e4e3df"; ctx.fillRect(bx, by, 90 * dp, 12 * dp);
+          ctx.fillStyle = SC[j]; ctx.fillRect(bx, by, L, 12 * dp);
+        }
+      });
+    } else if (k === 5) {
+      top.forEach((c, j) => { if (c.ex != null) { sq(c, SC[j], 14 * dp); exitTag(c, j, c.p ? `clue ${sg(c.p.centred)}` : ""); } });
       ctx.beginPath(); ctx.arc(X(e.x), Y(e.y), D.params.v44.dist * K, 0, 2 * Math.PI); ctx.strokeStyle = "rgba(194,37,92,0.55)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5 * dp; ctx.stroke(); ctx.setLineDash([]);
-      const seen = new Set();
-      for (const [p, c, , , vote] of d.voters || []) {
-        const j = top.findIndex((q) => q.slot === c); if (j < 0 || !at[p]) continue;
-        line([at[p], [e.x, e.y]], SC[j], (vote > 0 ? 4 : 1.5) * dp, vote > 0 ? [] : [5, 5]);
-      }
-      for (const [p] of d.voters || []) {
-        if (seen.has(p) || !at[p]) continue; seen.add(p);
-        const [x, y] = at[p];
-        dot(x, y, 12 * dp, TEAM[R[p].team], "#0b0b0b", 3); label(X(x), Y(y), String(R[p].jersey), "#fff", 13);
-        label(X(x), Y(y) + 22 * dp, R[p].short, "#0b0b0b", 14);
-      }
-    } else {
-      top.forEach((c, j) => { if (c.ex != null) { const s = 11 * dp; ctx.fillStyle = SC[j]; ctx.fillRect(X(c.ex) - s / 2, Y(c.ey) - s / 2, s, s); label(X(c.ex) + 10 * dp, Y(c.ey) - 12 * dp, `${R[c.slot].jersey} ${R[c.slot].short}`, SC[j], 15, "left"); } });
-      label(X(e.x), Y(e.y) - 32 * dp, `V4.4: ${R[d.guess].short} ${d.ok ? "✓" : "✗"}`, d.ok ? "#0ca30c" : "#d03b3b", 24);
+      voters(false); // the votes themselves are listed in the side panel
+    } else if (k === 6) {
+      top.forEach((c, j) => { if (c.ex != null) { sq(c, SC[j], 12 * dp); exitTag(c, j, ""); } });
+    } else if (k === 8) {
+      for (const x of siblings(e)) { star(x.x, x.y, 13 * dp, "#52514e"); tag(X(x.x), Y(x.y) - 26 * dp, `${nmS(x.v.v44.guess)} ${x.v.v44.ok ? "✓" : "✗"}`, "#52514e", 17); }
+      if (e.group > 1) tag(X(e.x), Y(e.y) - 34 * dp, `this one: ${nmS(d.guess)}`, "#0b0b0b", 20);
+    } else if (k === 9) {
+      const t = rows.find((c) => c.slot === e.truth);
+      if (!d.ok && t && t.ex != null) { sq(t, "#0ca30c", 15 * dp); tag(X(t.ex) + 12 * dp, Y(t.ey) - 16 * dp, `${nmS(t.slot)}: the real player`, "#0ca30c", 18, "left"); }
+      tag(X(e.x), Y(e.y) - 36 * dp, `V4.4: ${nmS(d.guess)} ${d.ok ? "✓" : "✗"}`, d.ok ? "#0ca30c" : "#d03b3b", 26);
+      if (st.cmp) tag(X(e.x), Y(e.y) + 36 * dp, `V3: ${nmS(e.v.v3.guess)} ${e.v.v3.ok ? "✓" : "✗"}`, VCOL.v3, 20);
     }
-    star(e.x, e.y, 15 * dp, "#0b0b0b");
+    star(e.x, e.y, (k === 1 ? 20 : 16) * dp, "#0b0b0b");
   }
 
 
@@ -561,7 +692,7 @@
     st.sel = id; st.playing = false; st.stopAt = null; st.step = 0;
     st.t = e.t;
     if (opts && opts.pick) { st.picked = e.truth; $("player").value = String(e.truth); listPlayerEvents(); }
-    syncButtons(); draw(); drawScrub(); drawStrip(); explain();
+    syncButtons(); draw(); drawScrub(); drawStrip(); refreshSide();
   }
   function step(dir, pred) {
     const list = FILT.filter((e) => (pred ? pred(e) : true));
@@ -578,13 +709,16 @@
     let t1 = Math.min(tMax, t0 + dt * st.speed);
     if (st.stopAt != null && t0 < st.stopAt && t1 >= st.stopAt) {
       t1 = st.stopAt; st.playing = false; st.stopAt = null;
-      explain();
+      if (st.mode === "tour" && st.sel != null) st.step = 1;
+      st.t = t1; refreshSide();
     } else if ($("autopause").checked && st.mode === "full") {
       const e = FILT.find((x) => x.t > t0 && x.t <= t1);
-      if (e) { t1 = e.t; st.playing = false; st.sel = e.id; explain(); }
+      if (e) { t1 = e.t; st.playing = false; st.sel = e.id; st.step = 0; st.t = t1; refreshSide(); }
     }
     if (t1 >= tMax) st.playing = false;
     st.t = t1;
+    const win = st.sel != null && Math.abs(st.t - EV[st.sel].t) < 6;
+    if (win !== st.win) { st.win = win; renderStory(); syncStrip(); }
     syncButtons(); draw(); drawScrub(); drawStrip();
   }
   function tick(now) {
@@ -593,7 +727,7 @@
     advance(dt);
     requestAnimationFrame(tick);
   }
-  function togglePlay() { st.playing = !st.playing; if (st.playing && st.step) { st.step = 0; explain(); } if (st.playing && st.t >= tMax) st.t = tLo(); syncButtons(); }
+  function togglePlay() { st.playing = !st.playing; st.step = 0; if (st.playing && st.t >= tMax) st.t = tLo(); syncButtons(); renderStory(); syncStrip(); draw(); }
 
   // ------------------------------------------------------------------ tour
   function buildTour() {
@@ -663,7 +797,7 @@
       $("tour-title").textContent = it.x.title;
       $("tour-narr").textContent = it.x.narration;
       setVer("v44", true);
-      if (it.id == null) { $("vcards").innerHTML = ""; st.sel = null; explain(); draw(); return; }
+      if (it.id == null) { $("vcards").innerHTML = ""; st.sel = null; refreshSide(); draw(); return; }
       vcards(EV[it.id]);
       play(EV[it.id].t, it.id);
       return;
@@ -671,7 +805,7 @@
     $("tour-title").textContent = `${it.h.cat}. ${it.h.title}`;
     if (it.id == null) {
       $("tour-narr").innerHTML = `<span class="missing-note">No real test event fits this category, so none is shown. ${it.h.missing || ""}</span>`;
-      $("vcards").innerHTML = ""; st.sel = null; explain(); draw(); return;
+      $("vcards").innerHTML = ""; st.sel = null; refreshSide(); draw(); return;
     }
     let narr = it.h.narration[it.k];
     if (it.h.note) narr += ` (Note: ${it.h.note})`;
@@ -685,22 +819,19 @@
     if (e) st.picked = e.truth;
     $("player").value = st.picked == null ? "" : String(st.picked);
     st.view = "truth";
-    $("ov-circles").checked = true; $("ov-heat").checked = true;
     st.t = Math.max(tMin0, tStop - 5);
     if (st.t < splitT) $("show-train").checked = true;
     st.stopAt = tStop; st.speed = 1; $("speed").value = "1"; st.playing = true;
-    syncButtons(); listPlayerEvents(); explain(); draw(); drawScrub(); drawStrip();
+    syncButtons(); listPlayerEvents(); refreshSide(); draw(); drawScrub(); drawStrip();
   }
 
   // ------------------------------------------------------------------ controls
   function setVer(v, quiet) {
     st.ver = v;
-    syncButtons(); refilter(); listPlayerEvents(); draw(); drawStrip(); explain();
-    if (!quiet && st.mode === "tour" && st.sel != null) vcards(EV[st.sel]);
+    syncButtons(); refilter(); listPlayerEvents(); draw(); drawStrip(); refreshSide();
   }
   function setMode(m) {
     st.mode = m;
-    $("full-side").hidden = m !== "full";
     $("tour-side").hidden = m !== "tour";
     history.replaceState(null, "", "#mode=" + m + (m === "tour" && st.tourKind === "old" ? "&old=1" : ""));
     if (m === "tour") { buildTour(); startTour(st.tour || 0); }
@@ -712,15 +843,19 @@
     for (const b of document.querySelectorAll("#ver-seg button")) b.classList.toggle("on", b.dataset.ver === st.ver);
     for (const b of document.querySelectorAll("#view-seg button")) b.classList.toggle("on", b.dataset.view === st.view);
     $("play").textContent = st.playing ? "⏸" : "▶";
-    $("legend").textContent = st.view === "truth"
-      ? "Truth: every player at his real position; bright = inside the camera, faded = outside. Blue = Senegal, orange = Netherlands."
-      : "What the system sees: players inside the camera, numbered with the name the system gave them (red ring = wrong name); faded = where an out player was last seen.";
+    $("cmp-v3").checked = st.cmp;
+    $("legend").textContent = flowEv()
+      ? "★ = the newcomer · squares = candidates' exit points · big dots = partners on screen · grey = everyone else"
+      : st.view === "truth"
+      ? "Truth: every player where he really is. Bright = in the camera. Blue = Senegal, orange = Netherlands."
+      : "What the system sees: numbers = the names it gave (red ring = wrong name).";
   }
 
   for (const b of document.querySelectorAll(".tab")) b.onclick = () => setMode(b.dataset.mode);
   for (const b of document.querySelectorAll("#ver-seg button")) b.onclick = () => setVer(b.dataset.ver);
   for (const b of document.querySelectorAll("#view-seg button")) b.onclick = () => { st.view = b.dataset.view; syncButtons(); draw(); };
   for (const id of ["ov-circles", "ov-all", "ov-heat"]) $(id).onchange = draw;
+  $("cmp-v3").onchange = () => { st.cmp = $("cmp-v3").checked; updateCounter(); renderStory(); draw(); };
   for (const id of ["f-rule", "f-away", "f-ok", "f-held", "f-group", "f-v2v3"]) $(id).onchange = refilter;
   $("show-train").onchange = () => { if (!$("show-train").checked && st.t < splitT) st.t = splitT; drawScrub(); draw(); };
   $("play").onclick = togglePlay;
@@ -760,8 +895,9 @@
     else if (e.key === "b" || e.key === "B") $("bookmark").click();
     else if (e.key === "1" || e.key === "2" || e.key === "3") setVer("v" + e.key);
     else if (e.key === "4") setVer("v44");
-    else if ((e.key === "n" || e.key === "N") && st.step && st.step < 4) $("s-next").click();
-    else if (e.key === "Escape" && st.step) closeSteps();
+    else if ((e.key === "n" || e.key === "N") && flowEv()) setStep(st.step + 1);
+    else if (e.key === "Backspace" && flowEv()) { setStep(st.step - 1); e.preventDefault(); }
+    else if (e.key === "Escape" && flowEv()) setStep(0);
     else if (e.key === "t" || e.key === "T") { st.view = st.view === "truth" ? "system" : "truth"; syncButtons(); draw(); }
   });
   window.addEventListener("resize", resize);
@@ -770,7 +906,7 @@
   window.SIMCHECK = {
     accuracy: () => Object.fromEntries(VERS.map((v) => [v, +((100 * EV.filter((e) => e.v[v].ok).length) / EV.length).toFixed(1)])),
     sentence: (id, v) => sentence(EV[id], v),
-    jumpTo, setVer, setMode, startTour, openSteps, state: st,
+    jumpTo, setVer, setMode, startTour, setStep, flowSteps: (id) => flowSteps(EV[id]), state: st,
     advance: (sec) => { for (let k = 0; k < sec * 20; k++) advance(0.05); return [st.playing, st.t, st.sel]; },
   };
 
@@ -789,7 +925,7 @@
       setMode("tour");
     } else setMode("full");
   }
-  syncButtons(); refilter(); resize(); explain();
+  syncButtons(); refilter(); resize(); refreshSide();
   applyHash();
   window.addEventListener("hashchange", applyHash);
   requestAnimationFrame(tick);

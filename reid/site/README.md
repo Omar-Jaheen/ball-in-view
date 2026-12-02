@@ -59,76 +59,54 @@ by hand. Each chart or number has a "What this means" line. `index.html#simulato
 
 ## The simulator (`sim.html`, also in the Simulator tab)
 
+It tells one story per re-entry, following the same flowchart as the presentation's
+"How V4.4 works" slide. V4.4 is the default version.
+
 ### Top bar
 
 | Control | What it does |
 | --- | --- |
 | Full match / Tour | switch between the two modes |
-| Version V1 / V2 / V3 / V4.4 (keys 1, 2, 3, 4) | which version decides the re-entries: the timeline marks, the names on the pitch, the counter and the explanation all follow it |
-| View: What the system sees / Truth (key T) | see below |
-| Overlays: circles / all candidates / heatmaps (top 2) | what is drawn at a re-entry |
-| Counter (top right) | re-entries so far in the test part, and how many the selected version got right |
+| Compare with V3 | also show V3's answer: in the headline, the counter and the last step |
+| What the system sees / Truth (key T) | system: players in the camera with the names the system gave them (red ring = wrong name); truth: every player where he really is |
+| Counter (top right) | re-entries so far in the test part, and how many V4.4 got right |
 
-The two views:
+Below the pitch: ▶ / ⏸ (Space), speed, ⏮ re-entry / re-entry ⏭ (← →), next mistake (M),
+auto-pause, and the timeline (green = right, red = wrong).
 
-- **What the system sees:** only the players inside the camera, numbered with the name the system
-  gave them. A red ring means a wrong name. Players outside the camera appear as faded markers at
-  the point where they were last seen.
-- **Truth:** every player at his real position. Bright means inside the camera, faded means
-  outside.
+### Flowchart mode (V4.4)
 
-### Full match mode
+When the simulator stops at a re-entry:
 
-| Control | What it does |
-| --- | --- |
-| ▶ / ⏸ (Space) | play / pause |
-| 0.5× 1× 2× 4× 8× | playback speed |
-| ⏮ re-entry / re-entry ⏭ (← →) | jump to the previous / next re-entry (only the ones that match the filters) |
-| next mistake (M) | next re-entry the selected version got wrong |
-| auto-pause | stop at every re-entry and explain it |
-| training part | also show the first 70 % of the half (5 frames per second, for context) |
-| ☆ bookmark (B) | save this moment (or the re-entry you are on) to **My highlights** |
-| Timeline | click or drag to move. Marks are re-entries: green = right, red = wrong for the selected version |
-| Find re-entries | filter by rule, time away, right/wrong, camera held, group entry, "V2 wrong but V3 right" |
-| Player (or click a player on the pitch) | draws his 10 s trail, shows his stays in the camera on a strip, and lists his re-entries (click one to jump there) |
-| Frozen camera badge | shown when the camera is held at that moment |
+- Everyone else turns small and grey. Only the players who matter are drawn big, with their
+  names: the newcomer (★), the top 2–3 candidates (exit point, running arrow, predicted spot,
+  circle) and the partners on screen whose votes the partner clue uses (line to the entry).
+- A strip of 9 boxes appears under the pitch: Player enters → Candidates → Quick match → V3 score
+  → Partner clue → Switches → Total → Group naming → Name.
+- **Next step ▶** (key N) lights up one box at a time and fills it with this event's numbers.
+  The pitch then shows only what that box uses. ◀ back (Backspace) goes back, Esc returns to the
+  overview, and clicking a box jumps to it.
+- The side panel gives a one-line headline (for example "33:27 · Netherlands · V4.4 said Aké ✓")
+  and one plain sentence per step. Steps that don't apply say so in one line ("alone: not
+  needed", "not needed: the quick match decided").
+- Partner clue: each vote is listed as lift and raw share, for example "1.55× · near him in 91 %
+  of frames", with the zone of the company table it comes from (the entry's zone).
+- Switches: three ON/OFF badges (time gate, agreement, crowd), each with a one-line reason.
+- Total: a small bar per candidate, its length relative to the best total.
 
-At a re-entry, the right-hand panel shows:
+All numbers come from `data/sim_data.js`, which `build_data.py` fills from the V4.4 code
+(`reid/v44/model.py`). Nothing is re-decided in the browser.
 
-- who was predicted and the truth, right or wrong;
-- which rule decided;
-- a plain-English explanation built from the stored numbers;
-- every version's answer;
-- a table of all candidates with their numbers: time away, speed (V3), distance, circle radius,
-  closeness, heatmap value, weight w, score and probability.
+### Advanced (collapsed, at the bottom of the side panel)
 
-On the pitch, the re-entry overlays are:
-
-- the entry point (star);
-- each candidate's exit point (square);
-- for V3, the running arrow and the predicted point;
-- the reach circles: for V1, the dashed quick-match circle;
-- the team centre (V3);
-- the heatmaps of the top 2 candidates. For V3 these are the relative heatmaps, placed on the team
-  centre.
-
-### Step-by-step explanation (V4.4)
-
-At any paused re-entry with **V4.4** selected (in the tour or in Full match), press **Explain step
-by step ▶** in the right-hand panel (with V1–V3 selected the button says "See how V4.4 decides
-this"). Then **Next step ▶** (key N) reveals one step at a time, for the top 2–3 candidates only:
-
-1. **What we know from training:** each candidate's role (line and lane), usual partners and
-   direct opponents; on the pitch, a ◆ at his usual spot in the team's shape around the team centre.
-2. **What we measure now:** exit point, running arrow, predicted spot, reach circle; a table of
-   time away, distance, circle, closeness and V3 score.
-3. **What the partners say:** the on-screen partners within 20 m, with lines to the entry (thick =
-   votes for, dashed = against); each candidate's partner clue and centred clue; ON/OFF badges for
-   the time gate, the near-tie, agreement and crowd.
-4. **Decision:** V3 score + partner term = total for each candidate, V4.4's name, ✓/✗ against the
-   truth, and one plain sentence.
-
-◀ back goes one step back; ✕ close (or Esc) or pressing play returns to the normal view.
+- Version V1 / V2 / V3 / V4.4 (keys 1–4). With V1–V3 the flowchart is hidden and the panel shows
+  that version's short explanation.
+- Overlays: circles, all candidates, heatmaps (top 2), training part (all off by default
+  except circles).
+- Every version's answer for this re-entry (cards) and the full numbers table.
+- Find re-entries (filters) and the player picker with his stays in the camera.
+- Which tour (V4.4 in 6 examples / Full tour from last week), ☆ bookmark (B), and the list of
+  highlights and My highlights.
 
 ### Tour mode
 
@@ -136,8 +114,9 @@ Two tours, switched with the buttons at the top of the tour panel:
 
 - **V4.4 in 6 examples** (the default): quick match · the exit point decides (he kept running) ·
   partners help (a near-tie flipped) · the safety gate (Aké vs de Jong) · group entry · still
-  fails (long absence). Each starts about 5 s before the entry, plays, and pauses at the re-entry
-  with V4.4 selected. Then use "Explain step by step".
+  fails (long absence). Each starts about 5 s before the entry, plays, and opens the
+  flowchart at step 1 (Player enters). Example 3 is the Gakpo event at 34:05 (the slide's
+  flowchart event); example 4 is Aké at 33:27.
 - **Full tour (last week)**: last week's highlights (see below), re-picked on the fixed camera
   with the same rules. `sim.html#mode=tour&old=1` opens it directly.
 
