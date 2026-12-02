@@ -1,0 +1,372 @@
+{
+  "events": [
+    {
+      "track": 2029,
+      "title": "Aké vs de Jong (33:27)",
+      "v44": {
+        "truth": "Aké",
+        "answer": "Aké",
+        "ok": true,
+        "v3_answer": "Aké",
+        "v3": {
+          "Aké": -0.07,
+          "de Jong": -0.45,
+          "Blind": -0.83
+        },
+        "gate": {
+          "pass": false,
+          "favourite": "Aké",
+          "away_s": 3.2
+        },
+        "near_tie": {
+          "pass": true,
+          "gap": 0.38,
+          "margin": 0.5
+        },
+        "agreement": {
+          "value": 0.0,
+          "pass": false,
+          "voters": [
+            {
+              "voter": "van Dijk",
+              "d": 17.0,
+              "points_at": "de Jong",
+              "best": "de Jong",
+              "best_lift": 1.07
+            }
+          ],
+          "rule": "V4.4: a voter with votes for 2+ candidates points at his highest vote; with one, only if that vote is positive (lift above 1)."
+        },
+        "crowd": {
+          "crowded": false,
+          "in_box": false,
+          "near_15m": 0,
+          "factor": 1.0,
+          "crowd_n": 4.0
+        },
+        "push": {
+          "Aké": 0.0,
+          "Blind": 0.0,
+          "de Jong": 0.0
+        },
+        "total": {
+          "Aké": -0.07,
+          "de Jong": -0.45,
+          "Blind": -0.83
+        },
+        "stops_at": 1
+      },
+      "v5": {
+        "truth": "Aké",
+        "answer": "Aké",
+        "ok": true,
+        "v3_answer": "Aké",
+        "v3": {
+          "Aké": -0.07,
+          "de Jong": -0.45,
+          "Blind": -0.83
+        },
+        "gate": {
+          "pass": false,
+          "favourite": "Aké",
+          "away_s": 3.2
+        },
+        "near_tie": {
+          "pass": true,
+          "gap": 0.38,
+          "margin": 0.5
+        },
+        "agreement": {
+          "value": 0.0,
+          "pass": false,
+          "voters": [
+            {
+              "voter": "van Dijk",
+              "d": 17.0,
+              "points_at": null,
+              "best": "Aké",
+              "best_lift": 0.98
+            }
+          ],
+          "rule": "V5: a voter points at the candidate he gives the highest lift, only if that lift is above 1."
+        },
+        "crowd": {
+          "crowded": false,
+          "in_box": false,
+          "near_15m": 0,
+          "factor": 1.0,
+          "crowd_n": 4.0
+        },
+        "push": {
+          "Aké": 0.0,
+          "Blind": 0.0,
+          "de Jong": 0.0
+        },
+        "total": {
+          "Aké": -0.07,
+          "de Jong": -0.45,
+          "Blind": -0.83
+        },
+        "stops_at": 1
+      },
+      "differs": true
+    },
+    {
+      "track": 2404,
+      "title": "Gakpo vs Dumfries (39:10)",
+      "v44": {
+        "truth": "Gakpo",
+        "answer": "Gakpo",
+        "ok": true,
+        "v3_answer": "Gakpo",
+        "v3": {
+          "Gakpo": -0.69,
+          "Dumfries": -0.7,
+          "van Dijk": -4.85
+        },
+        "gate": {
+          "pass": true,
+          "favourite": "Gakpo",
+          "away_s": 6.7
+        },
+        "near_tie": {
+          "pass": true,
+          "gap": 0.01,
+          "margin": 0.5
+        },
+        "agreement": {
+          "value": 0.0,
+          "pass": false,
+          "voters": [
+            {
+              "voter": "Mendy",
+              "d": 4.7,
+              "points_at": "Gakpo",
+              "best": "Gakpo",
+              "best_lift": 1.1
+            },
+            {
+              "voter": "Janssen",
+              "d": 9.6,
+              "points_at": null,
+              "best": "Gakpo",
+              "best_lift": 0.97
+            },
+            {
+              "voter": "Sarr",
+              "d": 18.5,
+              "points_at": "Dumfries",
+              "best": "Dumfries",
+              "best_lift": 1.55
+            }
+          ],
+          "rule": "V4.4: a voter with votes for 2+ candidates points at his highest vote; with one, only if that vote is positive (lift above 1)."
+        },
+        "crowd": {
+          "crowded": false,
+          "in_box": false,
+          "near_15m": 3,
+          "factor": 1.0,
+          "crowd_n": 4.0
+        },
+        "push": {
+          "van Dijk": 0.0,
+          "Gakpo": -0.0,
+          "Dumfries": 0.0
+        },
+        "total": {
+          "Gakpo": -0.69,
+          "Dumfries": -0.7,
+          "van Dijk": -4.85
+        },
+        "stops_at": 3
+      },
+      "v5": {
+        "truth": "Gakpo",
+        "answer": "Gakpo",
+        "ok": true,
+        "v3_answer": "Gakpo",
+        "v3": {
+          "Gakpo": -0.69,
+          "Dumfries": -0.7,
+          "van Dijk": -4.85
+        },
+        "gate": {
+          "pass": true,
+          "favourite": "Gakpo",
+          "away_s": 6.7
+        },
+        "near_tie": {
+          "pass": true,
+          "gap": 0.01,
+          "margin": 0.5
+        },
+        "agreement": {
+          "value": 0.0,
+          "pass": false,
+          "voters": [
+            {
+              "voter": "Mendy",
+              "d": 4.7,
+              "points_at": "Gakpo",
+              "best": "Gakpo",
+              "best_lift": 1.1
+            }
+          ],
+          "rule": "V5: a voter points at the candidate he gives the highest lift, only if that lift is above 1."
+        },
+        "crowd": {
+          "crowded": false,
+          "in_box": false,
+          "near_15m": 3,
+          "factor": 1.0,
+          "crowd_n": 4.0
+        },
+        "push": {
+          "van Dijk": 0.0,
+          "Gakpo": 0.0,
+          "Dumfries": 0.0
+        },
+        "total": {
+          "Gakpo": -0.69,
+          "Dumfries": -0.7,
+          "van Dijk": -4.85
+        },
+        "stops_at": 3
+      },
+      "differs": true
+    },
+    {
+      "track": 2079,
+      "title": "Gakpo vs Janssen (34:05)",
+      "v44": {
+        "truth": "Gakpo",
+        "answer": "Gakpo",
+        "ok": true,
+        "v3_answer": "Janssen",
+        "v3": {
+          "Janssen": -0.33,
+          "Bergwijn": -0.44,
+          "Gakpo": -0.55
+        },
+        "gate": {
+          "pass": true,
+          "favourite": "Janssen",
+          "away_s": 16.7
+        },
+        "near_tie": {
+          "pass": true,
+          "gap": 0.12,
+          "margin": 0.5
+        },
+        "agreement": {
+          "value": 1.0,
+          "pass": true,
+          "voters": [
+            {
+              "voter": "Mendy",
+              "d": 3.6,
+              "points_at": "Gakpo",
+              "best": "Gakpo",
+              "best_lift": 1.56
+            },
+            {
+              "voter": "Berghuis",
+              "d": 14.3,
+              "points_at": "Gakpo",
+              "best": "Gakpo",
+              "best_lift": 1.33
+            },
+            {
+              "voter": "Gueye",
+              "d": 14.7,
+              "points_at": "Gakpo",
+              "best": "Gakpo",
+              "best_lift": 1.2
+            }
+          ],
+          "rule": "V4.4: a voter with votes for 2+ candidates points at his highest vote; with one, only if that vote is positive (lift above 1)."
+        },
+        "crowd": {
+          "crowded": false,
+          "in_box": false,
+          "near_15m": 3,
+          "factor": 1.0,
+          "crowd_n": 4.0
+        },
+        "push": {
+          "Bergwijn": 0.05,
+          "Gakpo": 0.169,
+          "Janssen": -0.207
+        },
+        "total": {
+          "Janssen": -0.54,
+          "Bergwijn": -0.39,
+          "Gakpo": -0.38
+        },
+        "stops_at": null
+      },
+      "v5": {
+        "truth": "Gakpo",
+        "answer": "Janssen",
+        "ok": false,
+        "v3_answer": "Janssen",
+        "v3": {
+          "Janssen": -0.33,
+          "Bergwijn": -0.44,
+          "Gakpo": -0.55
+        },
+        "gate": {
+          "pass": true,
+          "favourite": "Janssen",
+          "away_s": 16.7
+        },
+        "near_tie": {
+          "pass": true,
+          "gap": 0.12,
+          "margin": 0.5
+        },
+        "agreement": {
+          "value": 0.0,
+          "pass": false,
+          "voters": [
+            {
+              "voter": "Mendy",
+              "d": 3.6,
+              "points_at": "Gakpo",
+              "best": "Gakpo",
+              "best_lift": 1.56
+            },
+            {
+              "voter": "Kouyaté",
+              "d": 16.4,
+              "points_at": "Bergwijn",
+              "best": "Bergwijn",
+              "best_lift": 1.34
+            }
+          ],
+          "rule": "V5: a voter points at the candidate he gives the highest lift, only if that lift is above 1."
+        },
+        "crowd": {
+          "crowded": false,
+          "in_box": false,
+          "near_15m": 3,
+          "factor": 1.0,
+          "crowd_n": 4.0
+        },
+        "push": {
+          "Bergwijn": -0.0,
+          "Gakpo": 0.0,
+          "Janssen": 0.0
+        },
+        "total": {
+          "Janssen": -0.33,
+          "Bergwijn": -0.44,
+          "Gakpo": -0.55
+        },
+        "stops_at": 3
+      },
+      "differs": true
+    }
+  ]
+}

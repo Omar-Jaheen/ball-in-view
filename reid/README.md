@@ -259,6 +259,42 @@ python -m pytest reid/tests/test_reid_v45.py
 | `v45/plots.py` | The plots and the worked examples. |
 | `tests/test_reid_v45.py` | Unit tests for V4.5. |
 
+## V5: goalkeeper filter, zone partners and a stable chained metric
+
+[REPORT_V5.md](REPORT_V5.md) covers V5 = V4.4 + two parts, each tested alone and together, and a
+chained test that resets every name to the truth every 2 minutes:
+
+- a goalkeeper filter: a keeper far from his learned area is removed from the candidates;
+- zone partners: each player's partners are learned per zone of the pitch.
+
+**11. Run V5.** It takes about 1.5 minutes and writes:
+- `reid/results/v5_summary.json`, `v5_tables.md` and `v5_tuning_grid.csv`;
+- the plots in `reid/plots/v5/`;
+- `reid/results/v5_switch_events.json`: the 4 checks at the presentation's three events, written
+  by the second command.
+
+```powershell
+python -m reid.v5.evaluate
+```
+
+```powershell
+python -m reid.v5.switch_events
+```
+
+Unit tests (the slow checks need `REID_SLOW=1`):
+
+```powershell
+python -m pytest reid/tests/test_reid_v5.py
+```
+
+| File | What it does |
+| --- | --- |
+| `v5/model.py` | The goalkeeper filter, the zone-partner model and clue, and one replay for independent, chained and segment-reset modes. |
+| `v5/evaluate.py` | Validation tuning, all rows, confidence intervals, significance, scenarios and the stable chained metric. |
+| `v5/plots.py` | The five plots, Blind's zone partners and the worked examples. |
+| `v5/switch_events.py` | The 4 switch checks for the three slide events, for V4.4 and V5. |
+| `tests/test_reid_v5.py` | Unit tests for V5. |
+
 ## Files
 
 | File | What it does |
