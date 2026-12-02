@@ -132,3 +132,13 @@ table.cands.st td, table.cands.st th { white-space: normal; }
 .farr { font-size: 13px; }
 @media (min-width: 1500px) { .fbox { font-size: 16px; } .fbox .ft { font-size: 18px; } }
 .fbox .fl, .fbox .ft { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+
+/* the 4 checks (Switches step) */
+ol.ck { list-style: none; padding: 0; margin: 8px 0; font-size: 17px; }
+ol.ck li { padding: 6px 10px; border-radius: 8px; margin: 4px 0; background: #fff; border: 1px solid var(--line); }
+ol.ck li.y .mk { color: var(--good); }
+ol.ck li.n .mk { color: var(--bad); }
+ol.ck li.na { color: var(--ink-3); }
+.ckres { font-weight: 700; font-size: 17px; margin: 6px 0; }
+#flow-badges { flex-direction: column; background: rgba(255,255,255,0.95); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; max-width: 640px; }
+#flow-badges ol.ck { margin: 0; }

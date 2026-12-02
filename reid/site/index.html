@@ -20,7 +20,7 @@
     <a href="#problem">Problem</a><a href="#setup">Setup</a><a href="#testing">Testing</a><a href="#rules">Key rules</a>
     <a href="#v1">V1</a><a href="#v2">V2</a><a href="#v3">V3</a><a href="#progress">Progress</a>
     <a href="#system">How V3 works</a><a href="#wrong">Still wrong</a><a href="#changed">Camera fix</a><a href="#v44">V4.4</a>
-    <a href="#training">Training</a><a href="#flow">How V4.4 works</a><a href="#results44">Results</a><a href="#well">Does well</a><a href="#cant">Can't yet</a><a href="#next44">Next</a>
+    <a href="#training">Training</a><a href="#flow">How V4.4 works</a><a href="#switches">Switches</a><a href="#results44">Results</a><a href="#well">Does well</a><a href="#cant">Can't yet</a><a href="#v5">V5</a><a href="#results5">V5 results</a><a href="#next44">Next</a>
     <a href="#lessons">Lessons</a><a href="#glossary">Glossary</a>
   </nav>
 </header>
@@ -36,14 +36,15 @@
   <div class="wrap">
     <div class="kicker">Player re-identification · Senegal vs Netherlands · first half</div>
     <h1>Who is the player coming back into the camera?</h1>
-    <p class="lead">A TV camera only shows part of the pitch. Players walk out of the picture and come back. When one comes back, the system has to say who he is, using only where players are. We built four versions and tested each one on the same {{v44/test/events}} moments when a player came back.</p>
+    <p class="lead">A TV camera only shows part of the pitch. Players walk out of the picture and come back. When one comes back, the system has to say who he is, using only where players are. We built five versions (V1 to V5) and tested each one on the same {{v44/test/events}} moments when a player came back.</p>
     <div class="stats">
       <div class="statcard" style="--c: var(--random)"><span class="lbl">Random guess</span><span class="num">{{v4/all/random/top1|1}}<small>%</small></span></div>
       <div class="statcard" style="--c: var(--last)"><span class="lbl">Last seen (simple rule)</span><span class="num">{{v4/all/last_seen/top1|1}}<small>%</small></span></div>
       <div class="statcard" style="--c: var(--v1)"><span class="lbl">V1</span><span class="num">{{v4/all/v1/top1|1}}<small>%</small></span></div>
       <div class="statcard" style="--c: var(--v2)"><span class="lbl">V2</span><span class="num">{{v4/all/v2/top1|1}}<small>%</small></span></div>
       <div class="statcard" style="--c: var(--v3)"><span class="lbl">V3</span><span class="num">{{v4/all/v3/top1|1}}<small>%</small></span></div>
-      <div class="statcard main" style="--c: var(--v44)"><span class="lbl">V4.4 · now</span><span class="num">{{v44/test/all/v44/top1|1}}<small>%</small></span></div>
+      <div class="statcard" style="--c: var(--v44)"><span class="lbl">V4.4</span><span class="num">{{v44/test/all/v44/top1|1}}<small>%</small></span></div>
+      <div class="statcard main" style="--c: var(--v44)"><span class="lbl">V5 · now</span><span class="num">{{v5/test/all/v5/top1|1}}<small>%</small></span></div>
     </div>
     <p class="statnote">How often the system's first guess is the right player (fixed camera, {{v44/test/events}} test re-entries).</p>
     <div class="bigbtns">
@@ -495,6 +496,18 @@
   </div>
 </section>
 
+<section id="switches" class="tint">
+  <div class="wrap">
+    <div class="eyebrow">00 · The switches</div>
+    <h2>When do partners get a say?</h2>
+    <p class="lead">Four checks, in this order. A "no" at check 1 or 2, or no agreement at check 3, means V3 decides alone.</p>
+    <div id="switch-visual"></div>
+    <h3 class="sub3">Three real Netherlands events</h3>
+    <div id="switch-table"></div>
+    <p class="means" id="switch-note"></p>
+  </div>
+</section>
+
 <section id="results44" class="alt">
   <div class="wrap">
     <div class="eyebrow">00 · Results</div>
@@ -534,6 +547,33 @@
     </div>
     <p><b>Same spot</b> (two players left the same place within 5 s): {{v44/failures/table/7/v3/acc|1}} % for every version, because the gate rightly leaves it to the exit point, which can't decide either.</p>
     <p class="means">These need TIME: the next 2–5 seconds (which lane he runs into, who he joins) would tell. A better single-moment score won't.</p>
+  </div>
+</section>
+
+<section id="v5" class="feature">
+  <div class="wrap">
+    <div class="eyebrow">00 · V5 (latest)</div>
+    <h2>V5 = V4.4 + a goalkeeper filter + zone partners</h2>
+    <div class="grid2x">
+      <div class="card"><h3>1. Goalkeeper filter</h3><p>Each keeper's usual area is learned from training. If a player comes back more than {{v5/chosen/gk/gk_margin|0}} m outside a keeper's area, that keeper is <b>removed</b> from the list. No bonus anywhere.</p><p class="small">Coach's view: a keeper doesn't reappear on the halfway line.</p></div>
+      <div class="card"><h3>2. Zone partners</h3><p>V4.4 uses the same partner list everywhere. V5 learns each player's top {{v5/chosen/zone/k|0}} partners <b>in each zone</b> of the pitch (grid {{v5/chosen/zone/grid}}): who is near him there more often than usual, at a steady distance.</p><p class="small">Coach's view: a full-back's neighbours in his own box are not the ones he has on the halfway line.</p></div>
+    </div>
+    <figure class="fig zoom"><div class="figtitle">Blind's partners change with the zone</div>
+      <img src="../plots/v5/2_blind_zone_partners.png" alt="Blind's zone partners">
+      <figcaption>Each bar: how much more often than usual a player is within 20 m of Blind in that zone, and the raw share ("near him X % vs usually Y %"). Only these players vote when Blind is a candidate in that zone.</figcaption></figure>
+  </div>
+</section>
+
+<section id="results5" class="alt">
+  <div class="wrap">
+    <div class="eyebrow">00 · V5 results</div>
+    <h2>V5 on the test part ({{v5/test/events}} re-entries)</h2>
+    <div class="fig chartfig"><div class="figtitle">How often the first guess is right, with 95 % confidence intervals</div><div id="chart-v5"></div>
+      <div class="figcaption" id="v5-caption"></div></div>
+    <h3 class="sub3">A stable chained test: names reset to the truth every 2 minutes</h3>
+    <p>One long chained run depends on luck: one early mistake changes everything after it. So the test part is cut into 2-minute pieces; at the start of each, every name is set to the truth, and the system then keeps its own names.</p>
+    <div id="chained-v5"></div>
+    <p class="means">Settings were chosen on the validation part only, and the test was run once. The ideas came from studying this test part, so they must be confirmed on another match.</p>
   </div>
 </section>
 

@@ -44,6 +44,12 @@ One scrolling web page with two tabs at the top:
     network, Diallo's company table) · how V4.4 works (training and re-entry flow charts, then the
     same flow chart with a real test event's numbers) · results (accuracy with 95 % confidence
     intervals, accuracy by time away) · what it does well · what it can't do yet · next.
+  - The switches: "When do partners get a say?" (time gate → near-tie → agreement → crowd) and a
+    table of three Netherlands events (Aké 33:27, Gakpo vs Dumfries 39:10, Gakpo vs Janssen 34:05),
+    with V5's numbers and V4.4's below them (from `reid/results/v5_switch_events.json`).
+  - V5 (latest): the goalkeeper filter, zone partners (Blind's picture), results with CIs and the
+    stable chained metric (from `reid/results/v5_summary.json`; shown only when those files exist).
+    The simulator itself still runs V1–V4.4.
   - Then lessons and the glossary (new words: role, lane, line, structural partner, company,
     confidence interval, time gate).
   - The hero numbers and everything from "camera fix" on are on the **fixed camera** (831 test
@@ -89,9 +95,12 @@ When the simulator stops at a re-entry:
 - The side panel gives a one-line headline (for example "33:27 · Netherlands · V4.4 said Aké ✓")
   and one plain sentence per step. Steps that don't apply say so in one line ("alone: not
   needed", "not needed: the quick match decided").
-- Partner clue: each vote is listed as lift and raw share, for example "1.55× · near him in 91 %
-  of frames", with the zone of the company table it comes from (the entry's zone).
-- Switches: three ON/OFF badges (time gate, agreement, crowd), each with a one-line reason.
+- Partner clue: only the candidates' structural partners vote (in V5: zone partners); other
+  nearby players stay grey. Each vote is listed as lift and raw share, for example "1.10× · near
+  him 90 % vs usually 81 %", with the zone of the company table it comes from (the entry's zone).
+- Switches: the 4 checks of "When do partners get a say?" as a checklist, in order, each with ✓/✗
+  and one reason (for example "✗ Agreement: Mendy → Gakpo (1.10×), Janssen no opinion (0.97 < 1),
+  Sarr → Dumfries (1.55×)"). Checks after the one that stops are "not reached".
 - Total: a small bar per candidate, its length relative to the best total.
 
 All numbers come from `data/sim_data.js`, which `build_data.py` fills from the V4.4 code

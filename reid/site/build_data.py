@@ -207,6 +207,7 @@ def run_models(log=print):
 def explain_v44(r, models, p3, st, cm, cfg, sp) -> dict:
     """V4.4's decision step by step (same functions as reid/v44/model.py)."""
     from ..v41.core import GATE_S, gated_u
+    from ..v43.clue import crowd_count, in_box
     from ..v44.model import centred, make_clue_fn
 
     ev = r.event
@@ -239,10 +240,20 @@ def explain_v44(r, models, p3, st, cm, cfg, sp) -> dict:
         return rnd(float(cm.C[z, x, p]) / n, 3) if n > 0 else None
 
     voters = [[int(v["voter"]), int(v["cand"]), rnd(v["d"], 1), rnd(v["w"], 3), rnd(v["vote"], 3), rnd(v.get("lift"), 3),
-               share(int(v["cand"]), int(v["voter"]))] for v in (info.voters if info else [])]
+               share(int(v["cand"]), int(v["voter"])), rnd(float(cm.typical[z, int(v["voter"])]), 3)] for v in (info.voters if info else [])]
+    # agreement: the 3 voters nearest to the entry, what each points at (V4.4's rule) and his best vote / lift
+    near3 = []
+    if info is not None:
+        by = {}
+        for v in info.voters:
+            by.setdefault(int(v["voter"]), {"d": v["d"], "c": {}})["c"][int(v["cand"])] = (v.get("lift"), v["vote"])
+        for (p, o), pt in zip(sorted(by.items(), key=lambda kv: kv[1]["d"])[:3], list(info.points) + [None] * 3):
+            best = max(o["c"], key=lambda s: (o["c"][s][1], -s))
+            near3.append([p, rnd(o["d"], 1), -1 if pt is None else int(pt), best, rnd(o["c"][best][0], 2), rnd(o["c"][best][1], 2), len(o["c"])])
     sw = {"favourite": int(fav.slot), "favAway": rnd(fav.time_away(ev.t), 2), "gateOpen": bool(gate_open), "gap": rnd(gap, 3), "margin": sp.margin,
           "nearTie": bool(near_tie), "agree": info.agree if info else 0.0, "crowded": bool(getattr(info, "crowded", False)) if info else False,
-          "crowdFactor": getattr(info, "crowd_factor", 1.0) if info else 1.0, "active": bool(active), "v3own": int(base["own"])}
+          "crowdFactor": getattr(info, "crowd_factor", 1.0) if info else 1.0, "active": bool(active), "v3own": int(base["own"]),
+          "near3": near3, "inBox": bool(in_box(*ev.entry_xy)), "crowdN": int(crowd_count(ev)), "crowdMin": cfg.crowd_n, "crowdF": cfg.crowd_factor}
     # usual spot of each candidate's role, placed on the pitch around his team's current centre
     spots = []
     for c in ev.candidates:
@@ -661,7 +672,7 @@ def flow_example(data: dict) -> dict:
                       "d": rnd(row["d"], 1), "r": rnd(row["r"], 1), "close": rnd(row["close"], 2), "v3": rnd(r[7], 2), "raw": rnd(r[1], 2),
                       "centred": rnd(r[2], 2), "u": rnd(r[3], 2), "add": rnd(r[4], 3), "total": rnd(r[5], 2)})
     voters = {}
-    for p, c, d, w, vote, lift, _share in v["voters"]:
+    for p, c, d, w, vote, lift, _share, _usual in v["voters"]:
         voters.setdefault(p, {"name": f"{ro[p]['short']} ({ro[p]['jersey']})", "d": d})
     sw = v["sw"]
     return {"event": e["id"], "minute": rnd(e["t"] / 60, 1), "n_cands": len(v["cands"]), "team": "Senegal" if e["team"] == "home" else "Netherlands",
@@ -685,6 +696,9 @@ def main() -> int:
         "flow": data["flow"],
         "company": data["company"],
     }
+    for k, f in (("v5", "v5_summary.json"), ("v5switch", "v5_switch_events.json")):  # V5 (reid/v5), when its results are here
+        if (RESULTS / f).exists():
+            summaries[k] = json.loads((RESULTS / f).read_text(encoding="utf-8"))
     (DATA / "summaries.js").write_text("window.SUMMARIES = " + json.dumps(summaries, ensure_ascii=False) + ";\n", encoding="utf-8")
     size = (DATA / "sim_data.js").stat().st_size / 1e6
     print(f"wrote {DATA / 'sim_data.js'} ({size:.1f} MB) and {DATA / 'summaries.js'}")

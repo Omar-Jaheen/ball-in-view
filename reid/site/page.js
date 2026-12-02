@@ -277,6 +277,82 @@
       `<text x="${5 + 4 * (w + gap)}" y="${y2 + 70 + 4 * 27 + 10}" class="s small2" style="text-anchor:start">scores are logs: nearer 0 = better</text>`;
     el.innerHTML = s + "</svg>";
   }
+  // ---------------------------------------------------------------- the switches: "when do partners get a say?"
+  function switchVisual(el) {
+    const steps = [
+      ["1", "Time gate", "Did V3's favourite leave 5 s or more ago?", "No → V3 decides alone"],
+      ["2", "Near-tie", "Are V3's top two within 0.5?", "No → V3 decides alone"],
+      ["3", "Agreement", "Do the 3 nearest partners point at the same player? (A partner only points if his lift is above 1.)", "None → V3 alone · 2 of 3 → half push · 3 of 3 → full push"],
+      ["4", "Crowd", "In the penalty box, or 4+ players within 15 m?", "Yes → push halved"],
+    ];
+    el.innerHTML = `<div class="checks">${steps.map(([n, t, q, no]) => `<div class="chk"><div class="chkn">${n}</div><h4>${t}</h4><p>${q}</p><div class="chkno">${no}</div></div><div class="chka">→</div>`).join("")}
+      <div class="chk end"><h4>Partners add a small push</h4><p>total = V3 score + push</p><p class="small">push = small weight × agreement × centred partner clue</p></div></div>`;
+  }
+  function switchTable(el, note) {
+    const E = S.v5switch && S.v5switch.events;
+    if (!E) { el.innerHTML = "<p>(V5 switch events not built)</p>"; return; }
+    const mk = (x) => {
+      const st = x.stops_at;
+      const cell = (k, ok, txt) => (st != null && k > st ? `<td class="na">–</td>` : `<td class="${ok ? "y" : "n"}"><b>${ok ? "✓" : "✗"}</b> ${txt}</td>`);
+      const ag = x.agreement, npt = ag.voters.filter((v) => v.points_at).length;
+      const av = ag.value >= 1 ? "3 of 3: full push" : ag.value > 0 ? "2 of 3: half push" : npt < 2 ? `only ${npt === 1 ? "1 partner points" : "nobody points"}: no push` : "they disagree: no push";
+      const vs = ag.voters.map((v) => (v.points_at ? `${esc(v.voter)} → ${esc(v.points_at)}` : `${esc(v.voter)} no opinion${v.best_lift != null && v.best_lift <= 1 ? ` (${v.best_lift.toFixed(2)} < 1)` : ""}`)).join(", ") || "no partner on screen";
+      const cr = x.crowd;
+      const res = st != null ? `V3 decides alone: <b>${esc(x.answer)}</b> ${x.ok ? "✓" : "✗"}` : `push: ${esc(x.v3_answer)} → <b>${esc(x.answer)}</b> ${x.ok ? "✓" : "✗"}`;
+      const crowd = st != null ? `<td class="na">–</td>` : `<td class="${cr.crowded ? "y" : "n"}"><b>${cr.crowded ? "✓" : "✗"}</b> ${cr.near_15m} within 15 m${cr.in_box ? ", in the box" : ""}${cr.crowded ? " → halved" : ""}</td>`;
+      return cell(1, x.gate.pass, `${esc(x.gate.favourite)} left ${x.gate.away_s} s ago`) + cell(2, x.near_tie.pass, `gap ${x.near_tie.gap.toFixed(2)}`) +
+        cell(3, ag.value > 0, `${vs} → ${av}`) + crowd + `<td>${res}</td>`;
+    };
+    let h = `<table class="res swt"><tr><th>event</th><th>version</th><th>1 · time gate</th><th>2 · near-tie</th><th>3 · agreement</th><th>4 · crowd</th><th>result</th></tr>`;
+    for (const e of E) {
+      h += `<tr class="ev"><td rowspan="2"><b>${esc(e.title)}</b><br><span class="small">truth: ${esc(e.v5.truth)}</span></td><td><b>V5</b></td>${mk(e.v5)}</tr>`;
+      h += `<tr class="old"><td>V4.4</td>${mk(e.v44)}</tr>`;
+    }
+    el.innerHTML = h + "</table>";
+    const diff = E.filter((e) => e.v44.answer !== e.v5.answer || e.v44.stops_at !== e.v5.stops_at);
+    const how = (x) => `${x.stops_at ? `stops at check ${x.stops_at}` : "passes all 4 checks"} and says ${esc(x.answer)} ${x.ok ? "✓" : "✗"}`;
+    note.innerHTML = "The table shows V5's numbers, with V4.4's below for comparison. " + (diff.length
+      ? diff.map((e) => `<b>${esc(e.title)}</b>: V4.4 ${how(e.v44)}; V5 ${how(e.v5)}, because its zone partners near the entry are fewer and don't agree.`).join(" ")
+      : "V4.4 and V5 stop at the same check on all three events.") +
+      " Agreement rule: V4.4 lets a partner who votes for 2+ candidates point at his highest lift even below 1; V5 only when it is above 1.";
+  }
+
+  // ---------------------------------------------------------------- V5 results
+  function chartV5(el, cap) {
+    if (!S.v5) { el.innerHTML = "<p>(V5 results not built)</p>"; return; }
+    const A = S.v5.test.all, keys = ["random", "last_seen", "v3", "v44", "gk", "zone", "v5"];
+    const NM = { random: "Random", last_seen: "Last seen", v3: "V3", v44: "V4.4", gk: "V4.4 + GK filter", zone: "V4.4 + zone partners", v5: "V5 (both)" };
+    const CL = { random: "#9a9893", last_seen: "#2a78d6", v3: "#6250d6", v44: "#eda100", gk: "#7b2cbf", zone: "#0f8b8d", v5: "#c2255c" };
+    const W = 1180, rh = 58, T = 20, L = 300, R = 150, H = T + keys.length * rh + 44;
+    const x = (v) => L + (W - L - R) * v / 100;
+    let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+    for (const g of [0, 25, 50, 75, 100]) s += `<line x1="${x(g)}" x2="${x(g)}" y1="${T - 6}" y2="${H - 38}" stroke="${GRID}"/><text x="${x(g)}" y="${H - 12}" font-size="16" text-anchor="middle" fill="${INK2}">${g}%</text>`;
+    keys.forEach((k, i) => {
+      const y = T + i * rh, bh = 36, v = A[k].top1, c = A[k].ci, main = k === "v5" || k === "v44";
+      s += `<text x="${L - 16}" y="${y + bh / 2 + 7}" font-size="20" text-anchor="end" font-weight="${main ? 800 : 500}">${NM[k]}</text>`;
+      s += `<rect x="${x(0)}" y="${y}" width="${x(v) - x(0)}" height="${bh}" rx="5" fill="${CL[k]}" opacity="0.9"/>`;
+      s += `<line x1="${x(c[0])}" x2="${x(c[1])}" y1="${y + bh / 2}" y2="${y + bh / 2}" stroke="#0b0b0b" stroke-width="3"/>`;
+      s += `<text x="${x(c[1]) + 12}" y="${y + bh / 2 + 7}" font-size="${main ? 22 : 19}" font-weight="${main ? 800 : 600}">${v.toFixed(1)}%</text><text x="${x(c[1]) + 12}" y="${y + bh / 2 + 27}" font-size="14" fill="${INK2}">${c[0]}–${c[1]}</text>`;
+    });
+    el.innerHTML = s + "</svg>";
+    const sig = S.v5.test.significance, g = S.v5.test.gk_filter;
+    cap.innerHTML = `V5 ${A.v5.top1.toFixed(1)} % vs V4.4 ${A.v44.top1.toFixed(1)} %: right where V4.4 is wrong ${sig.v5_vs_v44.only_first_right} times, the other way ${sig.v5_vs_v44.only_second_right} (p ${fmt(sig.v5_vs_v44.p_value, "p")}), so not significant. ` +
+      `The goalkeeper filter removed a far keeper at ${g.events_with_a_keeper_removed} re-entries, never the real player, and changed ${g.top1_changed} answers, all for the better. ` +
+      `Zone partners alone changed nothing overall (${sig.zone_vs_v44.only_first_right} better, ${sig.zone_vs_v44.only_second_right} worse).`;
+  }
+  function chainedV5(el) {
+    if (!S.v5) return;
+    const c = S.v5.chained, a = c.v44, b = c.v5, ci = (x) => `${x[0]}–${x[1]}`;
+    const d = (k) => `+${c[k].mean} <span class="small">(${c[k].ci[0]} to ${c[k].ci[1]}); better in ${c[k].segments_v5_better}, worse in ${c[k].segments_v44_better}</span>`;
+    el.innerHTML = `<table class="res"><tr><th>measure (test, ${a.segments.length} segments of 2 min)</th><th>V4.4</th><th>V5</th><th>V5 − V4.4</th></tr>
+      <tr><td>Chained top-1 (mean over segments)</td><td>${a.top1_mean} % <span class="small">(${ci(a.top1_ci)})</span></td><td><b>${b.top1_mean} %</b> <span class="small">(${ci(b.top1_ci)})</span></td><td>${d("diff_top1")}</td></tr>
+      <tr><td>Identity accuracy (on-screen time with the right name)</td><td>${a.identity_mean} % <span class="small">(${ci(a.identity_ci)})</span></td><td><b>${b.identity_mean} %</b> <span class="small">(${ci(b.identity_ci)})</span></td><td>${d("diff_identity")}</td></tr>
+      <tr><td>One long chain (luck-driven, for reference)</td><td>${a.one_chain.top1} %</td><td>${b.one_chain.top1} %</td><td></td></tr></table>`;
+  }
+  switchVisual(document.getElementById("switch-visual"));
+  switchTable(document.getElementById("switch-table"), document.getElementById("switch-note"));
+  chartV5(document.getElementById("chart-v5"), document.getElementById("v5-caption"));
+  chainedV5(document.getElementById("chained-v5"));
   ciChart(document.getElementById("chart-ci"));
   away44Chart(document.getElementById("chart-away44"));
   scenChart(document.getElementById("chart-scen"));

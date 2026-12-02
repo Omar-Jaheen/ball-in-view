@@ -441,9 +441,9 @@
   // voters (on-screen partners) of the shown candidates, as {p, d, votes: [[cand, vote, lift, share]]}
   function voterList(e, top) {
     const by = {};
-    for (const [p, c, dd, , vote, lift, share] of e.v.v44.voters || []) {
+    for (const [p, c, dd, , vote, lift, share, usual] of e.v.v44.voters || []) {
       if (!top.some((q) => q.slot === c)) continue;
-      (by[p] = by[p] || { p, d: dd, votes: [] }).votes.push([c, vote, lift, share]);
+      (by[p] = by[p] || { p, d: dd, votes: [] }).votes.push([c, vote, lift, share, usual]);
     }
     return Object.values(by).sort((a, b) => a.d - b.d);
   }
@@ -486,7 +486,7 @@
       const best = top.filter((c) => c.p).sort((a, b) => b.p.centred - a.p.centred)[0];
       const flat = top.every((c) => !c.p || Math.abs(c.p.centred) < 0.005);
       S.push({ box: top.map((c) => `${nmS(c.slot)} ${c.p ? sg(c.p.centred) : "–"}`),
-        say: `${vl.length} partner${vl.length > 1 ? "s" : ""} on screen near the entry vote "he usually stands next to me here". ` +
+        say: `Only the candidates' structural partners vote (${vl.length} on screen near the entry, drawn big): "he usually stands next to me here". Other nearby players are grey and don't vote. ` +
           (flat ? "The votes do not separate the candidates (all 0.00)." : `Most support: ${nmS(best.slot)} (${sg(best.p.centred)}, centred so only differences count).`) });
     }
     // 6
@@ -495,7 +495,8 @@
     else {
       const why = !sw.gateOpen ? `the time gate is off (${nmS(sw.favourite)} left only ${f1(sw.favAway)} s ago)`
         : !sw.nearTie ? "V3 is not in a near-tie" : !vl.length ? "no partner is on screen" : !(sw.agree > 0) ? "the nearest partners disagree" : "";
-      S.push({ box: [`gate ${sw.gateOpen ? "ON" : "OFF"}`, `agreement ${sw.agree > 0 ? "ON" : "OFF"}`, `crowd ${sw.crowded ? "ON" : "OFF"}`],
+      const C4 = checks4(e);
+      S.push({ box: C4.map((c) => `${c.n} ${c.short} ${c.mark}`),
         say: adds ? "The switches allow it: the partner clue is used." : `The partner clue adds nothing: ${why}.`, badges: true });
     }
     // 7
@@ -533,15 +534,35 @@
     if (st.cmp && st.ver !== "v3") h += `<div class="hl2 cmp">V3 said ${nmS(e.v.v3.guess)} <span class="${e.v.v3.ok ? "ok" : "bad"}">${e.v.v3.ok ? "✓" : "✗"}</span></div>`;
     return h;
   }
-  function badgeHtml(on, title, why) { return `<div class="fb ${on ? "on" : "off"}"><b>${on ? "ON" : "OFF"}</b> ${title}<span>${why}</span></div>`; }
-  function switchBadges(e) {
-    const sw = e.v.v44.sw;
-    const ag = sw.agree >= 1 ? "the nearest partners point at the same player" : sw.agree > 0 ? "they partly agree: half weight" : "they disagree, or too few: clue off";
-    return badgeHtml(sw.gateOpen, "Time gate", `${nmS(sw.favourite)} (V3's favourite) left ${f1(sw.favAway)} s ago: ${sw.gateOpen ? "≥" : "<"} ${GATE_S} s`) +
-      badgeHtml(sw.agree > 0, `Agreement ${f2(sw.agree)}`, ag) +
-      badgeHtml(sw.crowded, "Crowd", sw.crowded ? `many players near the entry: votes × ${sw.crowdFactor}` : "not crowded: votes count normally");
+  // the 4 checks of "when do partners get a say?", in order; checks after the one that stops are not reached
+  function checks4(e) {
+    const sw = e.v.v44.sw, n3 = sw.near3 || [];
+    const pts = n3.map(([p, d, pt, best, lift, vote, nv]) => (pt >= 0 ? `${nmS(p)} → ${nmS(pt)}${lift != null ? ` (${lift.toFixed(2)}×)` : ""}`
+      : `${nmS(p)} no opinion${lift != null && lift <= 1 ? ` (${lift.toFixed(2)} < 1)` : ""}`));
+    const agTxt = sw.agree >= 1 ? "3 of 3 agree: full push" : sw.agree > 0 ? "2 of 3 agree: half push" : n3.length ? "no agreement: no push" : "no partner on screen: no push";
+    const out = [
+      { n: "1", short: "gate", title: "Time gate", ok: sw.gateOpen, why: `${nmS(sw.favourite)} (V3's favourite) left ${f1(sw.favAway)} s ago (${sw.gateOpen ? "≥" : "<"} ${GATE_S} s)${sw.gateOpen ? "" : ": V3 decides alone"}` },
+      { n: "2", short: "tie", title: "Near-tie", ok: sw.nearTie, why: `V3's top two are ${f2(sw.gap)} apart (${sw.nearTie ? "≤" : ">"} ${sw.margin})${sw.nearTie ? "" : ": V3 decides alone"}` },
+      { n: "3", short: "agree", title: "Agreement", ok: sw.agree > 0, why: `${pts.join(", ") || "nobody votes"} → ${agTxt}` },
+      { n: "4", short: "crowd", title: "Crowd", ok: sw.crowded, crowd: true,
+        why: `${sw.crowdN} players within 15 m${sw.inBox ? ", in the penalty box" : ", not in the box"} → ${sw.crowded ? `push × ${sw.crowdF}` : "full push"}` },
+    ];
+    let stop = false;
+    for (const c of out) {
+      c.reached = !stop;
+      c.mark = !c.reached ? "–" : c.ok ? "✓" : "✗";
+      if (!c.crowd && !c.ok) stop = true;
+    }
+    return out;
   }
-  function shareTxt(lift, share) { return `${lift == null ? "–" : lift.toFixed(2) + "×"}${share == null ? "" : ` · near him in ${(100 * share).toFixed(0)} % of frames`}`; }
+  function checklistHtml(e) {
+    const C4 = checks4(e), stop = C4.find((c) => !c.crowd && c.reached && !c.ok);
+    return `<ol class="ck">${C4.map((c) => `<li class="${!c.reached ? "na" : c.ok ? "y" : "n"}"><b class="mk">${c.mark}</b> <b>${c.title}</b>: ${c.reached ? c.why : "not reached"}</li>`).join("")}</ol>
+      <div class="ckres">${stop ? "→ V3 decides alone: total = V3 score" : "→ Partners add a small push: total = V3 score + push"}</div>`;
+  }
+  function shareTxt(lift, share, usual) {
+    return `${lift == null ? "–" : lift.toFixed(2) + "×"}${share == null ? "" : ` · near him ${(100 * share).toFixed(0)} %${usual == null ? "" : ` vs usually ${(100 * usual).toFixed(0)} %`}`}`;
+  }
 
   // the side panel: one headline, one sentence per step
   function renderStory() {
@@ -575,10 +596,10 @@
       h += `<div class="stitle">Step ${k} of 9 · ${FLOW[k - 1][0]}</div><p class="say">${S[k - 1].say}</p>`;
       if (k === 5 && !S[4].skip) {
         const vl = voterList(e, topCands(e)), z = e.v.v44.sw.zone;
-        if (vl.length) h += `<ul class="vlist">${vl.map((v) => `<li><b>${nmS(v.p)}</b> (${f1(v.d)} m): ${v.votes.map(([c, vote, lift, share]) => `for <span style="color:${SC[topCands(e).findIndex((q) => q.slot === c)]}">${nmS(c)}</span> ${shareTxt(lift, share)}`).join("; ")}</li>`).join("")}</ul>
-          <p class="hint">Company table for the entry's zone (column ${z[0]} of ${z[2]}, row ${z[1]} of ${z[3]}): 1.8× = near him almost twice as often as usual there.</p>`;
+        if (vl.length) h += `<ul class="vlist">${vl.map((v) => `<li><b>${nmS(v.p)}</b> (${f1(v.d)} m): ${v.votes.map(([c, vote, lift, share, usual]) => `for <span style="color:${SC[topCands(e).findIndex((q) => q.slot === c)]}">${nmS(c)}</span> ${shareTxt(lift, share, usual)}`).join("; ")}</li>`).join("")}</ul>
+          <p class="hint">Only these partners vote (V4.4: each candidate's structural partners; in V5: his zone partners). Company table for the entry's zone (column ${z[0]} of ${z[2]}, row ${z[1]} of ${z[3]}). For example "near him 90 % vs usually 80 %" ≈ 1.1×: often near him, but almost as often near anyone, so a weak vote.</p>`;
       }
-      if (k === 6 && S[5].badges) { h += `<div class="fbs">${switchBadges(e)}</div>`; $("flow-badges").innerHTML = switchBadges(e); $("flow-badges").hidden = false; }
+      if (k === 6 && S[5].badges) { h += checklistHtml(e); $("flow-badges").innerHTML = checklistHtml(e); $("flow-badges").hidden = false; }
     }
     h += `<div class="sbtns"><button id="s-prev" ${k === 0 ? "disabled" : ""}>◀ back</button>${k < 9 ? `<button id="s-next" class="stepbtn">Next step ▶</button>` : `<button id="s-again">↺ start again</button>`}</div>`;
     box.innerHTML = h;
