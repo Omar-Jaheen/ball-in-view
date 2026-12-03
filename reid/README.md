@@ -295,6 +295,44 @@ python -m pytest reid/tests/test_reid_v5.py
 | `v5/switch_events.py` | The 4 switch checks for the three slide events, for V4.4 and V5. |
 | `tests/test_reid_v5.py` | Unit tests for V5. |
 
+## Run B: re-checking names over time, injected errors, and which evidence works best
+
+[REPORT_RECHECK.md](REPORT_RECHECK.md) covers:
+- BASE = V4.4 + the goalkeeper filter (89.4 % independent top-1);
+- the re-checks R1–R4 built on BASE, using evidence E1–E9 collected over a few seconds;
+- a chained test with names reset to the truth every 2 minutes, from 4 start offsets;
+- the paper test with injected name errors;
+- which evidence works best ("each alone" and "all minus one").
+
+**12. Run B.** On 16 cores it takes about an hour. It tunes everything on validation, then runs the
+test part once. It writes:
+- `reid/results/recheck_summary.json`, `recheck_injection.json`, `recheck_evidence.json` and
+  `recheck_tuning_rows.json`;
+- the plots in `reid/plots/recheck/`.
+
+The two optional arguments are files for the tuning result and the raw test results. With them,
+summaries and plots can be rebuilt without running the test again.
+
+```powershell
+python -m reid.recheck.evaluate
+```
+
+Unit tests (the slow checks need `REID_SLOW=1`):
+
+```powershell
+python -m pytest reid/tests/test_reid_recheck.py
+```
+
+| File | What it does |
+| --- | --- |
+| `recheck/learn.py` | Everything learned from training frames: heatmaps, company lift, zone partners for E9, movement fingerprints for E8, role slots, keeper areas. |
+| `recheck/engine.py` | BASE naming at the entry, the evidence E1–E9 collected every 5 frames, the re-checks R0–R4, and segment-reset chained runs. |
+| `recheck/tune.py` | Validation tuning: R1's window and weights, the E8 and E9 options, R2's own weights and margin, and R3 and R4. |
+| `recheck/trials.py` | The injected-error paper test (parallel), and the parallel chained runs. |
+| `recheck/evaluate.py` | The BASE check, the test run, summaries, and the evidence study. |
+| `recheck/plots.py` | The six plots and the worked examples. |
+| `tests/test_reid_recheck.py` | Unit tests for Run B. |
+
 ## Files
 
 | File | What it does |
