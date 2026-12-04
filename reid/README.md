@@ -361,6 +361,36 @@ python -m pytest reid/tests/test_reid_detector.py
 | `detector/plots.py` | The six plots. |
 | `tests/test_reid_detector.py` | Unit tests for the detector. |
 
+## Detector v2: the learned formation as a clue (E10)
+
+[REPORT_DETECTOR2.md](REPORT_DETECTOR2.md) adds V4.3's learned formation as a clue, relearned from
+the first 60 % of the half:
+- **E10a:** each player's line and lane;
+- **E10b:** the stable left/right and ahead/behind order of teammates.
+
+It compares D3-old, D3-clean (E2 + E7), D3 + E10, D2 + E10 and E10 alone, and shows each clue
+alone on all four tests.
+
+**14. Run detector v2.** It takes about 30 minutes. It writes
+`reid/results/detector2_summary.json` and the plots in `reid/plots/detector2/`.
+
+```powershell
+python -m reid.detector2.evaluate2
+```
+
+```powershell
+python -m pytest reid/tests/test_reid_detector2.py
+```
+
+| File | What it does |
+| --- | --- |
+| `detector2/formation.py` | E10: line and lane, the pairwise order learned from training, and the stable-pair filter. |
+| `detector2/cache2.py` | The detector's clue tables plus each player's seen line/lane and each pair's order over the window. |
+| `detector2/detect2.py` | D1–D4 with E10 (D2 also compares the two players' order). |
+| `detector2/evaluate2.py` | Tuning, the test run, the clue-alone table, the stability table and the examples. |
+| `detector2/plots2.py` | The six plots. |
+| `tests/test_reid_detector2.py` | Unit tests for detector v2. |
+
 ## Files
 
 | File | What it does |
