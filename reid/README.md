@@ -333,6 +333,34 @@ python -m pytest reid/tests/test_reid_recheck.py
 | `recheck/plots.py` | The six plots and the worked examples. |
 | `tests/test_reid_recheck.py` | Unit tests for Run B. |
 
+## Wrong-name detector: a standalone re-check test
+
+[REPORT_DETECTOR.md](REPORT_DETECTOR.md) answers one question: with all names correct except ONE
+injected wrong name, how often and how fast does a check every second notice it, and how many false
+alarms does it raise? It covers the four methods D1–D4 and the clues E2–E9, with breakdowns by
+distance, role pair, crowding and team.
+
+**13. Run the detector.** It takes about 10 minutes. It tunes on validation, runs the test part
+once, and writes:
+- `reid/results/detector_summary.json` and `detector_evidence.json`;
+- the plots in `reid/plots/detector/`.
+
+```powershell
+python -m reid.detector.evaluate
+```
+
+```powershell
+python -m pytest reid/tests/test_reid_detector.py
+```
+
+| File | What it does |
+| --- | --- |
+| `detector/cache.py` | The clues of every on-screen player for every team name, once per second, using only the past. |
+| `detector/detect.py` | The methods D1–D4, the injected-error trials, false alarms, and the summaries. |
+| `detector/evaluate.py` | Validation tuning, the test run, the breakdowns, the clue study and the worked examples. |
+| `detector/plots.py` | The six plots. |
+| `tests/test_reid_detector.py` | Unit tests for the detector. |
+
 ## Files
 
 | File | What it does |
