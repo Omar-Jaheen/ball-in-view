@@ -1,0 +1,109 @@
+{
+ "purpose": "Phase 3 locked set: loaded only in Stage 18, once",
+ "seed": 20261207,
+ "rule": "numpy.random.default_rng(seed).permutation(sorted(unused)); first 4 picked, next 4 = replacements",
+ "pool": [
+  3816,
+  3817,
+  3818,
+  3819,
+  3820,
+  3821,
+  3822,
+  3823,
+  3828,
+  3829,
+  3830,
+  3831,
+  3832,
+  3834,
+  3837,
+  3838,
+  3840,
+  3841,
+  3842,
+  3843,
+  3844,
+  3845,
+  3846,
+  3847,
+  3850,
+  3851,
+  3854,
+  3855,
+  3856,
+  3857,
+  3858,
+  3859,
+  10502,
+  10503,
+  10504,
+  10505,
+  10506,
+  10507,
+  10508,
+  10509,
+  10510,
+  10511,
+  10512,
+  10513,
+  10514,
+  10515,
+  10516,
+  10517
+ ],
+ "picked": [
+  3818,
+  3837,
+  3841,
+  10507
+ ],
+ "replacements": [
+  3846,
+  3840,
+  10511,
+  3838
+ ],
+ "teams": {
+  "3818": [
+   "Mexico",
+   "Poland"
+  ],
+  "3837": [
+   "Belgium",
+   "Morocco"
+  ],
+  "3841": [
+   "South Korea",
+   "Ghana"
+  ],
+  "10507": [
+   "Brazil",
+   "South Korea"
+  ],
+  "3846": [
+   "Wales",
+   "England"
+  ],
+  "3840": [
+   "Cameroon",
+   "Serbia"
+  ],
+  "10511": [
+   "Netherlands",
+   "Argentina"
+  ],
+  "3838": [
+   "Croatia",
+   "Canada"
+  ]
+ },
+ "spent_phase2_locked": [
+  3824,
+  3825,
+  3826,
+  3827
+ ],
+ "written": "2026-12-08, before any Stage 13 result",
+ "sha256": "30a18793631a02e487db7b3845463a5e17b0dab625b7142238dd9164c049c9ef"
+}

@@ -22,3 +22,5 @@ __pycache__/
 # Phase 2 stage results and per-entry CSVs (row-level, from licensed data); the report reads them
 /reports/phase2/*.pkl
 /reports/phase2/*.csv
+/reports/phase3/*.pkl
+/reports/phase3/*.csv
