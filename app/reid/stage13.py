@@ -218,7 +218,7 @@ def outer(k: int, chosen: float, caches, rebuild, blocks) -> dict:
         log(f"  fold {k} match {m} R1 phase1 plain: {_top1(summ):.1f}% ({time.perf_counter() - t0:.0f} s)")
         for name, margin in (("plain", math.inf), ("anchored", chosen)):
             t0 = time.perf_counter()
-            chain = ChainPlus(built, strict=True)
+            chain = F.TruthChain(built, strict=True)
             result = chain.run_plus(F.truth_cost_fn(trained["models"][42], trained["setting"], built, blocks),
                                     opts_for(margin))
             summ = F.summary_of_truth_run(built, chain, result)
@@ -347,7 +347,7 @@ def r2_detects_leak(built, model, setting, blocks, last_frame) -> dict:
             pairs, cost = fn(view)
             record.append(np.asarray(cost))
             return pairs, cost
-        chain = ChainPlus(b, strict=True)
+        chain = F.TruthChain(b, strict=True)
         chain.run_plus(rec, OFF)
         return np.concatenate(record)
     a, b2 = run(built), run(shuffle_identities(built))

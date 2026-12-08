@@ -264,7 +264,48 @@ def _history(obs: Observed, stays: pd.DataFrame, labels: np.ndarray) -> ChainedH
     return h
 
 
-class LabelChain(ChainPlus):
+class EmptyListRule:
+    """Stage 13 rule (fixed before any result): an entry whose candidate list is empty gets no label.
+
+    The entering player stays "unknown" (-1) for that time on screen (a continuation of it stays unknown too);
+    it is scored as wrong and its rows count as unlabelled. Every such case is logged (entry, frame, team and the
+    labels on that team's players in view one frame earlier) so the report can give its cause; the log is never
+    read by a decision. With a finite swap penalty (Stage 16) the held labels are candidates, so the base rule runs.
+    """
+
+    def _decide(self, indices, now, cost_fn, opts):
+        if not hasattr(self, "empty_log"):
+            self.empty_log = []
+        if math.isfinite(opts.swap_penalty):
+            return super()._decide(indices, now, cost_fn, opts)
+        empty = [i for i in indices if not self.candidates(i)]
+        if not empty:
+            return super()._decide(indices, now, cost_fn, opts)
+        for i in empty:
+            held = [(int(s), int(self.history.labels[s])) for s in self.covering[i]]
+            self.empty_log.append({"entry_index": int(i), "frame": int(now), "team": str(self.entries.at[i, "team"]),
+                                   "held": held})
+            self._set(self.entry_stay[i], -1, now)
+        rest = [i for i in indices if i not in empty]
+        wait, result, view = (super()._decide(rest, now, cost_fn, opts) if rest else ([], None, None))
+        rows = self.entries.loc[empty]
+        unknown = pd.DataFrame({"match_id": self.built.match_id, "entry_index": np.array(empty, dtype=np.int64),
+                                "ranking": [()] * len(empty), "predicted_real_id": -1, "decided_frame": now,
+                                "delay_s": 0.0, "abstained": False, "swapped": False, "margin": np.nan})
+        view_empty = rows.copy()
+        view_empty["candidates"] = [()] * len(empty)
+        view_empty["n_candidates"] = 0
+        view_empty["group_size"] = len(indices)
+        if result is None:
+            return wait, unknown, view_empty
+        return wait, pd.concat([result, unknown], ignore_index=True), pd.concat([view, view_empty])
+
+
+class TruthChain(EmptyListRule, ChainPlus):
+    """R2 (report only): Phase 1's replay on the true built, with the same empty-list rule."""
+
+
+class LabelChain(EmptyListRule, ChainPlus):
     """``ChainPlus`` on an :class:`Observed` view: free labels only at kick-off, no truth, no substitution info.
 
     ``preset`` (harness only): ``{stay: label}`` for stays that start before ``start_frame``; those stays are
@@ -663,6 +704,32 @@ def run_label(obs: Observed, cost_maker, opts: ChainOptions):
     return chain, result
 
 
+EMPTY_CAUSES = ("substitute on, replaced player still on screen", "earlier wrong labels", "other")
+
+
+def empty_causes(chain, truth_of_stay: np.ndarray, truth_of_entry: dict) -> list[dict]:
+    """Cause of each empty candidate list (scoring only; after the replay).
+
+    * earlier wrong labels: a player of that team in view one frame earlier carried a wrong label;
+    * substitute on, replaced player still on screen: all those labels were right and the entering player's
+      true ID was one of them (two people with the same real ID on screen: a substitute and the man he replaces);
+    * other: anything else.
+    """
+    out = []
+    for r in getattr(chain, "empty_log", []):
+        wrong = any(lab >= 0 and lab != int(truth_of_stay[s]) for s, lab in r["held"])
+        t = int(truth_of_entry[r["entry_index"]])
+        if wrong:
+            cause = EMPTY_CAUSES[1]
+        elif t in {lab for _, lab in r["held"]}:
+            cause = EMPTY_CAUSES[0]
+        else:
+            cause = EMPTY_CAUSES[2]
+        out.append({"entry_index": r["entry_index"], "frame": r["frame"], "team": r["team"], "truth": t,
+                    "cause": cause, "held": len(r["held"])})
+    return out
+
+
 def summary_of_run(obs: Observed, chain: LabelChain, result) -> dict:
     from app.reid.chain_metrics import run_metrics
 
@@ -671,9 +738,13 @@ def summary_of_run(obs: Observed, chain: LabelChain, result) -> dict:
     truth = truth_of_stays(obs, chain.stays)
     scored["slot"] = obs.score.set_index(["key", "start_frame"]).slot.reindex(
         list(zip(obs.built.entries.player_slot.reindex(scored.entry_index), scored.frame))).to_numpy()
+    empty = empty_causes(chain, truth, dict(zip(scored.entry_index.astype(int), scored.true_real_id.astype(int))))
+    kind = dict(zip(scored.entry_index.astype(int), scored.kind))
+    for r in empty:
+        r["kind"] = kind[r["entry_index"]]
     return {"entries": scored, "metrics": run_metrics(scored, rows, chain.timelines, truth, obs.built.clock,
                                                        obs.built.players),
-            "counters": dict(result.counters), "free_labels": chain.free_count}
+            "counters": dict(result.counters), "free_labels": chain.free_count, "empty": empty}
 
 
 def summary_of_truth_run(true_built: MatchEntries, chain: ChainPlus, result) -> dict:
@@ -696,12 +767,17 @@ def summary_of_truth_run(true_built: MatchEntries, chain: ChainPlus, result) -> 
         "slot": e.player_slot.to_numpy()})
     rows = row_labels(chain.stays, true_built.history.by_slot, chain.timelines)
     rows = rows.assign(play_time_s=true_built.clock.reindex(rows.frame.to_numpy()).to_numpy())
+    st_truth = chain.stays.true_real_id.to_numpy()
+    empty = empty_causes(chain, st_truth, dict(zip(scored.entry_index.astype(int), scored.true_real_id.astype(int))))
+    kind = dict(zip(scored.entry_index.astype(int), scored.kind))
+    for r in empty:
+        r["kind"] = kind[r["entry_index"]]
     labels0 = np.array([steps[0][1] for steps in chain.timelines])
     free = int(((labels0 >= 0) & ~np.isin(np.arange(len(labels0)), list(chain.predicted_stays))).sum())
     return {"entries": scored, "metrics": run_metrics(scored, rows, chain.timelines,
                                                        chain.stays.true_real_id.to_numpy(), true_built.clock,
                                                        true_built.players[true_built.players.in_synthetic_cam == 1]),
-            "counters": dict(result.counters), "free_labels": free}
+            "counters": dict(result.counters), "free_labels": free, "empty": empty}
 
 
 def main(argv=None) -> int:
@@ -813,4 +889,9 @@ def equivalence(obs: Observed, true_built: MatchEntries, stored_X: np.ndarray, s
             "unexplained_columns": {names[j]: int((~explained[:, j]).sum()) for j in range(len(names))
                                     if (~explained[:, j]).any()},
             "unmatched_pairs_before_first_miss": int(len(unmatched)),
-            "oracle_misses": misses.kind.value_counts().to_dict()}
+            "oracle_misses": misses.kind.value_counts().to_dict(),
+            "oracle_empty_lists": [dict(r, kind=k) for r, k in zip(
+                empty_causes(chain, truth_of_stays(obs, chain.stays),
+                             dict(zip(scored.entry_index.astype(int), scored.true_real_id.astype(int)))),
+                [dict(zip(scored.entry_index.astype(int), scored.kind))[r["entry_index"]]
+                 for r in getattr(chain, "empty_log", [])])]}
