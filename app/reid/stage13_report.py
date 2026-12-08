@@ -81,7 +81,7 @@ def collect() -> dict:
     for r in runs:
         r["entries"] = r["entries"].assign(match=r["match"])
     c = {"folds": folds, "runs": runs}
-    for name in ("check", "harness", "timing"):
+    for name in ("check", "harness", "timing", "oracle_misses"):
         try:
             c[name] = load(name)
         except FileNotFoundError:
@@ -283,7 +283,7 @@ def harness_section(c: dict) -> list[str]:
             row = r._asdict()
             q = lambda name: " / ".join(f1(row[f"{name}_{w:g}"], 0) for w in inject.WITHIN)
             L.append(f"| {system} | {r.cond} | {r.n} | {q('det')} | {q('det_z')} | {q('cor')} | {q('cor_z')} | "
-                     f"{f1(r.left_before_caught)} | {f1(r.det_10_if_on_screen_10s)} ({r.n_on_screen_10s}) |")
+                     f"{f1(r.left_before_caught)} | {f1(r.det_10_if_on_screen_10s)} ({int(r.n_on_screen_10s)}) |")
     tr = h["trials"]
     inj = tr[(tr.system == "anchored") & tr.cond.notna()].copy()
     if len(inj):
@@ -322,6 +322,8 @@ def markdown(c: dict, t: dict) -> str:
           f"* Report-only check: computing the inputs from TRUE identities (as Phase 1's chained code and the stored "
           f"Phase 2 inputs would) gives {f1(r2p['top1'])}% plain and {f1(r2a['top1'])}% with re-anchoring, i.e. "
           f"{t['inflation'][0]['diff']:+.2f} and {t['inflation'][1]['diff']:+.2f} points of inflation. Not used.",
+          "* Team re-anchoring fixes slightly more names than it breaks over whole matches, but in the wrong-name "
+          "harness it changes correct names often when nothing is wrong (see the last section).",
           ""]
     # setup
     obs = c["check"]["observed"] if c.get("check") else {}
@@ -369,8 +371,21 @@ def markdown(c: dict, t: dict) -> str:
             for k, n in eq[m]["oracle_misses"].items():
                 misses[k] = misses.get(k, 0) + n
         L += ["", f"Entries where even the oracle could not answer (the true number was not a candidate): "
-              f"{misses or 'none'}. These are substitutes entering while the player they replace is still on "
-              f"screen holding the number: with no substitution information, nothing can tell the system.", ""]
+              f"{misses or 'none'}."]
+        om = c.get("oracle_misses")
+        if om:
+            df = pd.DataFrame([dict(r, match=m) for m, rs in om.items() for r in rs], columns=["match", "kind", "cause"])
+            L += ["", "Why (each one checked; the truth is read after the replay):", "",
+                  "| Cause | Substitutes' first entries | Re-entries | Other kinds | Total |",
+                  "| :--- | ---: | ---: | ---: | ---: |"]
+            for cause, g in df.groupby("cause", sort=False):
+                L.append(f"| {cause} | {int((g.kind == 'sub_first').sum())} | {int((g.kind == 're_entry').sum())} | "
+                         f"{int((~g.kind.isin(['sub_first', 're_entry'])).sum())} | {len(g)} |")
+            L += ["", "With the oracle every label it gives is right, so a wrongly labelled player here is one the "
+                  "oracle itself could not name earlier: a substitute who came on while the replaced player still "
+                  "held his number. All of these cases go back to substitutions, which the system is not told "
+                  "about."]
+        L.append("")
         L += ["**Leak tests** (first 15 minutes of 3812, fold-0 model): in a chained replay, the true identity of "
               "every row was shuffled; the tracked-person link was replaced by a fresh random ID for every time on "
               "screen; the internal keys were shuffled. Every input, decision and label timeline must be identical:", "",
@@ -412,8 +427,8 @@ def markdown(c: dict, t: dict) -> str:
         L.append(f"| {r['variant']} | {f1(r['sub_first_top1'])} (n={r['sub_first_n']}) | "
                  f"{f1(r['first_entry_top1'])} (n={r['first_entry_n']}) | "
                  f"{f1(r['period_start_top1'])} (n={r['period_start_n']}) |")
-    L += ["", "(R1/R2 rows: R2 runs in Phase 1's replay, where a starter's first entry is free, so it has no first "
-          "entries to predict.)", ""]
+    L += ["", "(R2 runs in Phase 1's replay, where a starter's first entry is free, so it has no first "
+          "entries to predict; its second-half restarts follow Phase 1's entry rules, hence the different n.)", ""]
     # empty candidate lists
     L += ["**Empty candidate lists.** Rule fixed before any result: when all of a team's 11 numbers are already on "
           "that team's players in view, the entering player gets no label (\"unknown\") for that time on screen; it "
@@ -540,6 +555,14 @@ def markdown(c: dict, t: dict) -> str:
                f"({a['fixing']:,} wrong names fixed vs {a['wrong']:,} correct names broken over the 12 matches, seed 42).")
     L += ["", verdict + " (Plain chained has no relabels: a name changes only when its player leaves and comes "
           "back. A harness false alarm is any name change in a window with no injected error.)", ""]
+    fa_a = fa.get("anchored", (np.nan, np.nan))[0]
+    if np.isfinite(fa_a):
+        L += [f"**But when the names are already right, it breaks them:** in the harness windows with no injected "
+              f"error, re-anchoring turns {f1(fa_a, 1)} correct names wrong per minute (Zeyad's D3: "
+              f"{inject.ZEYAD_D3['false_alarms_per_min']}). Over whole matches, where most names are wrong "
+              f"(frame accuracy about 20%), it fixes slightly more than it breaks ({a['fixing'] / max(a['wrong'], 1):.2f} "
+              f"fixes per break), which is why chained top-1 and IDF1 still rise. Its high detection rates in the "
+              f"harness come with this false-alarm rate, so they are not comparable with D3's as a detector.", ""]
     L += ["### Notes", "",
           "* The setting of the final model is the Stage 11 one (XGBoost rank:ndcg, depth 8, 4 pairs, 800 trees, "
           "temperature 0.5, 55 inputs), retrained per fold on the 4 other folds with true labels; only the test "

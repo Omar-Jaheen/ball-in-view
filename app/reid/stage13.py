@@ -390,6 +390,51 @@ def check() -> dict:
     return out
 
 
+ORACLE_MISS_CAUSES = ("substitution overlap: number held correctly by the replaced player",
+                      "number held by a wrongly labelled player", "number not held on screen", "empty list")
+
+
+def oracle_miss_causes(obs) -> list[dict]:
+    """Own-label oracle replay: why the true number was not a candidate (scoring only; after-the-fact truth)."""
+    chain = F.LabelChain(obs)
+    truth_stay = F.truth_of_stays(obs, chain.stays)
+    sc = obs.score.set_index(["key", "start_frame"])
+    base = F.oracle_cost_fn(obs, chain, F.final_blocks())
+    out = []
+
+    def cost_fn(view):
+        e = view.entries
+        for i, k, f, cands in zip(e.index, e.player_slot, e.frame_index, e.candidates):
+            r = sc.loc[(int(k), int(f))]
+            t = int(r.true_real_id)
+            if t in cands:
+                continue
+            holders = [int(s) for s in chain.covering[i] if int(chain.history.labels[s]) == t]
+            if not holders:
+                cause = ORACLE_MISS_CAUSES[2]
+            elif all(truth_stay[s] == t for s in holders):
+                cause = ORACLE_MISS_CAUSES[0]
+            else:
+                cause = ORACLE_MISS_CAUSES[1]
+            out.append({"kind": r.kind, "cause": cause, "frame": int(f)})
+        return base(view)
+    chain.run_plus(cost_fn, OFF)
+    kind = dict(zip(obs.built.entries.index, [sc.loc[(int(k), int(f))].kind for k, f in zip(
+        obs.built.entries.player_slot, obs.built.entries.frame_index)]))
+    out += [{"kind": kind[r["entry_index"]], "cause": ORACLE_MISS_CAUSES[3], "frame": r["frame"]}
+            for r in getattr(chain, "empty_log", [])]
+    return out
+
+
+def oracle_misses() -> None:
+    _, rebuild = caches_all()
+    out = {}
+    for m in splits.DEV_MATCHES:
+        out[m] = oracle_miss_causes(F.observe(rebuild(m)))
+        log(f"  oracle misses {m}: {len(out[m])}")
+    dump(out, "oracle_misses")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.reid chained-final", description=__doc__.split("\n")[0])
     group = parser.add_mutually_exclusive_group(required=True)
@@ -398,9 +443,12 @@ def main(argv=None) -> int:
     group.add_argument("--fold", type=int, choices=range(splits.N_FOLDS))
     group.add_argument("--harness", action="store_true")
     group.add_argument("--combine", action="store_true")
+    group.add_argument("--oracle-misses", action="store_true")
     args = parser.parse_args(argv)
     if args.check:
         check()
+    elif args.oracle_misses:
+        oracle_misses()
     elif args.timing:
         timing()
     elif args.fold is not None:
