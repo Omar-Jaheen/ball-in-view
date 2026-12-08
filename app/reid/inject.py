@@ -151,7 +151,9 @@ class Harness:
         return {"kind": "B", "changes": {s[0]: y}, "affected": {s[0]: s[2]}, "distance": d, "ids": (s[2], y)}
 
     # ---- one trial -----------------------------------------------------------
-    def run(self, t_inj: float, start_i: int, cond: str | None, seed: int, margin: float) -> dict | None:
+    def run(self, t_inj: float, start_i: int, cond: str | None, seed: int, margin: float, spec=None,
+            checker=None) -> dict | None:
+        """One trial. ``spec`` / ``checker`` (Stage 14): run the window with the checker replay instead."""
         f = self.frame_at(t_inj)
         f_end = self.frame_at(t_inj + LEN_S + HOLD_S)
         new, preset, post, origin = self.split_state(f)
@@ -162,9 +164,17 @@ class Harness:
             if info is None:
                 return None
             preset.update(info["changes"])
-        chain = F.LabelChain(self.obs, stays=new, start_frame=f, preset=preset, end_frame=f_end)
+        if spec is None:
+            chain = F.LabelChain(self.obs, stays=new, start_frame=f, preset=preset, end_frame=f_end)
+            opts = F.ChainOptions(anchor_margin=margin) if math.isfinite(margin) else F.OFF
+        else:
+            from app.reid.checker import CheckedChain
+
+            chain = CheckedChain(self.obs, spec, checker=checker, stays=new, start_frame=f, preset=preset,
+                                 end_frame=f_end)
+            opts = spec.options()
         cost = F.label_cost_fn(self.model, self.setting, chain, self.blocks)
-        chain.run_window(cost, F.ChainOptions(anchor_margin=margin) if math.isfinite(margin) else F.OFF, f, f_end)
+        chain.run_window(cost, opts, f, f_end)
         clock = self.clock
         t_of = lambda fr: float(clock.at[int(fr)]) - t_inj
         truth = self.truth[origin]

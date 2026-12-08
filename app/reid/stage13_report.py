@@ -579,6 +579,10 @@ def main() -> int:
     text = markdown(c, t)
     head = "# Phase 3: chained mode\n\nResults of Phase 3 (the system runs a whole match on its own earlier " \
            "answers). Phase 2 is in reports/phase2.md.\n"
+    from app.reid import stage14_report
+
+    if stage14_report.available():
+        text += "\n" + stage14_report.section()
     REPORT.write_text(head + text)
     with open(PHASE3_DIR / "stage13.pkl", "wb") as handle:
         pickle.dump({"tables": t}, handle)

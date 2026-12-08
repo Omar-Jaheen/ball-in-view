@@ -20,6 +20,7 @@
     python -m app.reid final-report [--no-pdf]       (Stage 12: reports/final_report.md/.pdf, final_report.py)
     python -m app.reid locked3                       (Phase 3: write the new locked-set manifest, locked3.py)
     python -m app.reid chained-final ...             (Phase 3, Stage 13, chained_final.py)
+    python -m app.reid checker ...                   (Phase 3, Stage 14, stage14.py / checker.py)
 """
 
 from __future__ import annotations
@@ -133,6 +134,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.locked3 import main as locked3_main
 
         return locked3_main(argv[1:])
+    if argv and argv[0] == "checker":                 # Phase 3, Stage 14
+        from app.reid.stage14 import main as stage14_main
+
+        return stage14_main(argv[1:])
     if argv and argv[0] == "chained-final":           # Phase 3, Stage 13
         from app.reid.chained_final import main as chained_final_main
 
