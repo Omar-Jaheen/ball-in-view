@@ -55,7 +55,7 @@ The app's kick-off numbers equal the true IDs in 12 of 12 matches.
 | 3852 | 27,271 | 24,576 | 0 | 0 | 2,695 | **0** |
 | 3853 | 27,689 | 20,263 | 7 | 7,419 | 0 | **0** |
 
-Entries where even the oracle could not answer (the true number was not a candidate): {'sub_first': 30, 're_entry': 23}.
+Entries where even the oracle could not answer (the true number was not a candidate): 30 substitutes' first entries, 23 re-entries.
 
 Why (each one checked; the truth is read after the replay):
 

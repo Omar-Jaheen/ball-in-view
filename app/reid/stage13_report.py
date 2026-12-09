@@ -29,6 +29,9 @@ PHASE1_CHAINED = {"AI only (XGBoost), plain": 11.2, "AI only (XGBoost), re-ancho
 TIME_BUCKETS = [(0, 1, "<1 s"), (1, 5, "1-5 s"), (5, 30, "5-30 s"), (30, np.inf, "30 s+")]
 
 
+KIND_WORDS = {"re_entry": "re-entries", "sub_first": "substitutes' first entries", "first_entry": "first entries"}
+
+
 def load(name):
     with open(PHASE3_DIR / f"stage13_{name}.pkl", "rb") as handle:
         return pickle.load(handle)
@@ -371,7 +374,8 @@ def markdown(c: dict, t: dict) -> str:
             for k, n in eq[m]["oracle_misses"].items():
                 misses[k] = misses.get(k, 0) + n
         L += ["", f"Entries where even the oracle could not answer (the true number was not a candidate): "
-              f"{misses or 'none'}."]
+              + (", ".join(f"{n} {KIND_WORDS.get(k, k)}" for k, n in sorted(misses.items(), key=lambda kv: -kv[1]))
+                 if misses else "none") + "."]
         om = c.get("oracle_misses")
         if om:
             df = pd.DataFrame([dict(r, match=m) for m, rs in om.items() for r in rs], columns=["match", "kind", "cause"])
