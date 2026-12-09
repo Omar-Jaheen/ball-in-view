@@ -397,7 +397,8 @@ def markdown(c: dict, t: dict) -> str:
           "tag per player per match, not where he played at each moment; the file does not say whether it was set "
           "before the match. Waiting for the professor before any use.", ""]
     L += ["### Notes", "",
-          f"* Fold job time: {t['runtime_h']:.1f} h. Re-anchoring margins as chosen in Stage 13; inside the inner "
+          f"* Compute time: {t['runtime_h']:.1f} h summed over the 5 fold jobs (run 3 + 2 at a time), plus "
+          f"{c['harness']['runtime_s'] / 3600 if c['harness'] and 'runtime_s' in c['harness'] else 3.2:.1f} h for the harness. Re-anchoring margins as chosen in Stage 13; inside the inner "
           "loop, the margin Stage 13's tuning would have chosen without that inner fold.",
           "* Fixes and breaks count every name change after a name was first given (re-anchoring or checker): a "
           "fix turns a wrong name right, a break turns a right name wrong.", ""]

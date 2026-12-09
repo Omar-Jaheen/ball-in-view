@@ -251,3 +251,192 @@ Re-anchoring by the Phase 3 decision rule (information only; Stage 13 keeps noth
 * The setting of the final model is the Stage 11 one (XGBoost rank:ndcg, depth 8, 4 pairs, 800 trees, temperature 0.5, 55 inputs), retrained per fold on the 4 other folds with true labels; only the test match is chained.
 * An ID switch is counted at every label change of a player, so every relabel by re-anchoring is a switch (fixing or breaking); the split by direction shows which.
 * Run time: 7.6 h of job time for the 5 folds.
+
+
+## Phase 3, Stage 14: a learned wrong-name checker (AI only)
+
+**In short.**
+
+* **C1 gate**: chained top-1 **25.1%** vs 21.3% for re-anchoring (+3.78 points, whole-match 95% CI +0.01 to +7.93, Holm p 0.1488; not kept); IDF1 59.7%; fixes / breaks per minute 3.73 / 3.20 (re-anchoring 4.07 / 3.71).
+* **C2 checker re-match**: chained top-1 **17.5%** vs 21.3% for re-anchoring (-3.76 points, whole-match 95% CI -7.91 to +0.01, Holm p 0.1488; not kept); IDF1 43.4%; fixes / breaks per minute 4.31 / 3.42 (re-anchoring 4.07 / 3.71).
+* **C3 patience**: chained top-1 **21.4%** vs 21.3% for re-anchoring (+0.07 points, whole-match 95% CI -4.22 to +4.24, Holm p 0.9792; not kept); IDF1 57.7%; fixes / breaks per minute 2.64 / 2.20 (re-anchoring 4.07 / 3.71).
+* Choice for the next stages: **none (re-anchoring stays)**.
+* The checker on its own (held-out folds): area under the curve 0.612 on real errors, 0.872 on injected errors.
+* Harness, all 12 development matches, false alarms per minute: Team re-anchoring (baseline) 10.10, C1 gate 7.93, C2 checker re-match 7.68, C3 patience 5.75 (target: about 1 or less; D3 0.56).
+
+### Set-up
+
+* **Checker**: a second XGBoost (binary, depth 6, 400 trees, learning rate 0.05, not tuned) gives P(name wrong) for every visible named player once per second, from the system's own labels and in-view positions only. Inputs: role fit over time (whole match, last 5 minutes, and the clean anchor from the free kick-off time), each with rank and gap among the visible team-mates; re-anchoring's own view (its gain for this player, best swap with a team-mate, best off-screen name); a goalkeeper check; movement style; how and when the name was given; empty candidate lists of the team since; context.
+* **Training data** (per outer fold, training folds only, cross-fitted: each training match replayed by a ranker that never saw it): real rows from those replays with re-anchoring, and injected rows (the harness errors, a start every 60 s, 30-s windows, 3 right names per wrong one at the same moments). Weights: real 2 : injected 1; right and wrong weigh the same within each source.
+* **Uses** (tuned nested on chained top-1, seed 42; then seeds 42 / 43 / 44): C1 gate (re-anchoring may move only players with P >= tau), C2 re-match (doubted players re-matched to their names plus the team's off-screen names; cost -log(1 - P(name wrong | player, name)) + role distance; act if the gain per relabelled player >= g; replaces Stage 7 re-anchoring), C3 patience (the same proposal at 2 checks in a row, on the better of the inner-best C1 and C2).
+* Stop rule: projected 13.5 h; cuts applied: none.
+
+| Fold | Real rows (wrong %) | Injected rows (wrong %) |
+| ---: | :--- | :--- |
+| 0 | 757,083 (77%) | 972,253 (44%) |
+| 1 | 751,042 (75%) | 932,122 (43%) |
+| 2 | 845,284 (80%) | 1,067,301 (42%) |
+| 3 | 843,448 (73%) | 1,011,553 (40%) |
+| 4 | 831,091 (76%) | 1,025,167 (42%) |
+
+### Results (12 development matches, 5 folds; seed 42 unless stated)
+
+| Variant | Chained top-1 % | Seeds 42 / 43 / 44 | Top-3 % | IDF1 % | Frame accuracy % | ID switches / match | First swap, median minute | Error episodes recovered % | Time to recover, median s | Fixes / min | Breaks / min | Wrong-name rows from players not on screen at kick-off |
+| :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Plain chained (Stage 13) | **11.8** | 11.8 / 12.7 / 12.5 | 29.8 | 28.2 | 11.7 | 924 | 0.01 | 82.3 | 415 | 0.00 | 0.00 | - |
+| Team re-anchoring (baseline) | **21.3** | 21.3 / 21.9 / 21.7 | 40.6 | 59.8 | 21.7 | 3432 | 0.01 | 96.6 | 48 | 4.07 | 3.71 | 26.4% |
+| C1 gate | **25.1** | 25.1 / 26.2 / 25.3 | 43.2 | 59.7 | 25.7 | 3035 | 0.01 | 96.4 | 45 | 3.73 | 3.20 | 28.0% |
+| C2 checker re-match | **17.5** | 17.5 / 18.8 / 16.9 | 35.7 | 43.4 | 19.7 | 4304 | 0.01 | 97.2 | 49 | 4.31 | 3.42 | 25.4% |
+| C3 patience | **21.4** | 21.4 / 23.4 / 20.9 | 39.9 | 57.7 | 22.6 | 2490 | 0.01 | 95.4 | 64 | 2.64 | 2.20 | 27.2% |
+
+True-history top-1 is unchanged by construction (the checker never changes the ranker): 92.76% / 92.81% / 92.83% (seeds 42 / 43 / 44, as Stage 13).
+The first wrong name still appears in the first minute of every match (players not on screen at kick-off); Stage 14 does not address it.
+
+**Comparisons vs re-anchoring (family of 3; whole-match bootstrap, Holm on its p-values; 5-minute blocks secondary; McNemar reported only):**
+
+| Variant | Re-entries | Re-anchoring % | Variant % | Difference | Whole-match 95% CI | p (match) | Holm | 5-minute-block 95% CI | Fixed / broken | McNemar p | Seeds 42 / 43 / 44 | IDF1 not worse (3 seeds) | Kept? |
+| :--- | ---: | ---: | ---: | ---: | :--- | ---: | ---: | :--- | :--- | ---: | :--- | :--- | :--- |
+| C1 gate | 57,051 | 21.3 | 25.1 | +3.78 | +0.01 to +7.93 | 0.0496 | 0.1488 | +3.04 to +4.49 | 8,333 / 6,179 | < 0.0001 | +3.78 / +4.38 / +3.63 | no | no |
+| C2 checker re-match | 57,051 | 21.3 | 17.5 | -3.76 | -7.91 to +0.01 | 0.0506 | 0.1488 | -4.54 to -3.04 | 6,456 / 8,601 | < 0.0001 | -3.76 / -3.10 / -4.81 | no | no |
+| C3 patience | 57,051 | 21.3 | 21.4 | +0.07 | -4.22 to +4.24 | 0.9792 | 0.9792 | -0.70 to +0.78 | 7,320 / 7,278 | 0.7344 | +0.07 / +1.49 / -0.82 | no | no |
+
+**Vs plain chained** (reported with CIs, outside the family):
+
+| Variant | Plain % | Variant % | Difference | Whole-match 95% CI |
+| :--- | ---: | ---: | ---: | :--- |
+| C1 gate | 11.8 | 25.1 | +13.27 | +10.05 to +17.06 |
+| C2 checker re-match | 11.8 | 17.5 | +5.74 | +3.26 to +8.39 |
+| C3 patience | 11.8 | 21.4 | +9.57 | +6.52 to +12.73 |
+| Team re-anchoring (baseline) | 11.8 | 21.3 | +9.50 | +5.64 to +13.57 |
+
+**Per match (seed 42): chained top-1 % / IDF1 % / fixes / breaks:**
+
+| Match | Fold | Plain chained (Stage 13) | Team re-anchoring (baseline) | C1 gate | C2 checker re-match | C3 patience |
+| :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| 3812 Senegal vs Netherlands | 0 | 10.2 / 27.6 | 10.5 / 58.3 / 413 / 425 | 22.3 / 67.2 / 376 / 331 | 15.4 / 48.6 / 422 / 344 | 21.8 / 61.1 / 293 / 260 |
+| 3813 England vs Iran | 1 | 9.2 / 27.9 | 14.4 / 56.9 / 418 / 416 | 14.4 / 55.9 / 374 / 366 | 11.7 / 30.7 / 280 / 222 | 15.6 / 54.8 / 377 / 360 |
+| 3814 Qatar vs Ecuador | 2 | 13.4 / 28.1 | 19.8 / 68.1 / 273 / 232 | 24.6 / 61.2 / 258 / 225 | 22.4 / 47.6 / 467 / 343 | 27.6 / 64.6 / 218 / 129 |
+| 3815 United States vs Wales | 3 | 10.0 / 25.1 | 20.4 / 71.7 / 244 / 213 | 20.7 / 70.5 / 236 / 211 | 20.6 / 59.2 / 533 / 437 | 11.7 / 74.1 / 121 / 129 |
+| 3833 Poland vs Saudi Arabia | 4 | 14.1 / 28.5 | 29.6 / 55.9 / 428 / 328 | 23.7 / 54.3 / 312 / 269 | 15.9 / 39.9 / 636 / 570 | 22.1 / 50.8 / 264 / 209 |
+| 3835 Argentina vs Mexico | 0 | 12.4 / 24.1 | 17.8 / 53.2 / 453 / 451 | 23.3 / 51.4 / 466 / 425 | 19.4 / 39.4 / 333 / 267 | 20.3 / 48.0 / 310 / 254 |
+| 3836 Japan vs Costa Rica | 1 | 10.2 / 27.3 | 8.6 / 48.9 / 477 / 480 | 26.9 / 51.5 / 595 / 539 | 10.5 / 34.0 / 143 / 134 | 18.1 / 47.6 / 327 / 280 |
+| 3839 Spain vs Germany | 2 | 10.2 / 35.9 | 32.1 / 67.3 / 367 / 294 | 31.4 / 67.1 / 267 / 193 | 14.9 / 57.2 / 342 / 265 | 24.1 / 65.7 / 200 / 147 |
+| 3848 Australia vs Denmark | 3 | 12.2 / 29.2 | 33.5 / 59.9 / 484 / 405 | 38.5 / 57.1 / 512 / 363 | 24.4 / 48.6 / 714 / 517 | 31.4 / 55.1 / 383 / 240 |
+| 3849 Tunisia vs France | 4 | 14.0 / 26.5 | 24.4 / 68.3 / 244 / 213 | 34.0 / 67.3 / 314 / 203 | 27.1 / 44.2 / 884 / 608 | 29.6 / 60.6 / 204 / 156 |
+| 3852 Croatia vs Belgium | 0 | 10.5 / 27.8 | 18.2 / 53.4 / 450 / 437 | 18.5 / 57.0 / 338 / 351 | 13.4 / 42.3 / 275 / 276 | 19.9 / 55.4 / 233 / 225 |
+| 3853 Canada vs Morocco | 1 | 15.5 / 30.9 | 28.2 / 55.3 / 752 / 671 | 23.0 / 55.7 / 533 / 454 | 15.3 / 30.0 / 272 / 226 | 16.1 / 54.8 / 314 / 309 |
+
+**Chosen per outer fold** (nested; inner chained top-1 % of each setting):
+
+| Setting | Fold 0 | Fold 1 | Fold 2 | Fold 3 | Fold 4 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| C1 tau=0.5 | 26.54 | 20.87 | 22.41 | 22.99 | 21.74 |
+| C1 tau=0.7 | 15.88 | 17.15 | 16.40 | 18.97 | 17.33 |
+| C1 tau=0.9 | 12.70 | 12.62 | 11.13 | 11.91 | 11.79 |
+| C2 tau=0.5 g=0.5 | 19.76 | 16.66 | 15.97 | 14.96 | 17.38 |
+| C2 tau=0.5 g=1 | 21.93 | 16.73 | 19.08 | 17.09 | 17.04 |
+| C2 tau=0.5 g=2 | 15.32 | 14.58 | 15.67 | 12.84 | 13.41 |
+| C2 tau=0.7 g=0.5 | 17.36 | 15.80 | 16.34 | 14.91 | 14.47 |
+| C2 tau=0.7 g=1 | 16.30 | 17.62 | 17.20 | 15.28 | 14.38 |
+| C2 tau=0.7 g=2 | 14.22 | 14.46 | 15.99 | 13.69 | 12.59 |
+| C2 tau=0.9 g=0.5 | 11.83 | 13.43 | 13.27 | 12.42 | 12.42 |
+| C2 tau=0.9 g=1 | 12.11 | 13.03 | 12.87 | 12.41 | 12.64 |
+| C2 tau=0.9 g=2 | 10.94 | 13.96 | 12.75 | 13.18 | 12.22 |
+| C3 (C1 tau=0.5) | 23.26 | 20.80 | 20.55 | 20.48 | 19.33 |
+| C3 (C2 tau=0.5 g=1) | 17.66 | - | 18.20 | 17.47 | - |
+| **Chosen** | C1: C1 tau=0.5<br>C2: C2 tau=0.5 g=1<br>C3: C3 (C1 tau=0.5) | C1: C1 tau=0.5<br>C2: C2 tau=0.7 g=1<br>C3: C3 (C1 tau=0.5) | C1: C1 tau=0.5<br>C2: C2 tau=0.5 g=1<br>C3: C3 (C1 tau=0.5) | C1: C1 tau=0.5<br>C2: C2 tau=0.5 g=1<br>C3: C3 (C1 tau=0.5) | C1: C1 tau=0.5<br>C2: C2 tau=0.5 g=0.5<br>C3: C3 (C1 tau=0.5) |
+
+### The checker on its own (held-out outer folds, seed 42)
+
+* Real rows (re-anchoring replays of the test matches): 1,006,987, 78% wrong. Area under the curve **0.612** (seeds 42 / 43 / 44: 0.612 / 0.624 / 0.612); a checker trained on real rows only: 0.599.
+* Injected rows (harness errors on the test matches): 1,263,014, 43% wrong. Area under the curve **0.872**; real-only checker 0.628.
+
+| Error type | Wrong rows | Area under the curve (vs all right names of that source) |
+| :--- | ---: | ---: |
+| Real: owner on screen <= 10 m | 177,174 | 0.663 |
+| Real: owner on screen > 10 m | 427,453 | 0.594 |
+| Real: owner off screen | 184,220 | 0.604 |
+| Real: goalkeeper involved | 107,093 | 0.539 |
+| Real: no goalkeeper | 681,754 | 0.623 |
+| Injected: A_near | 143,324 | 0.867 |
+| Injected: A_rand | 154,975 | 0.868 |
+| Injected: B_near | 66,426 | 0.845 |
+| Injected: B_rand | 173,943 | 0.889 |
+| Injected: goalkeeper involved | 113,570 | 0.909 |
+
+*Owner* = the player who truly has the shown name (read from the truth after the replay).
+
+**Calibration** (P(name wrong) band: rows, % actually wrong):
+
+| Band | Real rows | Real % wrong | Injected rows | Injected % wrong |
+| :--- | ---: | ---: | ---: | ---: |
+| 0.0-0.2 | 30,152 | 58.5 | 331,292 | 3.2 |
+| 0.2-0.4 | 185,256 | 70.2 | 161,001 | 17.9 |
+| 0.4-0.6 | 339,712 | 76.5 | 248,407 | 41.3 |
+| 0.6-0.8 | 350,013 | 83.5 | 356,948 | 70.7 |
+| 0.8-1.0 | 101,854 | 87.4 | 165,366 | 87.2 |
+
+**Most useful inputs.** Drop in area under the curve when a group is shuffled (mean of the 5 folds):
+
+| Input group | Drop |
+| :--- | ---: |
+| re-anchoring view (gain, swap, off-screen) | 0.0254 |
+| how the name was given | 0.0215 |
+| clean anchor | 0.0154 |
+| context | 0.0144 |
+| goalkeeper check | 0.0075 |
+| movement style | 0.0009 |
+| empty lists | -0.0000 |
+| role over time (whole match, last 5 min) | -0.0003 |
+
+Top inputs by XGBoost gain (mean of the 5 folds): given_anchor (0.420), given_ranker (0.286), anchor_moves (0.038), given_preset (0.029), swap_gain (0.022), d_clean (0.019), given_group (0.014), label_deepest (0.012), label_goal_dist (0.011), offscreen_gain (0.010), since_given_s (0.010), given_share (0.009), period (0.008), rank_clean (0.008), minute (0.008).
+
+### Wrong-name harness
+
+**Match 3812, Zeyad's protocol** (plain and re-anchoring: the Stage 13 harness; fold-0 models; Zeyad's D3 learned from the first 60% of the same half, our models never saw 3812). % detected within 10 s, plain / [Z]:
+
+| System | A nearby | A random | B nearby | B random | False alarms / min (plain / [Z]) |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Plain chained (Stage 13) | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | 0.00 / 0.00 |
+| Team re-anchoring (baseline) | 77.7 / 68.8 | 85.2 / 76.6 | 36.6 / 30.0 | 64.9 / 52.3 | 12.74 / 10.71 |
+| C1 gate | 76.8 / 68.0 | 84.9 / 76.4 | 32.7 / 26.6 | 63.4 / 51.3 | 10.11 / 8.15 |
+| C2 checker re-match | 85.1 / 77.0 | 91.6 / 83.6 | 47.3 / 37.0 | 81.4 / 69.9 | 8.56 / 6.70 |
+| C3 patience | 61.0 / 57.5 | 68.8 / 63.1 | 21.4 / 18.9 | 44.9 / 40.1 | 6.99 / 5.94 |
+| Zeyad's D3 | 0.4 | 10.4 | 23.0 | 57.2 | 0.56 |
+
+**All 12 development matches** (each with its own outer-fold models; a start every 60 s over the whole match, 1 seed). Detected / corrected within 2 / 5 / 10 / 30 s (%), plain and [Z]:
+
+| System | Kind | Trials | Detected | Detected [Z] | Corrected | Corrected [Z] |
+| :--- | :--- | ---: | :--- | :--- | :--- | :--- |
+| Team re-anchoring (baseline) | A_near | 1038 | 45 / 54 / 63 / 70 | 42 / 50 / 57 / 64 | 18 / 24 / 35 / 60 | 18 / 24 / 33 / 55 |
+| Team re-anchoring (baseline) | A_rand | 1171 | 63 / 71 / 77 / 81 | 58 / 65 / 70 / 74 | 30 / 37 / 48 / 69 | 29 / 36 / 45 / 64 |
+| Team re-anchoring (baseline) | B_near | 574 | 14 / 24 / 34 / 42 | 11 / 19 / 27 / 34 | 3 / 11 / 24 / 51 | 3 / 11 / 23 / 49 |
+| Team re-anchoring (baseline) | B_rand | 1197 | 47 / 55 / 61 / 68 | 41 / 47 / 52 / 57 | 1 / 6 / 14 / 42 | 1 / 5 / 14 / 41 |
+| C1 gate | A_near | 1038 | 46 / 55 / 61 / 66 | 42 / 50 / 56 / 61 | 19 / 26 / 35 / 58 | 18 / 25 / 33 / 53 |
+| C1 gate | A_rand | 1171 | 63 / 71 / 76 / 80 | 59 / 65 / 69 / 72 | 30 / 37 / 47 / 68 | 29 / 36 / 45 / 64 |
+| C1 gate | B_near | 574 | 14 / 22 / 31 / 37 | 10 / 17 / 24 / 29 | 2 / 10 / 23 / 47 | 2 / 10 / 22 / 44 |
+| C1 gate | B_rand | 1197 | 46 / 54 / 60 / 66 | 41 / 46 / 51 / 55 | 1 / 5 / 13 / 40 | 1 / 4 / 12 / 39 |
+| C2 checker re-match | A_near | 1038 | 69 / 73 / 75 / 79 | 62 / 66 / 68 / 71 | 34 / 37 / 44 / 61 | 33 / 35 / 41 / 55 |
+| C2 checker re-match | A_rand | 1171 | 83 / 86 / 88 / 90 | 76 / 78 / 80 / 82 | 43 / 47 / 53 / 71 | 40 / 45 / 50 / 64 |
+| C2 checker re-match | B_near | 574 | 24 / 33 / 40 / 45 | 17 / 25 / 31 / 34 | 14 / 23 / 32 / 52 | 13 / 22 / 30 / 49 |
+| C2 checker re-match | B_rand | 1197 | 75 / 79 / 82 / 84 | 64 / 68 / 70 / 71 | 42 / 48 / 53 / 65 | 41 / 47 / 52 / 64 |
+| C3 patience | A_near | 1038 | 0 / 37 / 47 / 55 | 0 / 35 / 43 / 51 | 0 / 18 / 27 / 50 | 0 / 17 / 26 / 47 |
+| C3 patience | A_rand | 1171 | 0 / 53 / 62 / 68 | 0 / 50 / 57 / 62 | 0 / 31 / 40 / 61 | 0 / 30 / 38 / 58 |
+| C3 patience | B_near | 574 | 0 / 10 / 18 / 26 | 0 / 8 / 16 / 22 | 1 / 5 / 16 / 41 | 1 / 5 / 16 / 39 |
+| C3 patience | B_rand | 1197 | 0 / 37 / 47 / 53 | 0 / 34 / 43 / 48 | 0 / 3 / 10 / 33 | 0 / 3 / 9 / 33 |
+
+| System | False alarms / min | [Z] | At or below about 1 per minute? |
+| :--- | ---: | ---: | :--- |
+| Team re-anchoring (baseline) | 10.10 | 8.59 | no |
+| C1 gate | 7.93 | 6.61 | no |
+| C2 checker re-match | 7.68 | 6.01 | no |
+| C3 patience | 5.75 | 4.97 | no |
+
+### Start of match: roster positions (information only, not used)
+
+Read-only check of the 12 development matches: the roster file (Rosters/<id>.json) gives each player a position group (GK, LB, LCB, MCB, RCB, RB, LWB, RWB, DM, CM, AM, LW, RW, CF), a shirt number and whether he started; no formation and no coordinates. Every one of the 367 players who appear in the Event Data has the same position group on all of his 575,360 player-events as in the roster (100% agreement), and 0 players change position during a match. So the position is one fixed tag per player per match, not where he played at each moment; the file does not say whether it was set before the match. Waiting for the professor before any use.
+
+### Notes
+
+* Compute time: 30.7 h summed over the 5 fold jobs (run 3 + 2 at a time), plus 3.2 h for the harness. Re-anchoring margins as chosen in Stage 13; inside the inner loop, the margin Stage 13's tuning would have chosen without that inner fold.
+* Fixes and breaks count every name change after a name was first given (re-anchoring or checker): a fix turns a wrong name right, a break turns a right name wrong.
