@@ -62,6 +62,27 @@ class PureTests(unittest.TestCase):
             K.check_cross_fitted(3812, [3812, 3813])
         K.check_cross_fitted(3812, [3813])
 
+    def test_recent_window_with_overlapping_holders(self) -> None:
+        """Two players hold one name at overlapping times: A from 0 s to 1000 s, B from 100 s to 200 s. Stays
+        are filed by start, so going back B (ended before the 5-minute window) comes before A (inside it).
+        B must be skipped, not used as a stop point (the Stage 14 code stopped there: LEGACY_RECENT)."""
+        from types import SimpleNamespace
+
+        t = np.arange(0, 1001, dtype=float)
+        hist = SimpleNamespace(base=SimpleNamespace(by_slot={0: {"play_time_s": t}, 1: {"play_time_s": t}}),
+                               _stays_before=lambda label, before: [(0, 0), (100, 1)])
+        fake = SimpleNamespace(history=hist, s_slot=np.array([0, 1]), s_hi=np.array([1001, 201]),
+                               s_end=np.array([1000, 200]),
+                               _partial=lambda s, before, lo_t: np.ones(6) if s == 0 else np.zeros(6))
+        old = K.LEGACY_RECENT
+        try:
+            K.LEGACY_RECENT = False
+            self.assertEqual(K.CheckedChain._recent(fake, 7, 1001, 1000.0).tolist(), [1.0] * 6)   # A counted
+            K.LEGACY_RECENT = True
+            self.assertEqual(K.CheckedChain._recent(fake, 7, 1001, 1000.0).tolist(), [0.0] * 6)   # old early stop
+        finally:
+            K.LEGACY_RECENT = old
+
 
 @unittest.skipUnless(HAVE_DATA, "exports not available")
 class ReplayTests(unittest.TestCase):

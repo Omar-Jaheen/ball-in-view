@@ -439,4 +439,5 @@ Read-only check of the 12 development matches: the roster file (Rosters/<id>.jso
 ### Notes
 
 * Compute time: 30.7 h summed over the 5 fold jobs (run 3 + 2 at a time), plus 3.2 h for the harness. Re-anchoring margins as chosen in Stage 13; inside the inner loop, the margin Stage 13's tuning would have chosen without that inner fold.
+* Code note (found 2026-12-09, in the Stage 14b leak tests on a new match): the checker's last-5-minutes inputs (recent role fit with its rank and gap, the name's recent speed and sprint share) stopped summing at the first earlier holder of the name whose time on screen ended before the window; with two overlapping holders of one name it could skip rows inside the window, and where it stopped depended on the internal key order (not on the truth: the identity shuffles pass). Fixed for Stage 14b and later; the Stage 14 results above were made with the old code (kept behind a switch, so they stay reproducible). This note changes no Stage 14 number or rule.
 * Fixes and breaks count every name change after a name was first given (re-anchoring or checker): a fix turns a wrong name right, a break turns a right name wrong.

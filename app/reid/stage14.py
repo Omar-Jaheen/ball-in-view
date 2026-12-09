@@ -417,6 +417,7 @@ def _harness_of(m: int):
 
 def _job(args):
     m, system, cond, starts, seeds = args
+    K.LEGACY_RECENT = True          # worker processes re-import the module: reproduce Stage 14 here too
     c = _harness_of(m)
     h = c["h"]
     if system == "anchored":
@@ -476,6 +477,7 @@ def main(argv=None) -> int:
     g.add_argument("--harness", action="store_true")
     g.add_argument("--combine", action="store_true")
     args = parser.parse_args(argv)
+    K.LEGACY_RECENT = True          # reproduce the committed Stage 14 results (see checker.LEGACY_RECENT)
     if args.timing:
         timing()
     elif args.fold is not None:

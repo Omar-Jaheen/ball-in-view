@@ -61,6 +61,12 @@ MIN_CLEAN_ROWS = 30
 MIN_SHIFT = 2
 CHECKER_PARAMS = {"max_depth": 6, "n_estimators": 400, "learning_rate": 0.05}
 MISSING_COST = 10.0
+# Stage 14 (committed results) used a recent-window sum that stopped at the first stay of a name ending before
+# the 5-minute window. A name's stays are filed by START, so with two overlapping holders of one name it could
+# stop early and skip rows inside the window (and the stop depended on the internal key order). Fixed
+# 2026-12-09 for Stage 14b and later: stays outside the window are skipped, never used as a stop point.
+# LEGACY_RECENT = True reproduces the committed Stage 14 results (set by ``python -m app.reid checker``).
+LEGACY_RECENT = False
 
 PROVENANCE = ("free", "ranker", "anchor", "checker", "continuation", "preset")
 INPUTS = (
@@ -332,7 +338,9 @@ class CheckedChain(F.LabelChain):
         for _, s in reversed(self.history._stays_before(label, before)):
             a = self.history.base.by_slot[int(self.s_slot[s])]
             if a["play_time_s"][int(self.s_hi[s]) - 1] < lo_t and self.s_end[s] < before:
-                break                                    # stays of one name are filed in time order
+                if LEGACY_RECENT:
+                    break                                # Stage 14 (committed results): early stop
+                continue                                 # ended before the window: skip, keep looking
             total += self._partial(s, before, lo_t)
         return total
 
