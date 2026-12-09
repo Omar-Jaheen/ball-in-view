@@ -441,3 +441,67 @@ Read-only check of the 12 development matches: the roster file (Rosters/<id>.jso
 * Compute time: 30.7 h summed over the 5 fold jobs (run 3 + 2 at a time), plus 3.2 h for the harness. Re-anchoring margins as chosen in Stage 13; inside the inner loop, the margin Stage 13's tuning would have chosen without that inner fold.
 * Code note (found 2026-12-09, in the Stage 14b leak tests on a new match): the checker's last-5-minutes inputs (recent role fit with its rank and gap, the name's recent speed and sprint share) stopped summing at the first earlier holder of the name whose time on screen ended before the window; with two overlapping holders of one name it could skip rows inside the window, and where it stopped depended on the internal key order (not on the truth: the identity shuffles pass). Fixed for Stage 14b and later; the Stage 14 results above were made with the old code (kept behind a switch, so they stay reproducible). This note changes no Stage 14 number or rule.
 * Fixes and breaks count every name change after a name was first given (re-anchoring or checker): a fix turns a wrong name right, a break turns a right name wrong.
+
+
+## Phase 3, Stage 14b: confirmation of the C1 gate on 12 new matches (AI only)
+
+**In short.**
+
+* On 12 matches never used before in Phase 3, the C1 gate gives chained top-1 **27.7%** vs **30.0%** for re-anchoring (-2.29 points, whole-match 95% CI -5.89 to +2.00; seeds 42 / 43 / 44: -2.29 / -2.17 / -3.37).
+* IDF1 58.8% vs 58.7% (+0.16 points).
+* Decision rule (fixed before the run): CI lower bound > 0: **no**; IDF1 not down by more than 1 point: **yes**; a gain in all 3 seeds (same sign): **no** (3 of 3 seeds lower). Result: **not confirmed**.
+* Whatever the result, these 12 matches now join the development set for Stages 15-18 (24 matches).
+
+### Set-up
+
+* **Matches**: the spent Phase 2 locked set (3824-3827) and 8 matches picked from the unused pool (without the Phase 3 locked set and its replacements) with seed 20261209 (reports/phase3/stage14b_manifest.json, committed before any result). All 8 exported; no replacement was needed. **Regulation time only** (periods 1 and 2): 10508 had extra time in its tracking, dropped before the replay; 10510's tracking stops at the end of regulation time. Unlike 3824-3827, the 8 new matches share teams with the development set (team identity is not an input).
+* **Models**: trained on the 12 development matches only. Ranker: the final AI only model, seeds 42 / 43 / 44. Checker: the Stage 14 checker on 1,006,987 real rows (78% wrong; each development match replayed by its Stage 13 outer-fold ranker) and 1,263,014 injected rows (43% wrong).
+* **Fixed settings, no tuning on the new matches**: re-anchoring margin 100 m^2 (Stage 13 chose 50, 25, 100, 100, 100), C1 tau 0.5 (Stage 14 chose 0.5, 0.5, 0.5, 0.5, 0.5); value chosen most often across the 5 folds (tie rule, not needed: higher pooled inner chained top-1, then the more cautious value). Both arms use the same margin; the only difference is the gate.
+* **One comparison**: C1 vs re-anchoring, chained top-1 on re-entries, seed 42 for the whole-match bootstrap; IDF1 rule on the seed-42 point estimate; sign checked in seeds 42 / 43 / 44. Everything else below is reported only. No harness.
+
+### Results (12 new matches)
+
+| Variant | Chained top-1 % | Seeds 42 / 43 / 44 | Top-3 % | IDF1 % (seeds 42 / 43 / 44) | Frame accuracy % | ID switches / match | First swap, median minute | Recovered % | Time to recover, median s | Fixes / min | Breaks / min | Wrong-name rows from players not on screen at kick-off |
+| :--- | ---: | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Team re-anchoring (baseline) | **30.0** | 30.0 / 28.9 / 30.4 | 47.3 | 58.7 / 60.0 / 59.9 | 31.4 | 2557 | 0.01 | 96.4 | 43 | 3.71 | 2.99 | 31.3% |
+| C1 gate | **27.7** | 27.7 / 26.7 / 27.1 | 46.0 | 58.8 / 57.1 / 58.5 | 29.5 | 2257 | 0.01 | 95.8 | 54 | 3.00 | 2.33 | 31.1% |
+
+**The comparison** (whole-match bootstrap over the 12 new matches, seed 42; 5-minute blocks and McNemar reported only):
+
+| Re-entries | Re-anchoring % | C1 % | Difference | Whole-match 95% CI | p (match) | 5-minute-block 95% CI | Fixed / broken | McNemar p | Seeds 42 / 43 / 44 | IDF1 difference (42 / 43 / 44) | Passed? |
+| ---: | ---: | ---: | ---: | :--- | ---: | :--- | :--- | ---: | :--- | :--- | :--- |
+| 56,360 | 30.0 | 27.7 | -2.29 | -5.89 to +2.00 | 0.2694 | -3.11 to -1.42 | 5,608 / 6,899 | < 0.0001 | -2.29 / -2.17 / -3.37 | +0.16 / -2.91 / -1.36 | no |
+
+**Per match (seed 42): re-entries, chained top-1 % / IDF1 % / fixes / breaks:**
+
+| Match | Re-entries | Team re-anchoring | C1 gate | Difference (top-1) |
+| :--- | ---: | :--- | :--- | ---: |
+| 3824 Switzerland vs Cameroon | 4,806 | 49.1 / 53.1 / 677 / 476 | 41.9 / 67.2 / 375 / 266 | -7.2 |
+| 3825 Uruguay vs South Korea | 4,741 | 11.0 / 58.7 / 188 / 198 | 13.1 / 50.3 / 178 / 159 | +2.2 |
+| 3826 Portugal vs Ghana | 4,552 | 34.4 / 60.7 / 393 / 305 | 22.6 / 58.8 / 270 / 217 | -11.9 |
+| 3827 Brazil vs Serbia | 4,676 | 38.7 / 66.5 / 470 / 389 | 31.8 / 66.4 / 338 / 241 | -7.0 |
+| 3821 Germany vs Japan | 4,601 | 19.3 / 56.7 / 242 / 219 | 35.9 / 60.5 / 292 / 226 | +16.6 |
+| 3845 Netherlands vs Qatar | 5,314 | 21.4 / 53.0 / 281 / 260 | 23.2 / 51.7 / 309 / 259 | +1.8 |
+| 3844 Ecuador vs Senegal | 4,465 | 41.4 / 68.1 / 383 / 255 | 36.4 / 60.8 / 360 / 234 | -5.0 |
+| 3832 Tunisia vs Australia | 4,764 | 30.2 / 61.5 / 415 / 296 | 30.1 / 60.3 / 359 / 249 | -0.1 |
+| 10508 Morocco vs Spain (extra time dropped) | 4,213 | 51.9 / 75.3 / 414 / 296 | 51.2 / 73.3 / 395 / 268 | -0.8 |
+| 10516 Croatia vs Morocco | 4,690 | 16.4 / 44.2 / 239 / 235 | 9.9 / 49.6 / 209 / 194 | -6.5 |
+| 10514 Argentina vs Croatia | 4,999 | 15.5 / 39.8 / 317 / 302 | 13.4 / 41.9 / 213 / 222 | -2.1 |
+| 10510 Croatia vs Brazil | 4,539 | 34.8 / 68.9 / 409 / 341 | 26.7 / 66.4 / 281 / 250 | -8.1 |
+
+True-history top-1 on the new matches (the ranker on its own, unchanged by the gate): 93.17% / 93.08% / 93.13% (seeds 42 / 43 / 44).
+The checker on the new matches (re-anchoring replay, seed 42): 981,663 rows, 69% wrong, area under the curve 0.639 (development matches, Stage 14: 0.612).
+
+### Development set for Stages 15-18
+
+The 12 new matches join the 12 development matches (24 in all). Folds redrawn by the existing rule (sorted match IDs, position mod 5); every old fold is split, so Stage 13-14 numbers are not directly comparable with later stages, and Stage 15 starts by re-running the baseline on these folds:
+
+| Fold | Matches |
+| ---: | :--- |
+| 0 | 3812, 3824, 3833, 3845, 10508 |
+| 1 | 3813, 3825, 3835, 3848, 10510 |
+| 2 | 3814, 3826, 3836, 3849, 10514 |
+| 3 | 3815, 3827, 3839, 3852, 10516 |
+| 4 | 3821, 3832, 3844, 3853 |
+
+Run time: 2.5 h summed over the 12 match jobs.

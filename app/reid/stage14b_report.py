@@ -100,8 +100,9 @@ def markdown(c: dict, t: dict) -> str:
          + " / ".join(f"{x['seeds'][s]:+.2f}" for s in SEEDS) + ").",
          f"* IDF1 {f1(b[42]['idf1'])}% vs {f1(a[42]['idf1'])}% ({x['idf1_seeds'][42]:+.2f} points).",
          f"* Decision rule (fixed before the run): CI lower bound > 0: **{'yes' if x['ci_ok'] else 'no'}**; IDF1 "
-         f"not down by more than 1 point: **{'yes' if x['idf1_ok'] else 'no'}**; same sign in all 3 seeds: "
-         f"**{'yes' if x['sign_ok'] else 'no'}**. Result: **{'confirmed' if x['passed'] else 'not confirmed'}**.",
+         f"not down by more than 1 point: **{'yes' if x['idf1_ok'] else 'no'}**; a gain in all 3 seeds (same sign): "
+         f"**{'yes' if x['sign_ok'] else 'no'}**"
+         + ("" if x['sign_ok'] else f" ({sum(x['seeds'][s] < 0 for s in SEEDS)} of 3 seeds lower)") + f". Result: **{'confirmed' if x['passed'] else 'not confirmed'}**.",
          "* Whatever the result, these 12 matches now join the development set for Stages 15-18 (24 matches).", ""]
     L += ["### Set-up", "",
           "* **Matches**: the spent Phase 2 locked set (3824-3827) and 8 matches picked from the unused pool "
