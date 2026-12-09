@@ -21,6 +21,7 @@
     python -m app.reid locked3                       (Phase 3: write the new locked-set manifest, locked3.py)
     python -m app.reid chained-final ...             (Phase 3, Stage 13, chained_final.py)
     python -m app.reid checker ...                   (Phase 3, Stage 14, stage14.py / checker.py)
+    python -m app.reid new14b                        (Phase 3, Stage 14b: write the new-match manifest, new14b.py)
 """
 
 from __future__ import annotations
@@ -134,6 +135,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.locked3 import main as locked3_main
 
         return locked3_main(argv[1:])
+    if argv and argv[0] == "new14b":                  # Phase 3, Stage 14b: new matches
+        from app.reid.new14b import main as new14b_main
+
+        return new14b_main(argv[1:])
     if argv and argv[0] == "checker":                 # Phase 3, Stage 14
         from app.reid.stage14 import main as stage14_main
 
