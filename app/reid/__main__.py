@@ -23,6 +23,7 @@
     python -m app.reid checker ...                   (Phase 3, Stage 14, stage14.py / checker.py)
     python -m app.reid new14b                        (Phase 3, Stage 14b: write the new-match manifest, new14b.py)
     python -m app.reid confirm14b ...                (Phase 3, Stage 14b: C1 confirmation test, stage14b.py)
+    python -m app.reid lineup15 ...                  (Phase 3, Stage 15: line-up roles, stage15.py)
 """
 
 from __future__ import annotations
@@ -136,6 +137,10 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.locked3 import main as locked3_main
 
         return locked3_main(argv[1:])
+    if argv and argv[0] == "lineup15":                # Phase 3, Stage 15: line-up roles
+        from app.reid.stage15 import main as lineup15_main
+
+        return lineup15_main(argv[1:])
     if argv and argv[0] == "confirm14b":              # Phase 3, Stage 14b: confirmation test
         from app.reid.stage14b import main as stage14b_main
 
