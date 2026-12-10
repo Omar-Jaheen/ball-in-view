@@ -1,0 +1,154 @@
+{
+ "purpose": "Phase 3 Stage 15b: new matches for the (b) zone re-anchoring vs re-anchoring confirmation test; afterwards development matches for Stage 16 on",
+ "seed": 20261210,
+ "rule": "numpy.random.default_rng(seed).permutation(sorted(pool)); first 12 picked, next 4 = replacements",
+ "pool": [
+  3816,
+  3817,
+  3819,
+  3820,
+  3822,
+  3823,
+  3828,
+  3829,
+  3830,
+  3831,
+  3843,
+  3847,
+  3850,
+  3851,
+  3854,
+  3855,
+  3856,
+  3857,
+  3858,
+  3859,
+  10502,
+  10504,
+  10506,
+  10509,
+  10512,
+  10513,
+  10515,
+  10517
+ ],
+ "picked": [
+  10504,
+  3823,
+  3854,
+  3851,
+  3843,
+  10515,
+  3858,
+  3847,
+  3859,
+  3857,
+  10513,
+  3830
+ ],
+ "replacements": [
+  3819,
+  10502,
+  3822,
+  3820
+ ],
+ "teams": {
+  "10504": [
+   "France",
+   "Poland"
+  ],
+  "3823": [
+   "Belgium",
+   "Canada"
+  ],
+  "3854": [
+   "Japan",
+   "Spain"
+  ],
+  "3851": [
+   "Saudi Arabia",
+   "Mexico"
+  ],
+  "3843": [
+   "Portugal",
+   "Uruguay"
+  ],
+  "10515": [
+   "France",
+   "Morocco"
+  ],
+  "3858": [
+   "Serbia",
+   "Switzerland"
+  ],
+  "3847": [
+   "Iran",
+   "United States"
+  ],
+  "3859": [
+   "Cameroon",
+   "Brazil"
+  ],
+  "3857": [
+   "South Korea",
+   "Portugal"
+  ],
+  "10513": [
+   "England",
+   "France"
+  ],
+  "3830": [
+   "Netherlands",
+   "Ecuador"
+  ],
+  "3819": [
+   "France",
+   "Australia"
+  ],
+  "10502": [
+   "Netherlands",
+   "United States"
+  ],
+  "3822": [
+   "Spain",
+   "Costa Rica"
+  ],
+  "3820": [
+   "Morocco",
+   "Croatia"
+  ]
+ },
+ "excluded": {
+  "phase3_locked": [
+   3818,
+   3837,
+   3841,
+   10507
+  ],
+  "phase3_replacements": [
+   3846,
+   3840,
+   10511,
+   3838
+  ],
+  "stage14b_picked": [
+   3821,
+   3845,
+   3844,
+   3832,
+   10508,
+   10516,
+   10514,
+   10510
+  ],
+  "stage14b_replacements": [
+   10505,
+   3842,
+   10503,
+   3834
+  ]
+ },
+ "periods": "regulation time only (periods 1 and 2); extra time dropped before the replay",
+ "written": "2026-12-10, before any Stage 15b result",
+ "sha256": "5177f3b7f77e3691d0084208711f264db4eb5226ac802dd002df5ae76e10ca0a"
+}
