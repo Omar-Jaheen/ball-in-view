@@ -505,3 +505,118 @@ The 12 new matches join the 12 development matches (24 in all). Folds redrawn by
 | 4 | 3821, 3832, 3844, 3853 |
 
 Run time: 2.5 h summed over the 12 match jobs.
+
+## Phase 3, Stage 15: line-up roles from the roster (AI only, 24 development matches)
+
+**In short.**
+
+* Baseline (team re-anchoring, margin tuned nested) on the 24 matches: chained top-1 **29.4%**, IDF1 60.0%.
+* (a) Ranker + line-up inputs: **32.3%** (+2.96 points, whole-match 95% CI -0.27 to +6.18, Holm p 0.0698; seeds +2.96 / +2.17 / +4.65): **not kept** (CI includes 0; Holm p not below 0.05; IDF1 lower in 1 of 3 seeds).
+* (b) Re-anchoring to roster zones: **53.8%** (+24.37 points, whole-match 95% CI +20.33 to +28.38, Holm p 0.0003; seeds +24.37 / +25.02 / +25.72): **not kept** (IDF1 lower in 3 of 3 seeds).
+* (c) Both: **54.2%** (+24.86 points, whole-match 95% CI +20.97 to +28.81, Holm p 0.0003; seeds +24.86 / +25.33 / +26.09): **not kept** (IDF1 lower in 3 of 3 seeds).
+* Decision: nothing kept; re-anchoring stays the baseline.
+* True-history top-1 (the ranker on its own): baseline 93.18 / 93.09 / 93.18%, (a) 93.20 / 93.20 / 93.17% (seeds 42 / 43 / 44).
+
+### The roster and how it is used
+
+* The roster file (Rosters/<id>.json) is a separate file of the data download, next to the tracking data and its metadata; it is not part of the Event Data. From it only three things are used: whether a player started, his position group (GK, LB, LCB, ... CF) and so whether he is the goalkeeper.
+* The position tag agrees 100% with the Event Data (Stage 14 check: 367 players, 575,360 player-events, 0 position changes), but the file does not say when it was set. It is one fixed tag per player per match, never a position at a given moment.
+* **Label to group**: labels 1-22 are the kick-off numbering of the tracking export; each label gets the group of the roster starter with that team and shirt number, and keeps it all match (a substitute who later takes the label is never looked up: no substitution information reaches the system). Bench tags and the entering player's own tag are never used.
+* **Zones** (learned on the training matches of each fold only): each group's usual place relative to its team, turned so the team attacks to the right and mirrored for the half. 'Relative to the team' uses the median shift of Stage 9b-3: for each visible labelled team-mate, his position minus his label's zone; the team shift is the median (at least 2 team-mates). So the camera (who is visible) and a few wrong names on screen barely move it. Rare groups (fewer than 10 player-matches in training) use a parent zone (DM and AM -> CM, LM -> LW, RM -> RW, wing-backs -> full-backs, MCB -> all centre-backs).
+* **Attack direction** (tracking only): at the first-half kick-off frame each team is in its own half (at least 3 of its players in view); fallbacks: the other team reversed, then the first 60 s. Rule used (team-matches): kick-off frame 31, first 60 s 16, other team reversed 1. Check only: all 24 matches agree with the metadata's 'home team starts left'.
+* **(a)** adds four ranker inputs: distance from the entering player to each candidate's expected point (zone + shift, in units of the zone's spread), its rank and gap within the entry, and 'candidate is the goalkeeper'. The ranker is retrained on the training folds with the final AI only settings (not re-tuned).
+* **(b)** re-anchoring matches visible players to targets (1 - w) x own learned role + w x zone (a label without own history uses its zone), with the median team shift instead of the visible centre; w tuned nested in {0.25, 0.5, 1}. **(c)** = (a) + (b), w tuned again. All arms use the fold's baseline margin.
+
+### Results (24 development matches, regulation time)
+
+| Variant | Chained top-1 % | Seeds 42 / 43 / 44 | Top-3 % | IDF1 % (42 / 43 / 44) | Frame accuracy % | ID switches / match | First swap, median minute | Fixes / min | Breaks / min | Right names, first minute of 1st / 2nd half % |
+| :--- | ---: | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| Team re-anchoring (baseline) | **29.4** | 29.4 / 28.5 / 27.9 | 46.7 | 60.0 / 60.0 / 60.3 | 30.4 | 2488 | 0.01 | 3.59 | 2.90 | 61.0 / 28.5 |
+| (a) Ranker + line-up inputs | **32.3** | 32.3 / 30.6 / 32.6 | 49.2 | 60.6 / 59.9 / 60.4 | 33.0 | 2511 | 0.01 | 3.77 | 3.06 | 63.1 / 32.9 |
+| (b) Re-anchoring to roster zones | **53.8** | 53.8 / 53.5 / 53.6 | 66.9 | 57.0 / 57.2 / 57.2 | 55.0 | 2142 | 0.01 | 4.65 | 2.92 | 73.5 / 55.3 |
+| (c) Both | **54.2** | 54.2 / 53.8 / 54.0 | 67.2 | 58.0 / 57.3 / 57.6 | 55.3 | 2123 | 0.01 | 4.59 | 2.95 | 75.2 / 53.4 |
+
+**Comparisons vs re-anchoring** (family of 3; whole-match bootstrap over the 24 matches, Holm on its p-values; 5-minute blocks secondary, McNemar reported only):
+
+| Variant | Re-entries | Re-anchoring % | Variant % | Difference | Whole-match 95% CI | p (match) | Holm | 5-minute-block 95% CI | Fixed / broken | McNemar p | Seeds 42 / 43 / 44 | IDF1 diff (42 / 43 / 44) | True-history drop | Kept? |
+| :--- | ---: | ---: | ---: | ---: | :--- | ---: | ---: | :--- | :--- | ---: | :--- | :--- | ---: | :--- |
+| (a) Ranker + line-up inputs | 113,411 | 29.4 | 32.3 | +2.96 | -0.27 to +6.18 | 0.0698 | 0.0698 | +2.52 to +3.46 | 13,986 / 10,626 | < 0.0001 | +2.96 / +2.17 / +4.65 | +0.61 / -0.09 / +0.18 | +0.01 | no |
+| (b) Re-anchoring to roster zones | 113,411 | 29.4 | 53.8 | +24.37 | +20.33 to +28.38 | < 0.0001 | 0.0003 | +23.53 to +25.20 | 38,343 / 10,701 | < 0.0001 | +24.37 / +25.02 / +25.72 | -2.93 / -2.85 / -3.07 | +0.00 | no |
+| (c) Both | 113,411 | 29.4 | 54.2 | +24.86 | +20.97 to +28.81 | < 0.0001 | 0.0003 | +24.05 to +25.72 | 39,055 / 10,865 | < 0.0001 | +24.86 / +25.33 / +26.09 | -1.93 / -2.74 / -2.65 | +0.01 | no |
+
+**By kind of entry** (seed 42, top-1 %, n; whole-match 95% CI of the difference vs re-anchoring; reported only):
+
+| Kind | n | Re-anchoring | (a) | (b) | (c) |
+| :--- | ---: | ---: | :--- | :--- | :--- |
+| Re-entries | 113,411 | 29.4 | 32.3 (-0.3 to +6.2) | 53.8 (+20.3 to +28.4) | 54.2 (+21.0 to +28.8) |
+| Starters' later first entries | 149 | 14.8 | 35.6 (+14.0 to +28.2) | 14.8 (-1.9 to +2.1) | 36.2 (+14.6 to +28.7) |
+| Substitutes' first entries | 207 | 14.5 | 14.5 (-4.9 to +5.0) | 18.4 (-1.0 to +8.1) | 20.3 (-1.0 to +12.4) |
+| Second-half start | 508 | 11.4 | 14.8 (-0.4 to +7.0) | 13.2 (-2.2 to +6.1) | 12.8 (-1.6 to +4.3) |
+
+**Per match (seed 42, chained top-1 % on re-entries):**
+
+| Match | Fold | Re-entries | Re-anchoring | (a) | (b) | (c) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3812 Senegal vs Netherlands | 0 | 4,522 | 27.9 | 20.0 | 54.1 | 57.3 |
+| 3813 England vs Iran | 1 | 4,556 | 14.8 | 22.6 | 53.8 | 54.2 |
+| 3814 Qatar vs Ecuador | 2 | 4,281 | 35.9 | 47.8 | 62.2 | 58.4 |
+| 3815 United States vs Wales | 3 | 5,070 | 22.3 | 14.9 | 57.3 | 54.4 |
+| 3821 Germany vs Japan | 4 | 4,601 | 30.8 | 22.0 | 54.0 | 54.2 |
+| 3824 Switzerland vs Cameroon | 0 | 4,806 | 58.4 | 52.0 | 59.2 | 60.7 |
+| 3825 Uruguay vs South Korea | 1 | 4,741 | 8.7 | 13.3 | 54.8 | 58.0 |
+| 3826 Portugal vs Ghana | 2 | 4,552 | 34.9 | 54.3 | 54.2 | 54.6 |
+| 3827 Brazil vs Serbia | 3 | 4,676 | 37.8 | 52.2 | 56.9 | 55.2 |
+| 3832 Tunisia vs Australia | 4 | 4,764 | 29.0 | 41.2 | 57.7 | 57.1 |
+| 3833 Poland vs Saudi Arabia | 0 | 4,169 | 26.4 | 31.6 | 51.7 | 52.7 |
+| 3835 Argentina vs Mexico | 1 | 4,653 | 19.6 | 22.1 | 46.7 | 46.6 |
+| 3836 Japan vs Costa Rica | 2 | 5,310 | 27.8 | 26.4 | 49.1 | 49.7 |
+| 3839 Spain vs Germany | 3 | 4,125 | 27.0 | 38.6 | 60.8 | 62.9 |
+| 3844 Ecuador vs Senegal | 4 | 4,465 | 42.3 | 47.3 | 55.6 | 55.9 |
+| 3845 Netherlands vs Qatar | 0 | 5,314 | 20.6 | 31.6 | 47.9 | 50.5 |
+| 3848 Australia vs Denmark | 1 | 5,045 | 38.4 | 25.2 | 52.4 | 55.5 |
+| 3849 Tunisia vs France | 2 | 4,652 | 30.5 | 39.3 | 60.2 | 59.1 |
+| 3852 Croatia vs Belgium | 3 | 5,433 | 19.4 | 20.6 | 51.4 | 48.4 |
+| 3853 Canada vs Morocco | 4 | 5,235 | 35.4 | 35.8 | 49.7 | 51.2 |
+| 10508 Morocco vs Spain | 0 | 4,213 | 55.0 | 53.1 | 58.2 | 61.2 |
+| 10510 Croatia vs Brazil | 1 | 4,539 | 35.4 | 38.2 | 58.4 | 57.1 |
+| 10514 Argentina vs Croatia | 2 | 4,999 | 16.2 | 14.9 | 41.4 | 43.0 |
+| 10516 Croatia vs Morocco | 3 | 4,690 | 16.0 | 21.1 | 47.2 | 48.5 |
+
+**Settings chosen per fold** (nested, seed 42):
+
+| Fold | Training matches | Margin m^2 | w (b) | w (c) | Ranker inputs (baseline / a) |
+| ---: | ---: | ---: | ---: | ---: | :--- |
+| 0 | 19 | 100 | 1 | 1 | 55 / 59 |
+| 1 | 19 | 100 | 1 | 1 | 55 / 59 |
+| 2 | 19 | 100 | 1 | 1 | 55 / 59 |
+| 3 | 19 | 100 | 1 | 1 | 55 / 59 |
+| 4 | 20 | 100 | 1 | 1 | 55 / 59 |
+
+**Zones of fold 0** (oriented: x toward the opponent's goal, y to the team's left; relative to the team shift; metres):
+
+| Group | x | y | Spread x / y | Player-matches | Zone used |
+| :--- | ---: | ---: | :--- | ---: | :--- |
+| GK | -27.3 | +0.1 | 7.7 / 7.4 | 39 | GK |
+| MCB | -14.6 | -0.9 | 5.7 / 6.0 | 9 | CB |
+| LCB | -13.5 | +5.9 | 6.3 / 8.3 | 41 | LCB |
+| CB | -13.3 | -0.2 | 6.6 / 9.8 | 99 | - |
+| RCB | -13.2 | -5.7 | 7.0 / 8.2 | 49 | RCB |
+| RB | -9.4 | -13.3 | 6.8 / 10.2 | 37 | RB |
+| LB | -8.0 | +14.3 | 7.3 / 9.4 | 32 | LB |
+| RWB | -7.1 | -15.3 | 7.4 / 8.8 | 9 | RB |
+| LWB | -6.7 | +13.7 | 7.3 / 11.0 | 9 | LB |
+| DM | -5.6 | +1.0 | 5.7 / 8.6 | 14 | DM |
+| CM | -5.0 | -0.2 | 6.1 / 9.3 | 116 | CM |
+| RM | -0.3 | -8.1 | 7.0 / 12.3 | 7 | RW |
+| LM | +0.2 | +10.0 | 6.8 / 11.7 | 7 | LW |
+| LW | +0.4 | +10.1 | 7.5 / 11.3 | 47 | LW |
+| AM | +1.2 | +1.2 | 6.6 / 11.2 | 31 | AM |
+| RW | +1.3 | -8.1 | 7.0 / 12.7 | 46 | RW |
+| CF | +5.6 | +0.3 | 6.9 / 9.2 | 90 | CF |
+
+### Notes
+
+* Labels without own role history that re-anchoring moved using the zone alone (seed 42, all arms with zones): (b) 2, (c) 2 player-checks.
+* Wrong-name rows from players not on screen at kick-off (seed 42): Team re-anchoring (baseline) 29.1%, (a) Ranker + line-up inputs 25.3%, (b) Re-anchoring to roster zones 16.1%, (c) Both 15.5%.
+* The folds are new (24 matches), so Stage 13-14b numbers are not directly comparable with these.
+* Compute: 9.1 h for the 5 outer jobs, plus the nested tuning jobs; timing run decision: full.

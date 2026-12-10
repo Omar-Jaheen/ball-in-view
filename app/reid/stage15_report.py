@@ -133,6 +133,22 @@ def margin_text(m: float) -> str:
     return "plain" if not np.isfinite(m) else f"{m:g}"
 
 
+def why_not(f):
+    """The decision-rule parts a variant failed, in words."""
+    out = []
+    if f["match_ci"][0] <= 0:
+        out.append("CI includes 0")
+    if f["holm"] >= 0.05:
+        out.append("Holm p not below 0.05")
+    if not f["idf1_not_worse"]:
+        out.append("IDF1 lower in " + str(sum(x < 0 for x in f["idf1_seeds"].values())) + " of 3 seeds")
+    if not f["th_ok"]:
+        out.append("true-history down more than 0.3")
+    if not f["same_sign"]:
+        out.append("not a gain in all 3 seeds")
+    return out
+
+
 def markdown(c: dict, t: dict) -> str:
     per, rel, fam = t["per"], t["rel"], t["family"]
     a42 = per["anchored"][42]
@@ -145,7 +161,8 @@ def markdown(c: dict, t: dict) -> str:
         v = f["variant"]
         L.append(f"* {NAMES[v]}: **{f1(per[v][42]['top1'])}%** ({f['diff']:+.2f} points, whole-match 95% CI "
                  f"{f['match_ci'][0]:+.2f} to {f['match_ci'][1]:+.2f}, Holm p {pfmt(f['holm'])}; seeds "
-                 + " / ".join(f"{f['seeds'][s]:+.2f}" for s in SEEDS) + f"): **{'kept' if f['kept'] else 'not kept'}**.")
+                 + " / ".join(f"{f['seeds'][s]:+.2f}" for s in SEEDS) + f"): **{'kept' if f['kept'] else 'not kept'}**"
+                 + ("" if f["kept"] else " (" + "; ".join(why_not(f)) + ")") + ".")
     L.append(f"* Decision: {'**' + NAMES[t['choice']] + '** is kept' if t['choice'] else 'nothing kept; re-anchoring stays the baseline'}.")
     th = t["true_history"]
     L += [f"* True-history top-1 (the ranker on its own): baseline " + " / ".join(f"{th['anchored'][s]:.2f}" for s in SEEDS)
