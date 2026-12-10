@@ -620,3 +620,74 @@ Run time: 2.5 h summed over the 12 match jobs.
 * Wrong-name rows from players not on screen at kick-off (seed 42): Team re-anchoring (baseline) 29.1%, (a) Ranker + line-up inputs 25.3%, (b) Re-anchoring to roster zones 16.1%, (c) Both 15.5%.
 * The folds are new (24 matches), so Stage 13-14b numbers are not directly comparable with these.
 * Compute: 9.1 h for the 5 outer jobs, plus the nested tuning jobs; timing run decision: full.
+
+## Phase 3, Stage 15b: confirmation of (b) zone re-anchoring on 12 new matches (AI only)
+
+**In short.**
+
+* Re-anchoring (baseline): chained top-1 **26.2%**, frame accuracy 26.9%, IDF1 60.7%.
+* (b) Re-anchoring to roster zones: **53.8%** (+27.60 points, whole-match 95% CI +22.81 to +32.28, p < 0.0001; seeds +27.60 / +27.86 / +30.43). Frame accuracy +28.56 / +28.18 / +31.21 points, identity switches per match -427 / -424 / -425 (seeds 42 / 43 / 44).
+* Decision (fixed rule, one test): (b) is **confirmed**: CI above 0, a gain in all 3 seeds, frame accuracy not worse and identity switches not more in all 3 seeds.
+* Reported only: (c) Both 53.2% (-0.59 vs (b), CI -1.72 to +0.44; +27.01 vs re-anchoring, CI +22.16 to +31.88).
+
+### Why the guard rule changed (decided before any Stage 15b result)
+
+* Until Stage 15 a variant also had to keep IDF1 not worse. IDF1 first pairs every label with the person it is with most of the time (one label, one person), and then counts the rows where the pair holds. So a label that follows the WRONG person all along still counts as right.
+* Stage 15 (seed 42, 24 matches): the baseline had the right name on 30.4% of labelled rows, but at least 29.5% more were credited by IDF1 while carrying a wrong name (IDF1's matched rows minus right-name rows; a lower bound). (b) had the right name on 55.0%, with only 2.0% of such credit (lower in 24 of 24 matches). So IDF1 fell (60.0% to 57.0%) because (b) corrects names that were consistently wrong, not because it loses people.
+* From Stage 15b on, the guard is: frame accuracy (right name on screen) not worse AND identity switches per match not more, point estimates, in all 3 seeds. IDF1 is still reported, next to the same wrong-name credit.
+
+### Set-up
+
+* New matches (picked with seed 20261210 from the 28 unused matches left after Stage 14b, manifest reports/phase3/stage15b_manifest.json, committed before any result): 10504 France vs Poland, 3823 Belgium vs Canada, 3854 Japan vs Spain, 3851 Saudi Arabia vs Mexico, 3843 Portugal vs Uruguay, 10515 France vs Morocco, 3858 Serbia vs Switzerland, 3847 Iran vs United States, 3859 Cameroon vs Brazil, 3857 South Korea vs Portugal, 10513 England vs France, 3830 Netherlands vs Ecuador. Regulation time only (periods 1 and 2).
+* Models trained on the 24 development matches only: the final AI only ranker (seeds 42 / 43 / 44), the roster zones, and the (a) ranker with line-up inputs (final AI only settings, not re-tuned; used in (c)).
+* Fixed from Stage 15, no tuning on the new matches: margin 100 m^2 (folds: 100, 100, 100, 100, 100), w = 1 for (b) and 1 for (c) (5 of 5 folds). Same margin in every arm.
+* Attack direction (tracking only), rule used (team-matches): kick-off frame 18, first 60 s 6. Check only: 12 of 12 matches agree with the metadata's 'home team starts left'.
+
+### Results (12 new matches, regulation time)
+
+| Variant | Chained top-1 % (42 / 43 / 44) | Top-3 % | Frame accuracy % (42 / 43 / 44) | ID switches / match (42 / 43 / 44) | IDF1 % (42 / 43 / 44) | IDF1 credit for wrong names % | Fixes / min | Breaks / min | Right names, first minute of 1st / 2nd half % |
+| :--- | :--- | ---: | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| Team re-anchoring (baseline) | **26.2** / 25.7 / 23.3 | 45.1 | 26.9 / 26.4 / 23.7 | 2472 / 2484 / 2480 | 60.7 / 59.8 / 60.0 | 33.9 | 3.34 | 2.85 | 54.3 / 26.5 |
+| (b) Re-anchoring to roster zones | **53.8** / 53.6 / 53.7 | 66.7 | 55.4 / 54.6 / 54.9 | 2045 / 2061 / 2056 | 58.0 / 58.3 / 57.7 | 2.5 | 4.46 | 2.73 | 62.6 / 53.9 |
+| (c) Both | **53.2** / 53.9 / 54.3 | 66.4 | 54.7 / 55.5 / 55.8 | 2050 / 2050 / 2030 | 57.8 / 57.9 / 57.9 | 3.1 | 4.41 | 2.72 | 63.6 / 54.5 |
+
+**Comparisons** (whole-match bootstrap over the 12 new matches; 5-minute blocks secondary, McNemar reported only). Only the first row decides:
+
+| Comparison | Re-entries | Reference % | Variant % | Difference | Whole-match 95% CI | p (match) | 5-minute-block 95% CI | Fixed / broken | McNemar p | Top-1 diff (42 / 43 / 44) | Frame accuracy diff | Switches / match diff | IDF1 diff | Passed? |
+| :--- | ---: | ---: | ---: | ---: | :--- | ---: | :--- | :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| (b) Re-anchoring to roster zones vs Team re-anchoring | 56,374 | 26.2 | 53.8 | +27.60 | +22.81 to +32.28 | < 0.0001 | +26.40 to +28.86 | 20,541 / 4,980 | < 0.0001 | +27.60 / +27.86 / +30.43 | +28.56 / +28.18 / +31.21 | -427 / -424 / -425 | -2.79 / -1.53 / -2.28 | yes |
+| (c) Both vs (b) Re-anchoring to roster zones | 56,374 | 53.8 | 53.2 | -0.59 | -1.72 to +0.44 | 0.2818 | -1.30 to +0.14 | 3,838 / 4,173 | 0.0002 | -0.59 / +0.34 / +0.66 | -0.70 / +0.90 / +0.88 | +5 / -10 / -26 | -0.15 / -0.34 / +0.14 | reported only |
+| (c) Both vs Team re-anchoring | 56,374 | 26.2 | 53.2 | +27.01 | +22.16 to +31.88 | < 0.0001 | +25.98 to +28.13 | 20,353 / 5,127 | < 0.0001 | +27.01 / +28.20 / +31.09 | +27.86 / +29.08 / +32.09 | -422 / -434 / -451 | -2.94 / -1.87 / -2.14 | reported only |
+
+**By kind of entry** (seed 42, top-1 %; whole-match 95% CI of the difference vs re-anchoring; reported only):
+
+| Kind | n | Re-anchoring | (b) | (c) |
+| :--- | ---: | ---: | :--- | :--- |
+| Re-entries | 56,374 | 26.2 | 53.8 (+22.8 to +32.3) | 53.2 (+22.2 to +31.9) |
+| Starters' later first entries | 81 | 16.0 | 16.0 (+0.0 to +0.0) | 43.2 (+15.5 to +40.5) |
+| Substitutes' first entries | 101 | 21.8 | 14.9 (-15.3 to +0.0) | 19.8 (-8.8 to +4.8) |
+| Second-half start | 253 | 9.5 | 7.9 (-5.0 to +1.6) | 11.9 (-3.2 to +8.6) |
+
+**Per match (seed 42, chained top-1 % on re-entries):**
+
+| Match | Re-entries | Re-anchoring | (b) | (c) |
+| :--- | ---: | ---: | ---: | ---: |
+| 10504 France vs Poland | 4,918 | 19.3 | 54.2 | 54.4 |
+| 3823 Belgium vs Canada | 4,569 | 14.8 | 53.4 | 51.6 |
+| 3854 Japan vs Spain | 5,017 | 42.7 | 62.4 | 63.3 |
+| 3851 Saudi Arabia vs Mexico | 4,402 | 33.1 | 45.8 | 46.4 |
+| 3843 Portugal vs Uruguay | 4,785 | 26.7 | 50.3 | 47.1 |
+| 10515 France vs Morocco | 4,743 | 26.5 | 48.9 | 50.3 |
+| 3858 Serbia vs Switzerland | 4,521 | 19.6 | 61.6 | 62.3 |
+| 3847 Iran vs United States | 4,998 | 25.4 | 52.9 | 48.7 |
+| 3859 Cameroon vs Brazil | 4,389 | 19.8 | 50.7 | 53.2 |
+| 3857 South Korea vs Portugal | 4,539 | 19.2 | 51.9 | 51.4 |
+| 10513 England vs France | 4,459 | 43.9 | 59.7 | 57.7 |
+| 3830 Netherlands vs Ecuador | 5,034 | 23.2 | 53.2 | 51.8 |
+
+### Notes
+
+* True-history top-1 on the new matches (the ranker on its own; (b) uses the baseline ranker unchanged): baseline 93.58 / 93.61 / 93.61%, (a) ranker used in (c) 93.64 / 93.58 / 93.62% (seeds 42 / 43 / 44).
+* Labels without own role history moved by the zone alone (seed 42): (b) 5, (c) 5 player-checks (w = 1 uses the zone for every label).
+* Compute: 3.2 h summed over the 12 match jobs.
+* Afterwards, whatever the result, these 12 matches join the development set (36 matches) for Stage 16 on, folds redrawn by the existing rule.
