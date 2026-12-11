@@ -183,8 +183,11 @@ def markdown(c: dict, t: dict) -> str:
           "names (as Stage 7). The *lead* is the best name's probability minus the second's.",
           "* If the lead is at least tau, the name is given at once (exactly as before). Otherwise the system keeps "
           "the top K names and shows the player as unknown. Every 0.5 s it looks again: a kept name seen on another "
-          "player in view since the entry is crossed off (if that would cross off all of them, the K are kept), and "
-          "the rest are scored again with the new frames: as if the player had entered at t - 4 frames, so the "
+          "player in view since the entry is crossed off and is never given (two players would hold it at once); if "
+          "all K are crossed off, the names become the team's names not seen on anyone else since the entry (a fresh "
+          "look), and if none is left the player stays unknown (empty-list rule). Players entering together must each "
+          "get their own name (else they all take the fresh look). The remaining names "
+          "are scored again with the new frames: as if the player had entered at t - 4 frames, so the "
           "5-frame window ends at the check time t, and every input (position, speed, time out of view, team-mates "
           "in view, the names' histories with the system's own labels) is taken at that moment.",
           "* The name is given as soon as the lead reaches tau, one name is left, D seconds have passed, or the "
@@ -219,8 +222,8 @@ def markdown(c: dict, t: dict) -> str:
     L += ["", "**Latency and how decisions ended** (seed 42, Stage 16 arm; latency = seconds from entering the view to "
           "the name; 'waited' = decisions that did not commit at once):", "",
           "| Kind | Decisions | Waited % | Mean latency, all (s) | Median / 90th pct. wait of those waited (s) | "
-          "At once | Clear lead | One name left | Deadline | Left the view | Right among waited % |",
-          "| :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+          "At once | Clear lead | One name left | Deadline | Left the view | No name left | Right among waited % |",
+          "| :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for x in t["latency"]:
         e = x["ended"]
         L.append(f"| {KINDS[x['kind']]} | {x['n']:,} | {x['deferred']:.1f} | {x['mean']:.2f} | "
@@ -249,7 +252,7 @@ def markdown(c: dict, t: dict) -> str:
         tb = f["table"]
         ch = G.name_of(f["chosen"])
         L.append(f"| {f['fold']} | {f['train']} | {ch} | "
-                 + (", ".join(G.name_of(x) for x in f["excluded"]) or "none")
+                 + ("; ".join(G.name_of(x) for x in f["excluded"]) or "none")
                  + f" | {f1(tb.top1['off'])} / {f1(tb.top1[ch])} | {f1(tb.frame_accuracy['off'])} / "
                  f"{f1(tb.frame_accuracy[ch])} |")
     L += ["", "**Per match (seed 42, chained top-1 % on re-entries):**", "",

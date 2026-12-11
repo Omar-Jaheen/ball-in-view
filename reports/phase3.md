@@ -691,3 +691,110 @@ Run time: 2.5 h summed over the 12 match jobs.
 * Labels without own role history moved by the zone alone (seed 42): (b) 5, (c) 5 player-checks (w = 1 uses the zone for every label).
 * Compute: 3.2 h summed over the 12 match jobs.
 * Afterwards, whatever the result, these 12 matches join the development set (36 matches) for Stage 16 on, folds redrawn by the existing rule.
+
+## Phase 3, Stage 16: deferred decisions (AI only, 36 development matches)
+
+**In short.**
+
+* Baseline (b) re-anchoring to roster zones (margin 100, w = 1, fixed) on the 36 matches: chained top-1 **53.9%**, frame accuracy 55.1%.
+* Deferred decisions: **53.9%** (+0.04 points, whole-match 95% CI -0.61 to +0.67, p 0.8690; seeds +0.04 / -0.24 / +0.60). Frame accuracy +0.04 / -0.59 / +0.40 points, identity switches per match -26 / -26 / -14 (seeds 42 / 43 / 44).
+* Decision (fixed rule, one test): deferred decisions are **not kept** (CI includes 0; not a gain in all 3 seeds; frame accuracy lower in 1 of 3 seeds).
+* Waiting (seed 42, re-entries): 5.2% of decisions waited; median wait of those 0.5 s (90th percentile 1.5 s); mean latency over all re-entries 0.04 s.
+* Settings chosen per fold: fold 0: K=3, tau=0.2, D=3 s; fold 1: K=3, tau=0.2, D=10 s; fold 2: K=2, tau=0.2, D=3 s; fold 3: K=3, tau=0.2, D=3 s; fold 4: K=3, tau=0.4, D=3 s.
+
+### How it works
+
+* When a player enters, the ranker scores the possible names; its costs become probabilities over the names (as Stage 7). The *lead* is the best name's probability minus the second's.
+* If the lead is at least tau, the name is given at once (exactly as before). Otherwise the system keeps the top K names and shows the player as unknown. Every 0.5 s it looks again: a kept name seen on another player in view since the entry is crossed off and is never given (two players would hold it at once); if all K are crossed off, the names become the team's names not seen on anyone else since the entry (a fresh look), and if none is left the player stays unknown (empty-list rule). Players entering together must each get their own name (else they all take the fresh look). The remaining names are scored again with the new frames: as if the player had entered at t - 4 frames, so the 5-frame window ends at the check time t, and every input (position, speed, time out of view, team-mates in view, the names' histories with the system's own labels) is taken at that moment.
+* The name is given as soon as the lead reaches tau, one name is left, D seconds have passed, or the player leaves the view. Nothing after the check time is used. While waiting the player is unknown: those rows count as not right in frame accuracy (the guard charges deferral for its waiting time).
+* Grid (fixed in advance): off + K {2, 3} x tau {0.2, 0.4} x D {3, 10} s, tuned nested on chained top-1 (seed 42). Tuning guard: a setting may be chosen only if its pooled frame accuracy on the inner validation matches is not lower than off's; ties go to less waiting. Margin and w fixed at 100 / 1 (chosen in 5 of 5 folds in Stage 15 and confirmed in Stage 15b). Timing run decision: full.
+
+### Results (36 development matches, regulation time)
+
+| Variant | Chained top-1 % (42 / 43 / 44) | Top-3 % | Frame accuracy % (42 / 43 / 44) | ID switches / match (42 / 43 / 44) | IDF1 % (42 / 43 / 44) | IDF1 credit for wrong names % | Fixes / min | Breaks / min | Right names, first minute of 1st / 2nd half % |
+| :--- | :--- | ---: | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| (b) re-anchoring to zones (baseline) | **53.9** / 54.4 / 53.8 | 66.9 | 55.1 / 55.7 / 55.0 | 2108 / 2104 / 2099 | 57.4 / 57.5 / 57.3 | 2.3 | 4.56 | 2.88 | 70.7 / 54.0 |
+| Stage 16: deferred decisions | **53.9** / 54.2 / 54.4 | 66.8 | 55.1 / 55.1 / 55.4 | 2082 / 2078 / 2085 | 57.4 / 57.4 / 57.8 | 2.2 | 4.51 | 2.85 | 67.9 / 51.3 |
+
+**Comparison** (whole-match bootstrap over the matches; 5-minute blocks secondary, McNemar reported only):
+
+| Re-entries | (b) % | Stage 16 % | Difference | Whole-match 95% CI | p (match) | 5-minute-block 95% CI | Fixed / broken | McNemar p | Top-1 diff (42 / 43 / 44) | Frame accuracy diff | Switches / match diff | IDF1 diff | Kept? |
+| ---: | ---: | ---: | ---: | :--- | ---: | :--- | :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| 169,785 | 53.9 | 53.9 | +0.04 | -0.61 to +0.67 | 0.8690 | -0.44 to +0.52 | 12,715 / 12,642 | 0.6512 | +0.04 / -0.24 / +0.60 | +0.04 / -0.59 / +0.40 | -26 / -26 / -14 | +0.02 / -0.15 / +0.46 | no |
+
+**Latency and how decisions ended** (seed 42, Stage 16 arm; latency = seconds from entering the view to the name; 'waited' = decisions that did not commit at once):
+
+| Kind | Decisions | Waited % | Mean latency, all (s) | Median / 90th pct. wait of those waited (s) | At once | Clear lead | One name left | Deadline | Left the view | No name left | Right among waited % |
+| :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Re-entries | 169,785 | 5.2 | 0.04 | 0.5 / 1.5 | 161,034 | 6,146 | 2,220 | 196 | 189 | 0 | 28.5 |
+| Starters' later first entries | 230 | 60.9 | 1.76 | 3.0 / 3.2 | 90 | 3 | 34 | 58 | 45 | 0 | 12.1 |
+| Substitutes' first entries | 308 | 15.6 | 0.13 | 0.5 / 1.7 | 260 | 37 | 8 | 3 | 0 | 0 | 18.8 |
+| Second-half start | 761 | 36.7 | 0.24 | 0.5 / 1.0 | 482 | 238 | 37 | 0 | 4 | 0 | 10.8 |
+
+**By kind of entry** (seed 42, top-1 %; whole-match 95% CI of the difference; reported only):
+
+| Kind | n | (b) | Stage 16 | 95% CI |
+| :--- | ---: | ---: | ---: | :--- |
+| Re-entries | 169,785 | 53.9 | 53.9 | -0.6 to +0.7 |
+| Starters' later first entries | 230 | 14.8 | 10.0 | -9.5 to -0.4 |
+| Substitutes' first entries | 308 | 19.2 | 20.5 | -2.2 to +4.9 |
+| Second-half start | 761 | 13.5 | 11.8 | -4.6 to +1.2 |
+
+**Report-only check: the new frames** (seed 42, the 36 matches of folds that chose a deferral setting): same setting, but re-checks score the entry with its first 5 frames (only crossing off changes): chained top-1 54.1% vs 53.9% with the new frames (off 53.9%); frame accuracy 55.3% vs 55.1% (off 55.1%).
+
+**Settings per fold** (nested, seed 42; pooled over the inner validation matches; guard = frame accuracy not lower than off):
+
+| Fold | Training matches | Chosen | Excluded by the guard | Inner top-1 % (off / chosen) | Inner frame accuracy % (off / chosen) |
+| ---: | ---: | :--- | :--- | :--- | :--- |
+| 0 | 28 | K=3, tau=0.2, D=3 s | K=2, tau=0.4, D=3 s; K=3, tau=0.4, D=3 s; K=3, tau=0.2, D=10 s; K=2, tau=0.4, D=10 s; K=3, tau=0.4, D=10 s | 53.3 / 53.8 | 54.9 / 55.0 |
+| 1 | 29 | K=3, tau=0.2, D=10 s | K=2, tau=0.2, D=3 s; K=3, tau=0.2, D=3 s; K=2, tau=0.4, D=3 s; K=3, tau=0.4, D=3 s; K=2, tau=0.2, D=10 s; K=2, tau=0.4, D=10 s; K=3, tau=0.4, D=10 s | 53.5 / 53.8 | 55.0 / 55.3 |
+| 2 | 29 | K=2, tau=0.2, D=3 s | K=3, tau=0.2, D=3 s; K=2, tau=0.4, D=3 s; K=3, tau=0.4, D=3 s; K=2, tau=0.2, D=10 s; K=3, tau=0.2, D=10 s; K=3, tau=0.4, D=10 s | 53.5 / 54.2 | 54.5 / 55.0 |
+| 3 | 29 | K=3, tau=0.2, D=3 s | K=2, tau=0.2, D=3 s; K=2, tau=0.4, D=3 s; K=3, tau=0.4, D=3 s; K=2, tau=0.4, D=10 s; K=3, tau=0.4, D=10 s | 54.7 / 55.2 | 56.5 / 56.8 |
+| 4 | 29 | K=3, tau=0.4, D=3 s | K=2, tau=0.2, D=3 s; K=2, tau=0.4, D=3 s; K=3, tau=0.4, D=10 s | 54.0 / 54.7 | 55.2 / 55.5 |
+
+**Per match (seed 42, chained top-1 % on re-entries):**
+
+| Match | Fold | Re-entries | (b) | Stage 16 |
+| :--- | ---: | ---: | ---: | ---: |
+| 3812 Senegal vs Netherlands | 0 | 4,522 | 56.1 | 58.2 |
+| 3813 England vs Iran | 1 | 4,556 | 53.8 | 53.2 |
+| 3814 Qatar vs Ecuador | 2 | 4,281 | 57.3 | 55.5 |
+| 3815 United States vs Wales | 3 | 5,070 | 57.5 | 60.2 |
+| 3821 Germany vs Japan | 4 | 4,601 | 54.7 | 55.4 |
+| 3823 Belgium vs Canada | 0 | 4,569 | 52.5 | 53.9 |
+| 3824 Switzerland vs Cameroon | 1 | 4,806 | 59.8 | 61.4 |
+| 3825 Uruguay vs South Korea | 2 | 4,741 | 54.4 | 57.3 |
+| 3826 Portugal vs Ghana | 3 | 4,552 | 58.3 | 54.8 |
+| 3827 Brazil vs Serbia | 4 | 4,676 | 56.5 | 58.4 |
+| 3830 Netherlands vs Ecuador | 0 | 5,034 | 54.7 | 54.9 |
+| 3832 Tunisia vs Australia | 1 | 4,764 | 55.4 | 55.5 |
+| 3833 Poland vs Saudi Arabia | 2 | 4,169 | 51.2 | 50.5 |
+| 3835 Argentina vs Mexico | 3 | 4,653 | 47.5 | 44.5 |
+| 3836 Japan vs Costa Rica | 4 | 5,310 | 49.3 | 47.4 |
+| 3839 Spain vs Germany | 0 | 4,125 | 59.9 | 62.4 |
+| 3843 Portugal vs Uruguay | 1 | 4,785 | 51.5 | 51.0 |
+| 3844 Ecuador vs Senegal | 2 | 4,465 | 58.9 | 56.4 |
+| 3845 Netherlands vs Qatar | 3 | 5,314 | 48.1 | 48.3 |
+| 3847 Iran vs United States | 4 | 4,998 | 50.2 | 51.5 |
+| 3848 Australia vs Denmark | 0 | 5,045 | 54.7 | 53.4 |
+| 3849 Tunisia vs France | 1 | 4,652 | 60.8 | 60.4 |
+| 3851 Saudi Arabia vs Mexico | 2 | 4,402 | 44.9 | 46.7 |
+| 3852 Croatia vs Belgium | 3 | 5,433 | 50.0 | 51.2 |
+| 3853 Canada vs Morocco | 4 | 5,235 | 51.9 | 47.4 |
+| 3854 Japan vs Spain | 0 | 5,017 | 68.3 | 65.2 |
+| 3857 South Korea vs Portugal | 1 | 4,539 | 49.2 | 49.6 |
+| 3858 Serbia vs Switzerland | 2 | 4,521 | 60.5 | 60.2 |
+| 3859 Cameroon vs Brazil | 3 | 4,389 | 47.0 | 50.3 |
+| 10504 France vs Poland | 4 | 4,918 | 55.6 | 53.3 |
+| 10508 Morocco vs Spain | 0 | 4,213 | 60.0 | 60.5 |
+| 10510 Croatia vs Brazil | 1 | 4,539 | 58.6 | 58.6 |
+| 10513 England vs France | 2 | 4,459 | 56.6 | 59.3 |
+| 10514 Argentina vs Croatia | 3 | 4,999 | 41.6 | 41.0 |
+| 10515 France vs Morocco | 4 | 4,743 | 50.6 | 50.9 |
+| 10516 Croatia vs Morocco | 0 | 4,690 | 45.5 | 46.9 |
+
+### Notes
+
+* True-history top-1 (the ranker on its own; unchanged by Stage 16): 93.40 / 93.43 / 93.40% (seeds 42 / 43 / 44).
+* The folds are new (36 matches), so earlier numbers are not directly comparable with these.
+* Compute: 6.7 h for the 5 outer jobs, plus the nested tuning jobs.
