@@ -27,6 +27,8 @@
     python -m app.reid new15b                        (Phase 3, Stage 15b: write the new-match manifest, new15b.py)
     python -m app.reid confirm15b ...                (Phase 3, Stage 15b: (b) confirmation test, stage15b.py)
     python -m app.reid defer16 ...                   (Phase 3, Stage 16: deferred decisions, stage16.py)
+    python -m app.reid errors16 ...                  (Phase 3: error breakdown of the (b) baseline, errors16.py)
+    python -m app.reid steady17 ...                  (Phase 3, Stage 17: steadier re-anchoring, stage17.py)
 """
 
 from __future__ import annotations
@@ -152,6 +154,14 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.stage16 import main as stage16_main
 
         return stage16_main(argv[1:])
+    if argv and argv[0] == "steady17":                # Phase 3, Stage 17: steadier re-anchoring
+        from app.reid.stage17 import main as stage17_main
+
+        return stage17_main(argv[1:])
+    if argv and argv[0] == "errors16":                # Phase 3: read-only error breakdown of the Stage 16 baseline
+        from app.reid.errors16 import main as errors16_main
+
+        return errors16_main(argv[1:])
     if argv and argv[0] == "new15b":                  # Phase 3, Stage 15b: new matches
         from app.reid.new15b import main as new15b_main
 

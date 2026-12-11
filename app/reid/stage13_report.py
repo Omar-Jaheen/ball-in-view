@@ -603,6 +603,10 @@ def main() -> int:
 
     if stage16_report.available():
         text += "\n" + stage16_report.section()
+    from app.reid import stage17_report
+
+    if stage17_report.available():
+        text += "\n" + stage17_report.section()
     REPORT.write_text(head + text)
     with open(PHASE3_DIR / "stage13.pkl", "wb") as handle:
         pickle.dump({"tables": t}, handle)
