@@ -1,0 +1,136 @@
+{
+ "purpose": "Phase 3 Stage 14b: new matches for the C1 vs re-anchoring confirmation test; afterwards development matches for Stages 15-18",
+ "seed": 20261209,
+ "rule": "numpy.random.default_rng(seed).permutation(sorted(pool)); first 8 picked, next 4 = replacements",
+ "pool": [
+  3816,
+  3817,
+  3819,
+  3820,
+  3821,
+  3822,
+  3823,
+  3828,
+  3829,
+  3830,
+  3831,
+  3832,
+  3834,
+  3842,
+  3843,
+  3844,
+  3845,
+  3847,
+  3850,
+  3851,
+  3854,
+  3855,
+  3856,
+  3857,
+  3858,
+  3859,
+  10502,
+  10503,
+  10504,
+  10505,
+  10506,
+  10508,
+  10509,
+  10510,
+  10512,
+  10513,
+  10514,
+  10515,
+  10516,
+  10517
+ ],
+ "old_locked": [
+  3824,
+  3825,
+  3826,
+  3827
+ ],
+ "picked": [
+  3821,
+  3845,
+  3844,
+  3832,
+  10508,
+  10516,
+  10514,
+  10510
+ ],
+ "replacements": [
+  10505,
+  3842,
+  10503,
+  3834
+ ],
+ "teams": {
+  "3821": [
+   "Germany",
+   "Japan"
+  ],
+  "3845": [
+   "Netherlands",
+   "Qatar"
+  ],
+  "3844": [
+   "Ecuador",
+   "Senegal"
+  ],
+  "3832": [
+   "Tunisia",
+   "Australia"
+  ],
+  "10508": [
+   "Morocco",
+   "Spain"
+  ],
+  "10516": [
+   "Croatia",
+   "Morocco"
+  ],
+  "10514": [
+   "Argentina",
+   "Croatia"
+  ],
+  "10510": [
+   "Croatia",
+   "Brazil"
+  ],
+  "10505": [
+   "England",
+   "Senegal"
+  ],
+  "3842": [
+   "Brazil",
+   "Switzerland"
+  ],
+  "10503": [
+   "Argentina",
+   "Australia"
+  ],
+  "3834": [
+   "France",
+   "Denmark"
+  ]
+ },
+ "excluded": {
+  "phase3_locked": [
+   3818,
+   3837,
+   3841,
+   10507
+  ],
+  "phase3_replacements": [
+   3846,
+   3840,
+   10511,
+   3838
+  ]
+ },
+ "periods": "regulation time only (periods 1 and 2); extra time dropped before the replay",
+ "written": "2026-12-09, before any Stage 14b result",
+ "sha256": "7a7ba0fb5904c7c465acfc06749f9504cda5f55709a1b8189f89dae57e84f634"
+}

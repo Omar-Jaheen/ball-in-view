@@ -291,6 +291,9 @@ def load_players(match_dir: Path) -> pd.DataFrame:
 
 def load_match(match_id: int | str, export_root: str | Path | None = None, data_dir: str | Path | None = None) -> MatchData:
     match_id = int(match_id)
+    from app.reid.splits import check_phase3_locked
+
+    check_phase3_locked([match_id])                 # Phase 3 locked set: Stage 19 only
     match_dir = Path(export_root or DEFAULT_EXPORT_ROOT) / str(match_id)
     meta = json.loads((match_dir / META_JSON).read_text(encoding="utf-8"))
     slots, subs, warnings = build_slots(match_id, meta, data_dir)

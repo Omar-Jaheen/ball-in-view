@@ -18,6 +18,18 @@
     python -m app.reid noise-check --prep I | --clean K | --ablate K | --train I --outer K | --combine  (Stage 10b)
     python -m app.reid final-test --rehearse | --train | --final-test | --combine  (Phase 2, Stage 11, final_test.py)
     python -m app.reid final-report [--no-pdf]       (Stage 12: reports/final_report.md/.pdf, final_report.py)
+    python -m app.reid locked3                       (Phase 3: write the new locked-set manifest, locked3.py)
+    python -m app.reid chained-final ...             (Phase 3, Stage 13, chained_final.py)
+    python -m app.reid checker ...                   (Phase 3, Stage 14, stage14.py / checker.py)
+    python -m app.reid new14b                        (Phase 3, Stage 14b: write the new-match manifest, new14b.py)
+    python -m app.reid confirm14b ...                (Phase 3, Stage 14b: C1 confirmation test, stage14b.py)
+    python -m app.reid lineup15 ...                  (Phase 3, Stage 15: line-up roles, stage15.py)
+    python -m app.reid new15b                        (Phase 3, Stage 15b: write the new-match manifest, new15b.py)
+    python -m app.reid confirm15b ...                (Phase 3, Stage 15b: (b) confirmation test, stage15b.py)
+    python -m app.reid defer16 ...                   (Phase 3, Stage 16: deferred decisions, stage16.py)
+    python -m app.reid errors16 ...                  (Phase 3: error breakdown of the (b) baseline, errors16.py)
+    python -m app.reid steady17 ...                  (Phase 3, Stage 17: steadier re-anchoring, stage17.py)
+    python -m app.reid final19 ...                   (Phase 3, Stage 19: final locked test, run once, stage19.py)
 """
 
 from __future__ import annotations
@@ -127,6 +139,54 @@ def main(argv: list[str] | None = None) -> int:
         from app.reid.errors import main as errors_main
 
         return errors_main(argv[1:])
+    if argv and argv[0] == "locked3":                 # Phase 3: new locked set
+        from app.reid.locked3 import main as locked3_main
+
+        return locked3_main(argv[1:])
+    if argv and argv[0] == "lineup15":                # Phase 3, Stage 15: line-up roles
+        from app.reid.stage15 import main as lineup15_main
+
+        return lineup15_main(argv[1:])
+    if argv and argv[0] == "confirm14b":              # Phase 3, Stage 14b: confirmation test
+        from app.reid.stage14b import main as stage14b_main
+
+        return stage14b_main(argv[1:])
+    if argv and argv[0] == "defer16":                 # Phase 3, Stage 16: deferred decisions
+        from app.reid.stage16 import main as stage16_main
+
+        return stage16_main(argv[1:])
+    if argv and argv[0] == "steady17":                # Phase 3, Stage 17: steadier re-anchoring
+        from app.reid.stage17 import main as stage17_main
+
+        return stage17_main(argv[1:])
+    if argv and argv[0] == "final19":                 # Phase 3, Stage 19: final locked test (run once)
+        from app.reid.stage19 import main as stage19_main
+
+        return stage19_main(argv[1:])
+    if argv and argv[0] == "errors16":                # Phase 3: read-only error breakdown of the Stage 16 baseline
+        from app.reid.errors16 import main as errors16_main
+
+        return errors16_main(argv[1:])
+    if argv and argv[0] == "new15b":                  # Phase 3, Stage 15b: new matches
+        from app.reid.new15b import main as new15b_main
+
+        return new15b_main(argv[1:])
+    if argv and argv[0] == "confirm15b":              # Phase 3, Stage 15b: confirmation test
+        from app.reid.stage15b import main as stage15b_main
+
+        return stage15b_main(argv[1:])
+    if argv and argv[0] == "new14b":                  # Phase 3, Stage 14b: new matches
+        from app.reid.new14b import main as new14b_main
+
+        return new14b_main(argv[1:])
+    if argv and argv[0] == "checker":                 # Phase 3, Stage 14
+        from app.reid.stage14 import main as stage14_main
+
+        return stage14_main(argv[1:])
+    if argv and argv[0] == "chained-final":           # Phase 3, Stage 13
+        from app.reid.chained_final import main as chained_final_main
+
+        return chained_final_main(argv[1:])
     if argv and argv[0] == "final-report":            # Phase 2, Stage 12
         from app.reid.final_report import main as final_report_main
 
