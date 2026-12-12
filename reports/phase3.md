@@ -798,3 +798,125 @@ Run time: 2.5 h summed over the 12 match jobs.
 * True-history top-1 (the ranker on its own; unchanged by Stage 16): 93.40 / 93.43 / 93.40% (seeds 42 / 43 / 44).
 * The folds are new (36 matches), so earlier numbers are not directly comparable with these.
 * Compute: 6.7 h for the 5 outer jobs, plus the nested tuning jobs.
+
+## Phase 3, Stage 17: steadier re-anchoring (AI only, 36 development matches)
+
+**In short.**
+
+* Baseline (b) re-anchoring to roster zones (margin 100, w = 1, fixed) on the 36 matches: chained top-1 **53.9%**, frame accuracy 55.1%.
+* Steadier re-anchoring: **54.0%** (+0.06 points, whole-match 95% CI -0.33 to +0.45, p 0.7358; seeds +0.06 / -0.32 / +0.09). Frame accuracy +0.34 / -0.18 / +0.31 points, identity switches per match -43 / -40 / -40 (seeds 42 / 43 / 44).
+* Decision (fixed rule, one test): steadier re-anchoring is **not kept** (CI includes 0; not a gain in all 3 seeds; frame accuracy lower in 1 of 3 seeds).
+* Re-anchoring moves per match (seed 42): (b) 1348, Stage 17 1305; right names broken per match 290 -> 276; fixes still right after 2 min 33% -> 33%.
+* Settings chosen per fold: fold 0: W=15 s, P=1, L=off; fold 1: (b); fold 2: (b); fold 3: (b); fold 4: (b).
+
+### How it works
+
+* (b) re-anchoring looks once a second at each team's labelled players on screen and, if another order of their names fits the roster zones clearly better (margin 100 m^2 per moved player), moves the names. The Stage 16 error breakdown showed that half of the wrong-name time starts with such a move breaking a right name, and that 67% of its fixes are wrong again within 2 minutes.
+* Three knobs make it steadier. **W**: a player's position for the zone fit is his mean position over the last W seconds of his current time on screen (3 s in (b); 15 s ignores short runs out of position). **P**: a move is made only if the same move was proposed at P checks in a row (1 in (b)). **L**: a player whose name came from his entry decision with a clear lead (Stage 7 lead >= L, the ranker's first choice) cannot be moved by re-anchoring, for that time on screen only; when he comes back, his new entry decision decides again. Nothing after the check time is used.
+* Grid (fixed in advance): W {3, 15} s x P {1, 3} x L {off, 0.5} (8 settings; (3 s, 1, off) = (b)), tuned nested on chained top-1 (seed 42). Tuning guard as Stage 16: a setting may be chosen only if its pooled frame accuracy on the inner validation matches is not lower than (b)'s; ties go to the setting closest to (b). Margin and w fixed at 100 / 1. Timing run decision: full.
+
+### Results (36 development matches, regulation time)
+
+| Variant | Chained top-1 % (42 / 43 / 44) | Top-3 % | Frame accuracy % (42 / 43 / 44) | ID switches / match (42 / 43 / 44) | IDF1 % (42 / 43 / 44) | IDF1 credit for wrong names % | Fixes / min | Breaks / min | Right names, first minute of 1st / 2nd half % |
+| :--- | :--- | ---: | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| (b) re-anchoring to zones (baseline) | **53.9** / 54.4 / 53.8 | 66.9 | 55.1 / 55.7 / 55.0 | 2108 / 2104 / 2099 | 57.4 / 57.5 / 57.3 | 2.3 | 4.56 | 2.88 | 70.7 / 54.0 |
+| Stage 17: steadier re-anchoring | **54.0** / 54.1 / 53.9 | 66.9 | 55.4 / 55.5 / 55.3 | 2065 / 2064 / 2059 | 57.7 / 57.8 / 57.6 | 2.3 | 4.47 | 2.74 | 70.6 / 52.6 |
+
+**Comparison** (whole-match bootstrap over the matches; 5-minute blocks secondary, McNemar reported only):
+
+| Re-entries | (b) % | Stage 17 % | Difference | Whole-match 95% CI | p (match) | 5-minute-block 95% CI | Fixed / broken | McNemar p | Top-1 diff (42 / 43 / 44) | Frame accuracy diff | Switches / match diff | IDF1 diff | Kept? |
+| ---: | ---: | ---: | ---: | :--- | ---: | :--- | :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| 169,785 | 53.9 | 54.0 | +0.06 | -0.33 to +0.45 | 0.7358 | -0.16 to +0.29 | 3,405 / 3,295 | 0.1830 | +0.06 / -0.32 / +0.09 | +0.34 / -0.18 / +0.31 | -43 / -40 / -40 | +0.35 / +0.27 / +0.25 | no |
+
+**Error breakdown** (seed 42, every in-view row; reported only; as in the Stage 16 error breakdown):
+
+| Variant | Right % | Wrong % | Of wrong: two-player swap / longer cycle / owner off screen % | Own name free (owner off screen) % | Episodes / match | Median / mean length s | Ended by re-anchoring / re-entry / never (% of episodes) | Wrong time in episodes > 2 min % |
+| :--- | ---: | ---: | :--- | ---: | ---: | :--- | :--- | ---: |
+| (b) re-anchoring to zones (baseline) | 55.1 | 44.9 | 24.8 / 58.5 / 16.7 | 51.1 | 615 | 39 / 91 | 74 / 24 / 2 | 68.7 |
+| Stage 17: steadier re-anchoring | 55.4 | 44.6 | 24.8 / 58.4 / 16.8 | 51.3 | 603 | 39 / 93 | 74 / 23 / 2 | 69.1 |
+
+**Re-anchoring moves** (seed 42, per person; a fix holds if the person shows no wrong name for the next 2 minutes):
+
+| Variant | Moves / match | Fix (wrong -> right) % | Break (right -> wrong) % | Wrong -> wrong % | Fixes still right after 2 min % | Proposals / match | Applied / match | Protected times on screen / match |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| (b) re-anchoring to zones (baseline) | 1348 | 33.9 | 21.5 | 44.5 | 32.7 | 360 | 360 | 0 |
+| Stage 17: steadier re-anchoring | 1305 | 34.4 | 21.2 | 44.5 | 33.5 | 348 | 348 | 0 |
+
+**By kind of entry** (seed 42, top-1 %; whole-match 95% CI of the difference; reported only):
+
+| Kind | n | (b) | Stage 17 | 95% CI |
+| :--- | ---: | ---: | ---: | :--- |
+| Re-entries | 169,785 | 53.9 | 54.0 | -0.3 to +0.4 |
+| Starters' later first entries | 230 | 14.8 | 14.8 | +0.0 to +0.0 |
+| Substitutes' first entries | 308 | 19.2 | 18.5 | -3.2 to +1.6 |
+| Second-half start | 761 | 13.5 | 13.1 | -1.6 to +0.9 |
+
+**Settings per fold** (nested, seed 42; pooled over the inner validation matches; guard = frame accuracy not lower than (b)):
+
+| Fold | Training matches | Chosen | Excluded by the guard | Inner top-1 % ((b) / chosen) | Inner frame accuracy % ((b) / chosen) |
+| ---: | ---: | :--- | :--- | :--- | :--- |
+| 0 | 28 | W=15 s, P=1, L=off | W=3 s, P=1, L=0.5; W=3 s, P=3, L=off; W=3 s, P=3, L=0.5; W=15 s, P=1, L=0.5; W=15 s, P=3, L=off; W=15 s, P=3, L=0.5 | 53.3 / 53.5 | 54.9 / 55.2 |
+| 1 | 29 | (b) | W=3 s, P=1, L=0.5; W=3 s, P=3, L=off; W=3 s, P=3, L=0.5; W=15 s, P=1, L=0.5; W=15 s, P=3, L=off; W=15 s, P=3, L=0.5 | 53.5 / 53.5 | 55.0 / 55.0 |
+| 2 | 29 | (b) | W=3 s, P=1, L=0.5; W=3 s, P=3, L=off; W=15 s, P=1, L=off; W=3 s, P=3, L=0.5; W=15 s, P=1, L=0.5; W=15 s, P=3, L=off; W=15 s, P=3, L=0.5 | 53.5 / 53.5 | 54.5 / 54.5 |
+| 3 | 29 | (b) | W=3 s, P=1, L=0.5; W=3 s, P=3, L=off; W=15 s, P=1, L=off; W=3 s, P=3, L=0.5; W=15 s, P=1, L=0.5; W=15 s, P=3, L=off; W=15 s, P=3, L=0.5 | 54.7 / 54.7 | 56.5 / 56.5 |
+| 4 | 29 | (b) | W=3 s, P=1, L=0.5; W=3 s, P=3, L=off; W=3 s, P=3, L=0.5; W=15 s, P=1, L=0.5; W=15 s, P=3, L=off; W=15 s, P=3, L=0.5 | 54.0 / 54.0 | 55.2 / 55.2 |
+
+**Inner tuning, all settings** (pooled over all folds' inner validation matches, seed 42):
+
+| Setting | Inner top-1 % | Inner frame accuracy % | Excluded in folds |
+| :--- | ---: | ---: | :--- |
+| (b) | 53.8 | 55.2 | - |
+| W=3 s, P=1, L=0.5 | 20.3 | 20.5 | 0, 1, 2, 3, 4 |
+| W=3 s, P=3, L=off | 50.4 | 52.9 | 0, 1, 2, 3, 4 |
+| W=15 s, P=1, L=off | 53.6 | 55.4 | 2, 3 |
+| W=3 s, P=3, L=0.5 | 18.0 | 18.3 | 0, 1, 2, 3, 4 |
+| W=15 s, P=1, L=0.5 | 20.5 | 20.8 | 0, 1, 2, 3, 4 |
+| W=15 s, P=3, L=off | 50.3 | 52.8 | 0, 1, 2, 3, 4 |
+| W=15 s, P=3, L=0.5 | 18.1 | 18.5 | 0, 1, 2, 3, 4 |
+
+**Per match (seed 42, chained top-1 % on re-entries):**
+
+| Match | Fold | Re-entries | (b) | Stage 17 |
+| :--- | ---: | ---: | ---: | ---: |
+| 3812 Senegal vs Netherlands | 0 | 4,522 | 56.1 | 59.6 |
+| 3813 England vs Iran | 1 | 4,556 | 53.8 | 53.8 |
+| 3814 Qatar vs Ecuador | 2 | 4,281 | 57.3 | 57.3 |
+| 3815 United States vs Wales | 3 | 5,070 | 57.5 | 57.5 |
+| 3821 Germany vs Japan | 4 | 4,601 | 54.7 | 54.7 |
+| 3823 Belgium vs Canada | 0 | 4,569 | 52.5 | 55.0 |
+| 3824 Switzerland vs Cameroon | 1 | 4,806 | 59.8 | 59.8 |
+| 3825 Uruguay vs South Korea | 2 | 4,741 | 54.4 | 54.4 |
+| 3826 Portugal vs Ghana | 3 | 4,552 | 58.3 | 58.3 |
+| 3827 Brazil vs Serbia | 4 | 4,676 | 56.5 | 56.5 |
+| 3830 Netherlands vs Ecuador | 0 | 5,034 | 54.7 | 54.7 |
+| 3832 Tunisia vs Australia | 1 | 4,764 | 55.4 | 55.4 |
+| 3833 Poland vs Saudi Arabia | 2 | 4,169 | 51.2 | 51.2 |
+| 3835 Argentina vs Mexico | 3 | 4,653 | 47.5 | 47.5 |
+| 3836 Japan vs Costa Rica | 4 | 5,310 | 49.3 | 49.3 |
+| 3839 Spain vs Germany | 0 | 4,125 | 59.9 | 59.2 |
+| 3843 Portugal vs Uruguay | 1 | 4,785 | 51.5 | 51.5 |
+| 3844 Ecuador vs Senegal | 2 | 4,465 | 58.9 | 58.9 |
+| 3845 Netherlands vs Qatar | 3 | 5,314 | 48.1 | 48.1 |
+| 3847 Iran vs United States | 4 | 4,998 | 50.2 | 50.2 |
+| 3848 Australia vs Denmark | 0 | 5,045 | 54.7 | 50.7 |
+| 3849 Tunisia vs France | 1 | 4,652 | 60.8 | 60.8 |
+| 3851 Saudi Arabia vs Mexico | 2 | 4,402 | 44.9 | 44.9 |
+| 3852 Croatia vs Belgium | 3 | 5,433 | 50.0 | 50.0 |
+| 3853 Canada vs Morocco | 4 | 5,235 | 51.9 | 51.9 |
+| 3854 Japan vs Spain | 0 | 5,017 | 68.3 | 67.1 |
+| 3857 South Korea vs Portugal | 1 | 4,539 | 49.2 | 49.2 |
+| 3858 Serbia vs Switzerland | 2 | 4,521 | 60.5 | 60.5 |
+| 3859 Cameroon vs Brazil | 3 | 4,389 | 47.0 | 47.0 |
+| 10504 France vs Poland | 4 | 4,918 | 55.6 | 55.6 |
+| 10508 Morocco vs Spain | 0 | 4,213 | 60.0 | 63.7 |
+| 10510 Croatia vs Brazil | 1 | 4,539 | 58.6 | 58.6 |
+| 10513 England vs France | 2 | 4,459 | 56.6 | 56.6 |
+| 10514 Argentina vs Croatia | 3 | 4,999 | 41.6 | 41.6 |
+| 10515 France vs Morocco | 4 | 4,743 | 50.6 | 50.6 |
+| 10516 Croatia vs Morocco | 0 | 4,690 | 45.5 | 44.8 |
+
+### Notes
+
+* True-history top-1 (the ranker on its own; unchanged by Stage 17): 93.40 / 93.43 / 93.40% (seeds 42 / 43 / 44).
+* Inner pooled numbers count each match once per outer fold it validates in (4 times).
+* Compute: 28.8 CPU h for the 20 nested tuning jobs and 4.1 CPU h for the 5 outer jobs (3 jobs at once).

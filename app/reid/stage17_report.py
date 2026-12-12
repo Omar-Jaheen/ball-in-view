@@ -222,12 +222,13 @@ def markdown(c: dict, t: dict) -> str:
           "| Match | Fold | Re-entries | (b) | Stage 17 |", "| :--- | ---: | ---: | ---: | ---: |"]
     for r in t["per_match"]:
         L.append(f"| {r['match']} {teams(r['match'])} | {r['fold']} | {r['n']:,} | {f1(r['b'])} | {f1(r['steady'])} |")
+    tune_h = sum(G.load(f"tune_{k}_{j}")["runtime_s"] for k in range(G.N) for j in range(G.N) if j != k) / 3600
     L += ["", "### Notes", "",
           f"* True-history top-1 (the ranker on its own; unchanged by Stage 17): {seeds_text(t['true_history'], '{:.2f}')}% "
           "(seeds 42 / 43 / 44).",
           "* Inner pooled numbers count each match once per outer fold it validates in (4 times).",
-          f"* Compute: {sum(f['runtime_s'] for f in c['folds']) / 3600:.1f} h for the 5 outer jobs, plus the nested "
-          "tuning jobs.", ""]
+          f"* Compute: {tune_h:.1f} CPU h for the 20 nested tuning jobs and "
+          f"{sum(f['runtime_s'] for f in c['folds']) / 3600:.1f} CPU h for the 5 outer jobs (3 jobs at once).", ""]
     return "\n".join(L)
 
 
