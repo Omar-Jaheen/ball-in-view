@@ -43,7 +43,7 @@ TEAMS: dict[int, tuple[str, str]] = {
 
 
 # Phase 3 (chained mode): a NEW locked set, picked by app/reid/locked3.py (seed 20261207) before any Phase 3
-# result; manifest in reports/phase3/locked_manifest.json. Never loaded before Stage 18 (see check_phase3_locked).
+# result; manifest in reports/phase3/locked_manifest.json. Never loaded before Stage 19 (see check_phase3_locked).
 PHASE3_LOCKED_MATCHES: tuple[int, ...] = (3818, 3837, 3841, 10507)
 PHASE3_ALLOW_ENV = "REID_PHASE3_FINAL"
 
@@ -53,12 +53,12 @@ class FinalTestLocked(RuntimeError):
 
 
 def check_phase3_locked(match_ids) -> None:
-    """Refuse any Phase 3 locked match unless the Stage 18 final run sets ``REID_PHASE3_FINAL=1``."""
+    """Refuse any Phase 3 locked match unless the Stage 19 final locked test sets ``REID_PHASE3_FINAL=1``."""
     import os
 
     locked = [int(m) for m in match_ids if int(m) in PHASE3_LOCKED_MATCHES]
     if locked and os.environ.get(PHASE3_ALLOW_ENV) != "1":
-        raise FinalTestLocked(f"Match(es) {locked} belong to the Phase 3 locked set; they are used once, in Stage 18.")
+        raise FinalTestLocked(f"Match(es) {locked} belong to the Phase 3 locked set; they are used once, in Stage 19 (the final locked test).")
 
 
 def folds_by_rule(matches=DEV_MATCHES, n_folds: int = N_FOLDS) -> tuple[tuple[int, ...], ...]:

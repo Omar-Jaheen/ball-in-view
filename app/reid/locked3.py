@@ -8,7 +8,7 @@ with a fixed seed: shuffle the sorted list with ``numpy.random.default_rng(SEED)
 and take the first 4. The next 4 are the replacements, in order, in case a
 picked match cannot be exported. The pick and a hash are written to
 ``reports/phase3/locked_manifest.json`` and committed before any Stage 13
-result. Nothing reads these matches before Stage 18 (``splits.check_phase3_locked``).
+result. Nothing reads these matches before the final locked test, Stage 19 (``splits.check_phase3_locked``).
 
     python -m app.reid locked3            # writes the manifest (refuses to change an existing one)
 """
