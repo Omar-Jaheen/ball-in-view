@@ -390,7 +390,7 @@ def markdown(c: dict) -> str:
 
     add("## 1. The task and the data")
     add("")
-    add("The data are tracking positions (from the data provider PFF FC) of all 22 players and the ball, 25 times a second, from the FIFA World "
+    add("The data are tracking positions (from the data provider PFF FC) of all 22 players and the ball, about 30 times a second (29.97), from the FIFA World "
         "Cup 2022. A simulated broadcast camera (a 60 degree triangle aimed at the ball) decides who is visible. When "
         "a player re-enters the view, the system must say which of his team's currently unseen players he is. "
         "Positions of players outside the view are never used (tests that delete them give identical results).")
@@ -510,7 +510,9 @@ def markdown(c: dict) -> str:
         "(the setting chosen most often in Stage 10), the 14 comparisons with one Holm correction over all of them, "
         "and a separate family of 2 noise comparisons. All models were trained on the 12 development matches with "
         "three seeds, their files frozen with checksums, and a full rehearsal on development matches reproduced "
-        "every earlier result exactly. The locked matches were then answered once.")
+        "every earlier result exactly. The locked matches were then answered once. For a fair comparison, the Phase 1 "
+        "models were retrained on the same 12 development matches (with their own Phase 1 inputs and settings, one "
+        "seed), and the Kalman filter was tuned on the same matches.")
     add("")
     rows = []
     for fs in FS:
@@ -753,6 +755,15 @@ def pdf_pages(pdf_path: Path) -> int:
     return len(re.findall(rb"/Type\s*/Page[^s]", data))
 
 
+def without_reproduce(md: str) -> str:
+    """The HTML and PDF leave out the "How to reproduce" section (kept in the Markdown only)."""
+    head, sep, rest = md.partition("\n## 10. How to reproduce\n")
+    if not sep:
+        return md
+    nxt = rest.find("\n## ")
+    return head + "\n" + (rest[nxt:] if nxt >= 0 else "")
+
+
 def run(pdf: bool = True) -> dict:
     c = collect()
     write_figures(c)
@@ -761,7 +772,7 @@ def run(pdf: bool = True) -> dict:
     if problems:
         raise SystemExit(f"report wording problems: {sorted(set(problems))}")
     MD_PATH.write_text(md)
-    HTML_PATH.write_text(to_html(md))
+    HTML_PATH.write_text(to_html(without_reproduce(md)))
     out = {"md": MD_PATH, "html": HTML_PATH}
     if pdf and write_pdf(HTML_PATH, PDF_PATH):
         out["pdf"] = PDF_PATH

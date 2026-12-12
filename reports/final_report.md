@@ -13,7 +13,7 @@
 
 ## 1. The task and the data
 
-The data are tracking positions (from the data provider PFF FC) of all 22 players and the ball, 25 times a second, from the FIFA World Cup 2022. A simulated broadcast camera (a 60 degree triangle aimed at the ball) decides who is visible. When a player re-enters the view, the system must say which of his team's currently unseen players he is. Positions of players outside the view are never used (tests that delete them give identical results).
+The data are tracking positions (from the data provider PFF FC) of all 22 players and the ball, about 30 times a second (29.97), from the FIFA World Cup 2022. A simulated broadcast camera (a 60 degree triangle aimed at the ball) decides who is visible. When a player re-enters the view, the system must say which of his team's currently unseen players he is. Positions of players outside the view are never used (tests that delete them give identical results).
 
 * **12 development matches** were used for all design and tuning, with five-fold cross-validation grouped by match (a match is never in both training and testing).
 * **4 locked test matches** (3824 Switzerland against Cameroon, 3825 Uruguay against South Korea, 3826 Portugal against Ghana, 3827 Brazil against Serbia) were locked in code, never looked at, and tested once at the end. Their 8 teams never appear in the development matches.
@@ -60,7 +60,7 @@ The same inputs were given to four learning methods: XGBoost, LightGBM and CatBo
 
 ## 6. The final test on four locked matches (Stage 11)
 
-Before the locked matches were read, everything was fixed and written down: the models and their settings (the setting chosen most often in Stage 10), the 14 comparisons with one Holm correction over all of them, and a separate family of 2 noise comparisons. All models were trained on the 12 development matches with three seeds, their files frozen with checksums, and a full rehearsal on development matches reproduced every earlier result exactly. The locked matches were then answered once.
+Before the locked matches were read, everything was fixed and written down: the models and their settings (the setting chosen most often in Stage 10), the 14 comparisons with one Holm correction over all of them, and a separate family of 2 noise comparisons. All models were trained on the 12 development matches with three seeds, their files frozen with checksums, and a full rehearsal on development matches reproduced every earlier result exactly. The locked matches were then answered once. For a fair comparison, the Phase 1 models were retrained on the same 12 development matches (with their own Phase 1 inputs and settings, one seed), and the Kalman filter was tuned on the same matches.
 
 **Table 1.** Locked matches, 18,775 re-entries. "First guess" and "first three": share of re-entries where the right player is the first guess, or among the first three. Comparisons in points with 95% confidence intervals, Holm-corrected over the 14 comparisons; every comparison with the Phase 1 model is a clear gain.
 
