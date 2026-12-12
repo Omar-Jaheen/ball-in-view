@@ -920,3 +920,98 @@ Run time: 2.5 h summed over the 12 match jobs.
 * True-history top-1 (the ranker on its own; unchanged by Stage 17): 93.40 / 93.43 / 93.40% (seeds 42 / 43 / 44).
 * Inner pooled numbers count each match once per outer fold it validates in (4 times).
 * Compute: 28.8 CPU h for the 20 nested tuning jobs and 4.1 CPU h for the 5 outer jobs (3 jobs at once).
+
+## Phase 3, Stage 19: final locked test (4 matches, run once, AI only)
+
+**In short.**
+
+* Final system, (b) re-anchoring to roster zones: chained top-1 on re-entries **55.8%** (seeds 42 / 43 / 44: 55.8 / 56.8 / 56.4), frame accuracy 55.9%, 2104 identity switches per match.
+* Plain team re-anchoring: 31.2%; plain chained: 11.9% (seed 42).
+* (b) vs plain re-anchoring: +24.56 points (whole-match 95% CI +15.16 to +35.71; seeds +24.56 / +25.96 / +24.44). (b) vs plain chained: +43.93 (CI +40.91 to +46.92).
+* Only 4 matches: the intervals are wide. The 36-match development results (Stages 16-17: (b) 53.9%) are the more precise estimate; this test checks that the result holds on matches never used before.
+* No keep/drop rule (fixed in advance): the numbers are reported as they came, from one run.
+
+### Set-up
+
+* Matches: the Phase 3 locked set, picked with seed 20261207 before any Phase 3 result (manifest reports/phase3/locked_manifest.json): 3818 Mexico vs Poland, 3837 Belgium vs Morocco, 3841 South Korea vs Ghana, 10507 Brazil vs South Korea. Never loaded before this stage. Regulation time only (periods 1 and 2).
+* Models trained on the 36 development matches only: the final AI only ranker (seeds 42 / 43 / 44, final settings, not re-tuned) and the roster zones.
+* Fixed settings (committed decisions, nothing tuned): margin 100 m^2 for both re-anchoring arms, w = 1 for (b). An empty candidate list leaves the player unknown in every arm (Stage 13 rule).
+* Attack direction (tracking only), rule used (team-matches): kick-off frame 4, first 60 s 4. Check only: 4 of 4 matches agree with the metadata's 'home team starts left'.
+
+### Results (4 locked matches, regulation time)
+
+| Variant | Chained top-1 % (42 / 43 / 44) | Top-3 % | Frame accuracy % (42 / 43 / 44) | ID switches / match (42 / 43 / 44) | IDF1 % (42 / 43 / 44) | IDF1 credit for wrong names % | Fixes / min | Breaks / min | Right names, first minute of 1st / 2nd half % |
+| :--- | :--- | ---: | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| (b) Re-anchoring to roster zones (final system) | **55.8** / 56.8 / 56.4 | 68.2 | 55.9 / 56.3 / 56.4 | 2104 / 2079 / 2140 | 58.4 / 57.6 / 57.7 | 2.5 | 4.98 | 3.08 | 78.7 / 57.1 |
+| Plain team re-anchoring (Stage 13) | **31.2** / 30.9 / 31.9 | 49.1 | 31.0 / 30.5 / 31.6 | 2444 / 2453 / 2411 | 58.0 / 57.8 / 58.6 | 27.0 | 3.85 | 3.04 | 69.2 / 32.5 |
+| Plain chained (no re-anchoring) | **11.9** / 14.7 / 13.5 | 30.1 | 12.8 / 15.2 / 14.2 | 849 / 842 / 840 | 29.5 / 29.0 / 29.0 | 16.8 | 0.00 | 0.00 | 67.1 / 11.4 |
+
+**Comparisons** (paired whole-match bootstrap over the 4 matches, seed 42 unless stated; 5-minute blocks secondary, McNemar reported only; the first row is the main comparison):
+
+| Comparison | Re-entries | Reference % | Variant % | Difference | Whole-match 95% CI | p (match) | 5-minute-block 95% CI | Fixed / broken | McNemar p | Top-1 diff (42 / 43 / 44) | Whole-match CI seed 43 / 44 | Frame accuracy diff | Switches / match diff | IDF1 diff |
+| :--- | ---: | ---: | ---: | ---: | :--- | ---: | :--- | :--- | ---: | :--- | :--- | :--- | :--- | :--- |
+| (b) vs plain re-anchoring | 19,252 | 31.2 | 55.8 | +24.56 | +15.16 to +35.71 | < 0.0001 | +22.89 to +26.33 | 6,639 / 1,910 | < 0.0001 | +24.56 / +25.96 / +24.44 | +19.45 to +35.59; +15.13 to +36.40 | +24.95 / +25.79 / +24.88 | -340 / -374 / -272 | +0.41 / -0.21 / -0.90 |
+| (b) vs plain chained | 19,252 | 11.9 | 55.8 | +43.93 | +40.91 to +46.92 | < 0.0001 | +41.36 to +46.51 | 9,354 / 897 | < 0.0001 | +43.93 / +42.16 / +42.83 | +39.74 to +44.05; +39.48 to +44.82 | +43.18 / +41.14 / +42.21 | +1256 / +1237 / +1299 | +28.89 / +28.57 / +28.62 |
+| Plain re-anchoring vs plain chained | 19,252 | 11.9 | 31.2 | +19.36 | +11.31 to +25.85 | < 0.0001 | +17.58 to +21.27 | 4,928 / 1,200 | < 0.0001 | +19.36 / +16.20 / +18.38 | +3.96 to +24.04; +8.37 to +24.36 | +18.23 / +15.35 / +17.33 | +1596 / +1610 / +1571 | +28.48 / +28.78 / +29.52 |
+
+**By kind of entry** (seed 42, top-1 %; whole-match 95% CI of (b)'s difference; few entries, very wide):
+
+| Kind | n | (b) | Plain re-anchoring | Plain chained | (b) vs plain re-anchoring | (b) vs plain chained |
+| :--- | ---: | ---: | ---: | ---: | :--- | :--- |
+| Re-entries | 19,252 | 55.8 | 31.2 | 11.9 | +15.2 to +35.7 | +40.9 to +46.9 |
+| Starters' later first entries | 25 | 24.0 | 24.0 | 24.0 | +0.0 to +0.0 | +0.0 to +0.0 |
+| Substitutes' first entries | 35 | 25.7 | 11.4 | 2.9 | -6.2 to +33.3 | +7.1 to +37.8 |
+| Second-half start | 83 | 19.3 | 15.7 | 7.2 | -6.0 to +14.6 | +4.9 to +19.0 |
+
+**Per match and seed** (chained top-1 % on re-entries; frame accuracy % in brackets):
+
+| Match | Seed | Re-entries | (b) | Plain re-anchoring | Plain chained |
+| :--- | ---: | ---: | :--- | :--- | :--- |
+| 3818 Mexico vs Poland | 42 | 4,565 | 55.6 (56.7) | 44.2 (45.9) | 15.9 (17.5) |
+| 3818 Mexico vs Poland | 43 | 4,565 | 56.9 (57.9) | 38.1 (40.5) | 14.7 (16.1) |
+| 3818 Mexico vs Poland | 44 | 4,565 | 55.6 (57.1) | 43.3 (45.6) | 17.9 (19.2) |
+| 3837 Belgium vs Morocco | 42 | 4,973 | 53.5 (54.0) | 28.0 (28.1) | 9.8 (10.3) |
+| 3837 Belgium vs Morocco | 43 | 4,973 | 53.0 (53.1) | 28.1 (28.2) | 10.3 (10.0) |
+| 3837 Belgium vs Morocco | 44 | 4,973 | 54.0 (53.7) | 31.9 (32.0) | 10.4 (10.0) |
+| 3841 South Korea vs Ghana | 42 | 4,483 | 59.5 (58.6) | 17.9 (18.8) | 11.4 (12.6) |
+| 3841 South Korea vs Ghana | 43 | 4,483 | 57.2 (56.6) | 16.0 (17.2) | 18.6 (19.0) |
+| 3841 South Korea vs Ghana | 44 | 4,483 | 57.5 (57.3) | 15.7 (17.0) | 12.8 (13.8) |
+| 10507 Brazil vs South Korea | 42 | 5,231 | 55.0 (54.2) | 34.5 (33.6) | 10.7 (11.0) |
+| 10507 Brazil vs South Korea | 43 | 5,231 | 60.0 (57.8) | 40.0 (38.5) | 15.4 (15.1) |
+| 10507 Brazil vs South Korea | 44 | 5,231 | 58.2 (57.7) | 35.9 (34.3) | 13.3 (14.3) |
+
+### Notes
+
+* True-history top-1 on the locked matches (the ranker on its own, with true earlier identities; the same ranker in every arm): 93.75 / 93.86 / 93.73% (seeds 42 / 43 / 44).
+* IDF1 pairs each label with the person it is with most, so a label that follows the wrong person all along counts as right; the credit column shows how much of IDF1 comes from such wrong names (see Stage 15b).
+* Plain chained has the fewest identity switches because it never changes a name once given (no re-anchoring): a wrong name stays wrong for the whole time on screen. Fewer switches there do not mean more right names (compare frame accuracy).
+* Compute: 0.7 h summed over the 4 match jobs.
+
+## Phase 3 summary (chained mode, AI only)
+
+**The task.** The system names every player who comes back into the camera view, for a whole match, using only its own earlier answers (nobody corrects it). Each answer is judged against the truth (chained top-1 on re-entries). Tracking data only, positions only while a player is on screen, nothing after the decision.
+
+**Starting point (Stage 13, 12 development matches).** The final Phase 2 AI only model gets 93.9% per decision when its earlier answers are true, but run chained on its own answers it got only 11.8% (plain) and 21.3% with team re-anchoring (re-matching each team's visible players to their learned roles once a second). One wrong name spreads: later decisions build on it.
+
+**What each stage did** (chained top-1 on re-entries; fixed decision rule: 95% whole-match CI above 0, a gain in all 3 seeds, and guards):
+
+| Stage | Idea | Result | Kept? |
+| :--- | :--- | :--- | :--- |
+| 13 | Chained baseline; team re-anchoring | plain 11.8%, re-anchoring 21.3% (12 matches) | re-anchoring becomes the baseline |
+| 14 | Learned wrong-name checker (C1 gate, C2 re-match, C3 patience) | best C1 25.1% (+3.78, CI +0.01 to +7.93, Holm p 0.149) | no |
+| 14b | C1 gate on 12 new matches | 27.7% vs 30.0% (-2.29) | no (not confirmed) |
+| 15 | Line-up roles from the roster: (a) ranker inputs, (b) re-anchoring to zones, (c) both | (b) 53.8% (+24.4, CI +20.3 to +28.4), but IDF1 lower | no by the rule then (IDF1 guard) |
+| 15b | (b) on 12 new matches; guard changed to frame accuracy and identity switches (IDF1 rewards consistently wrong names) | 26.2% -> 53.8% (+27.6, CI +22.8 to +32.3, all seeds) | **yes: (b) is the system** |
+| 16 | Deferred decisions (wait when unsure) | +0.04 (CI -0.61 to +0.67), 36 matches | no |
+| 17 | Steadier re-anchoring (position window, patience, protect confident names) | +0.06 (CI -0.33 to +0.45), 36 matches | no |
+| 18 | Training in chained conditions | skipped (see future work) | - |
+| 19 | Final locked test, 4 never-used matches, run once | (b) 55.8%, plain re-anchoring 31.2%, plain 11.9% | reported |
+
+**Final locked numbers (seed 42).** (b) re-anchoring to roster zones: chained top-1 55.8%, frame accuracy 55.9%, 2104 identity switches per match, IDF1 58.4%. Against plain team re-anchoring: +24.56 points (whole-match 95% CI +15.16 to +35.71, seeds +24.56 / +25.96 / +24.44). With only 4 matches the intervals are wide; the 36-match development result (53.9%) is the more precise estimate.
+
+**The limit of position-only data** (Stage 16 error breakdown, (b), 36 matches): 44.9% of on-screen rows still carry a wrong name. 83% of those wrong rows are names swapped among players who are all on screen (two-player swaps 24.8%, longer cycles 58.5%); only 16.7% are names whose owner is off screen. The roster zones cannot tell these players apart: a wrong name is on average 0.97 zone spreads from its zone, a right name 0.81, and the true owner's zone is closer in only 20-32% of wrong rows. Half of the wrong time starts with re-anchoring breaking a right name, half with a wrong entry decision; two out of three re-anchoring fixes are wrong again within 2 minutes. Stages 16 and 17 (waiting, steadier moves) did not change this. Players of the same team who share an area look the same in positions alone.
+
+**Future work.**
+
+* Training in chained conditions (the skipped Stage 18): train the ranker on histories built from its own answers, with inputs that say how reliable a history is.
+* Information beyond positions: shirt numbers or appearance from the broadcast video would separate team-mates who stand in the same area, which positions cannot.

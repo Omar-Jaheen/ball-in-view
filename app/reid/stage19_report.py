@@ -193,6 +193,9 @@ def markdown(c: dict, t: dict) -> str:
           f"ranker in every arm): {seeds_text(t['true_history'], '{:.2f}')}% (seeds 42 / 43 / 44).",
           "* IDF1 pairs each label with the person it is with most, so a label that follows the wrong person all along "
           "counts as right; the credit column shows how much of IDF1 comes from such wrong names (see Stage 15b).",
+          "* Plain chained has the fewest identity switches because it never changes a name once given (no "
+          "re-anchoring): a wrong name stays wrong for the whole time on screen. Fewer switches there do not mean "
+          "more right names (compare frame accuracy).",
           f"* Compute: {sum(d['runtime_s'] for d in c['matches']) / 3600:.1f} h summed over the {n_m} match jobs.", ""]
     return "\n".join(L)
 
